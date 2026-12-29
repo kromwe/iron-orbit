@@ -480,6 +480,13 @@
 
 # Changelog
 
+## v2.23.0.3 · BUILD 0179
+
+- Mobile vehicles and wrecks settle after terrain excavation. Tracks and axles can bridge small gaps when support spans the centre of mass.
+- Rendering, collision, splash, targeting and muzzle placement use the settling vehicle pose. Convoy schedules and stationary installations keep their existing rules.
+- Guided training puts a pulsing gold outline on the relevant control, including individual items in Tactical Stores. Reduced motion uses a static gold outline and glow.
+- Advanced the offline cache to v178.
+
 ## v2.23.0.2 · BUILD 0178
 
 - Enlarged the chassis artwork in the recovery hangar. A single unit is centered, and directional browsing keeps Apply Salvage or Continue in focus.

@@ -84,15 +84,12 @@ function missionObjectPose(unit){
   if(structure)return {x:unit.x,y:structure.frame.y+structure.frame.height,width:structure.frame.width,
     height:structure.frame.height,angle:0,facing:1};
   const art=campaignMissionArt[unit.objectiveObject],width=art.worldWidth,height=width*art.aspect;
-  const x=unit.x,foot=width*.37;
-  const track=unit.objectiveAsset==='convoy';
-  const left=ground(clamp(x-foot,0,W-1)),right=ground(clamp(x+foot,0,W-1));
-  const maxPitch=track?campaignConvoyBalance.terrain.maxPitch:0;
-  const angle=clamp(Math.atan2(right-left,foot*2),-maxPitch,maxPitch);
-  const axleRise=Math.tan(angle)*foot;
-  // A rigid wheelbase bridges a sharp crater lip instead of sinking into it.
-  const y=track?Math.min(left+axleRise,right-axleRise):ground(clamp(x,0,W-1));
-  return {x,y,width,height,angle,facing:track?-1:1};
+  const x=unit.x;
+  if(unit.objectiveAsset==='convoy'&&typeof vehicleTerrainPose==='function'){
+    const pose=vehicleTerrainPose(unit);
+    return {x:pose.x,y:pose.y,width,height,angle:Math.atan(pose.slope),facing:-1};
+  }
+  return {x,y:ground(clamp(x,0,W-1)),width,height,angle:0,facing:1};
 }
 
 function campaignMissionObjectBody(unit){

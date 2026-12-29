@@ -12,7 +12,7 @@ vm.runInContext(`
 let W=1100,H=510;
 const mode='campaign';
 let terrain=Array(W).fill(416),units,active,combatRound=1,busy=false,paused=false,round=1,finishes=0;
-let wind=0,gravity=biomeGravity("Highlands");
+let wind=0,gravity=biomeGravity("Highlands"),terrainRevision=0;
 campaign={sector:{missions:[]}};
 const queueTacticalInfo=()=>{};
 const finish=()=>finishes++;
@@ -263,6 +263,20 @@ assert.equal(finishes,1);
 assert.equal(trucks.at(-1).objectiveEscaped,true);
 assert.equal(settleCampaignObjective(),'defeat');
 assert.equal(beginCampaignConvoyTurn(trucks[1]),false,'One move per round');
+terrain=Array(W).fill(416);
+deploy('convoy');
+{
+  const truck=units.find(unit=>unit.objectiveAsset==='convoy');
+  const original=missionObjectPose(truck);
+  terrain.fill(472,Math.floor(truck.x-61),Math.ceil(truck.x+62));
+  terrainRevision++;
+  for(let tick=0;tick<150;tick++)tickGroundVehicles();
+  const pose=missionObjectPose(truck),body=campaignMissionObjectBody(truck);
+  assert.ok(pose.y>=470&&pose.y>original.y,'a stationary convoy transport settles into an excavated lane');
+  assert.deepEqual([body.x,body.y],[pose.x,pose.y]);
+  assert.equal(campaignObjective.state.convoyRound,0,'settlement does not move the convoy clock');
+}
+
 deploy('convoy');
 trucks=units.filter(missionUnitPassive);
 trucks.forEach(unit=>unit.hp=0);

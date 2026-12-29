@@ -365,6 +365,10 @@ The opening exercise begins with a loaded Rail Mortar. After the first shot, the
 
 Crowded deployments can use more terrain and sky while the complete battlefield stays visible. Weapons, damage, gravity, wind and movement use the same world units at every layout. Fixed defenses keep their established fortress scale. Once the dedicated fortress weapons are destroyed, the Command Center uses short gun bursts and a limited missile reserve on its existing turns. The Command Center’s armour protection and linked shields remain separate.
 
+### BUILD 0179 terrain support and guided training
+
+Ground vehicles can bridge narrow craters when their tracks or axles have support on both sides. Repeated impacts can cause living vehicles and wrecks to tilt or settle further into excavated terrain. Settling does not inflict damage or consume a turn. Follow the gold outline during training. It moves to the current control or equipment item and remains visible with the voice muted.
+
 ### BUILD 0178 combat and recovery polish
 
 The recovery hangar focuses Apply Salvage while an eligible unit and materials remain. Use the directional controls to choose a unit or select its card directly. Continue takes focus once allocation is complete. Surplus remains in the Campaign account.

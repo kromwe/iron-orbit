@@ -453,6 +453,7 @@ function validVanguardJump(unit,index,mode,round) {
 }
 
 function mechBaseY(unit) {
+  if(unit.vehicleId&&groundVehicle(unit))return groundVehicleRenderPose(unit,groundVehicle(unit),windMotionReduced()).y;
   if(unit.objectiveObject&&typeof missionObjectPose==='function')return missionObjectPose(unit).y;
   if(typeof isJackal==='function'&&isJackal(unit))return jackalBase(unit);
   return typeof isStalker==='function'&&isStalker(unit)?stalkerBase(unit):(vanguardAltitude(unit)?ground(unit.x):groundedMechSupport(unit))-vanguardAltitude(unit);

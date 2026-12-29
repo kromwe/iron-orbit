@@ -8522,6 +8522,149 @@ async function exerciseModularFortresses(browser, engine) {
   console.log('Campaign and Arcade retained modular layout, installation damage, readiness, artwork and turn through a checkpoint round trip.');
 }
 
+async function exerciseVehicleTrainingPolish(browser,engine) {
+  const sizes=[[1280,800],[1112,834],[1920,1080],[1280,720],[2560,1440]];
+  for(const [index,[width,height]] of sizes.entries()){
+    const reduced=index===1||index===3;
+    const page=await browser.newPage({viewport:{width,height},hasTouch:index===1,
+      reducedMotion:reduced?'reduce':'no-preference',serviceWorkers:'block'});
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    const tag=width+'x'+height;
+    const screenshot=async name=>{
+      if(engine!==chromium||index>=3)return;
+      const file='build0179-'+name+'-'+tag+'.png';
+      const png=await page.screenshot({path:path.join(output,file)});
+      if(process.env.IRON_ORBIT_REVIEW_FRAMES!=='1'||index!==0&&name!=='equipment')return;
+      const preview=await page.evaluate(async data=>{
+        const image=new Image();
+        image.src='data:image/png;base64,'+data;
+        await image.decode();
+        const canvas=document.createElement('canvas');
+        canvas.width=480;
+        canvas.height=Math.round(canvas.width*image.naturalHeight/image.naturalWidth);
+        canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height);
+        return canvas.toDataURL('image/jpeg',.65).split(',')[1];
+      },png.toString('base64'));
+      for(const chunk of preview.match(/.{1,1400}/g))console.log('VISUAL179 '+file+' '+chunk);
+    };
+    const step=async selector=>{
+      await page.locator(selector+'[data-training-highlight]').waitFor();
+      assert.equal(await page.locator('[data-training-highlight]:visible').count(),1);
+      const styles=await page.locator(selector).evaluate(element=>{
+        const style=getComputedStyle(element),rect=element.getBoundingClientRect();
+        return {animation:style.animationName,duration:style.animationDuration,outline:style.outlineStyle,
+          width:rect.width,height:rect.height,inside:rect.x>=0&&rect.y>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight};
+      });
+      assert.equal(styles.animation,reduced?'none':'training-control-pulse');
+      if(!reduced)assert.equal(styles.duration,'1.2s');
+      assert.ok(styles.inside&&styles.width>20&&styles.height>20&&styles.outline==='solid',JSON.stringify(styles));
+    };
+    const click=selector=>index===1?page.locator(selector).tap():page.locator(selector).click();
+    const input=(id,value)=>page.locator('#'+id).evaluate((control,value)=>{
+      control.value=value;
+      control.dispatchEvent(new Event('input',{bubbles:true}));
+    },value);
+    try{
+      await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+      await click('#titleStart');
+      await page.evaluate(()=>{
+        const voice=$('combatVoiceEnabled');
+        voice.checked=false;
+        voice.dispatchEvent(new Event('change',{bubbles:true}));
+      });
+      await click('#newSetup');
+      await click('[data-command-mode="campaign"]');
+      await click('#strategyAction');
+      await page.waitForFunction(()=>inMatch&&tutorialBattle&&!windWarning&&!battleAssetsPending);
+      assert.equal(await page.evaluate(()=>$('weapon').value),'0');
+      await step('#angleInstrument');
+      await screenshot('elevation');
+      if(index===0){
+        await page.evaluate(async()=>{
+          const pad={id:'Training guidance sample',index:0,mapping:'standard',connected:true,
+            axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+          navigator.getGamepads=()=>[pad];
+          const frames=async()=>{for(let i=0;i<8;i++)await new Promise(requestAnimationFrame);};
+          await frames();
+          pad.axes[0]=.75;
+          await frames();
+          pad.axes[0]=0;
+          await frames();
+          delete navigator.getGamepads;
+        });
+      }else await input('angle',44);
+      await step('#powerInstrument');
+      await input('power',56);
+      await step('#fire');
+      await screenshot('fire');
+      await assertUnscrolled(page,'#combatConsole');
+      await click('#fire');
+      await page.waitForFunction(()=>activeCampaignGuide()?.id==='correct'&&!busy);
+      assert.equal(await page.locator('#fire[data-training-highlight]').count(),0);
+
+      // Enter the second wave at its equipment lesson to cover its actual
+      // inventory UI without repeating all six full combat waves in this job.
+      await page.evaluate(()=>{
+        campaign.progression.training={stage:'stores'};
+        tutorialBattle=false;
+        openSectorMap('tutorial');
+      });
+      await click('#strategyAction');
+      await page.waitForFunction(()=>tutorialBattle&&!windWarning&&!battleAssetsPending);
+      await page.evaluate(()=>{
+        campaign.progression.training.step='equipment';
+        refreshCampaignGuideHighlight();
+        sync();
+      });
+      await step('#equipmentCard');
+      await click('#equipmentCard');
+      if(!await page.locator('#equipmentInventory').isVisible())
+        await click('#fire');
+      await step('[data-equipment-item="armour"]');
+      await screenshot('equipment');
+      await assertUnscrolled(page,'#equipmentInventory');
+      await click('[data-equipment-item="armour"]');
+      if(!await page.locator('#equipmentInventory').isVisible())await click('#equipmentCard');
+      await step('[data-equipment-item="shield"]');
+      await click('[data-equipment-item="shield"]');
+      await step('#resupplyAction');
+      await page.evaluate(()=>leaveMatch());
+      assert.equal(await page.locator('[data-training-highlight],[data-training-guided]').count(),0);
+
+      if(index<3){
+        await click('#settingsSetup');
+        if(!await page.locator('#devMode').isChecked())await click('#devMode');
+        await page.keyboard.press('Escape');
+        await click('#newSetup');
+        await click('[data-command-mode="ground-test"]');
+        await click('[data-ground-vehicle="rampart"]');
+        await click('#new');
+        await page.waitForFunction(()=>inMatch&&!windWarning&&!groundDeploymentPending());
+        assert.equal(await page.locator('[data-training-highlight],[data-training-guided]').count(),0);
+        await page.evaluate(()=>{
+          const unit=units[1];
+          unit.x=Math.round(W*.61);
+          terrain.fill(378);
+          terrainRevision++;
+          window.tankBefore=groundVehicleBody(unit).y;
+          for(const offset of [-32,0,32])excavateTerrain(unit.x+offset,ground(unit.x+offset),100,0,1,'mortar','Rail Mortar');
+        });
+        await page.waitForFunction(()=>groundVehicleBody(units[1]).y>window.tankBefore+14);
+        await screenshot('rampart-excavated');
+        await page.waitForFunction(()=>{
+          const pose=vehicleTerrainPose(units[1]);
+          return pose.x===pose.target.x&&Math.abs(pose.y-pose.target.y)<.1;
+        });
+        await screenshot('rampart-resting');
+        assert.equal(await page.evaluate(()=>units[1].hp===units[1].max),true);
+      }
+      assert.deepEqual(errors,[],'BUILD 0179 '+tag+' '+engine.name());
+      console.log('BUILD 0179 guided controls and viewport passed at '+tag+' in '+engine.name());
+    }finally{await page.close();}
+  }
+}
+
 async function exerciseExpansionSessions(engine,mode) {
   const size={width:1280,height:800};
   const validations={
@@ -8568,6 +8711,10 @@ async function exerciseExpansionSessions(engine,mode) {
   const browser=await engine.launch({headless:true});
   const errors=[];
   try {
+    if(process.env.IRON_ORBIT_VEHICLE_TRAINING_POLISH==='1'){
+      await exerciseVehicleTrainingPolish(browser,engine);
+      return;
+    }
     if(process.env.IRON_ORBIT_BATTLEFIELD_LOADING==='1'){
       await exerciseBattlefieldLoading(browser);
       return;

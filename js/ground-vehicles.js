@@ -67,6 +67,158 @@ const groundVehicleHitProfiles={
   }
 };
 
+// Footprints are normalized to the rendered hull width. The convoy's
+// isolated axle patches must carry its weight independently of the body.
+const vehicleTerrainSupport=Object.freeze({
+  tracks:{scouter:[[-.36,.34]],rampart:[[-.45,.43]],barrage:[[-.36,.36]],thunderbolt:[[-.42,.41]]},
+  axles:[[-.27,-.17],[.15,.43]],wreck:[[-.39,.39]],
+  sampleStep:3,spikeRadius:2,contactDepth:2.25,minContacts:3,minSpan:.41,balanceMargin:.045,centreHeight:.21,centreOffset:.045,
+  pitch:.46,searchStep:.14,searchRadius:1.65,uphillPenalty:3,downhillPreference:.34,minDescent:3,gravity:.27,maxFall:5.4,
+  maxSlide:2.2,pitchStep:.046,damping:.78
+});
+const groundSupportStates=new WeakMap();
+let vehicleTerrainRevision=0;
+
+function mobileGroundVehicle(unit){
+  return Boolean(groundVehicle(unit)||unit.objectiveAsset==='convoy');
+}
+
+function vehicleSupportProfile(unit){
+  const data=groundVehicle(unit);
+  const convoy=!data;
+  const width=convoy?campaignMissionArt[unit.objectiveObject].worldWidth:
+    (unit.hp>0?data.width:data.wreckWidth)*data.scale;
+  const facing=convoy?-1:aimFacing(unit,unit.angle);
+  const spans=unit.hp<=0?vehicleTerrainSupport.wreck:convoy?vehicleTerrainSupport.axles:
+    vehicleTerrainSupport.tracks[unit.vehicleId];
+  const offsets=spans.flatMap(([left,right])=>{
+    const count=Math.max(2,Math.ceil(width*(right-left)/vehicleTerrainSupport.sampleStep));
+    return Array.from({length:count+1},(_,i)=>(left+(right-left)*i/count)*width*facing);
+  }).sort((a,b)=>a-b);
+  return {width,offsets,facing,pitch:convoy?campaignConvoyBalance.terrain.maxPitch:vehicleTerrainSupport.pitch};
+}
+
+function vehicleBearingSamples(x,profile){
+  const radius=vehicleTerrainSupport.spikeRadius;
+  return profile.offsets.map(dx=>{
+    const heights=[];
+    for(let offset=-radius;offset<=radius;offset++)heights.push(ground(clamp(x+dx+offset,0,W-1)));
+    return [dx,heights.sort((a,b)=>a-b)[radius]];
+  });
+}
+
+function vehicleBearing(samples,slope,profile){
+  let y=Infinity;
+  for(const [dx,floor] of samples)y=Math.min(y,floor-dx*slope);
+  let left=Infinity,right=-Infinity,contacts=0;
+  for(const [dx,floor] of samples)if(floor-y-dx*slope<=vehicleTerrainSupport.contactDepth){
+    left=Math.min(left,dx);right=Math.max(right,dx);contacts++;
+  }
+  // The centre of mass moves toward the downhill side when the hull tips.
+  const mass=profile.width*(slope*vehicleTerrainSupport.centreHeight+vehicleTerrainSupport.centreOffset*profile.facing);
+  const tolerance=profile.width*vehicleTerrainSupport.balanceMargin;
+  return {y,slope,stable:contacts>=vehicleTerrainSupport.minContacts&&right-left>=profile.width*vehicleTerrainSupport.minSpan&&
+    left<=mass+tolerance&&right>=mass-tolerance};
+}
+
+function vehicleSupportAt(x,profile){
+  const samples=vehicleBearingSamples(x,profile);
+  const limit=Math.tan(profile.pitch);
+  const slopes=new Set([0,-limit,limit]);
+  for(let i=0;i<samples.length;i++)for(let j=i+1;j<samples.length;j++){
+    const [a,y]=samples[i],[b,floor]=samples[j];
+    if(b-a<profile.width*vehicleTerrainSupport.minSpan)continue;
+    slopes.add(clamp((floor-y)/(b-a),-limit,limit));
+  }
+  let best,partial;
+  for(const slope of slopes){
+    const bearing=vehicleBearing(samples,slope,profile);
+    if(!partial||bearing.y>partial.y)partial=bearing;
+    if(bearing.stable&&(!best||bearing.y>best.y+.08||
+        Math.abs(bearing.y-best.y)<=.08&&Math.abs(slope)<Math.abs(best.slope)))best=bearing;
+  }
+  return {...(best??partial),x};
+}
+
+function findVehicleRest(unit,profile,local){
+  if(local.stable)return local;
+  const {width}=profile;
+  const left=width*.52,right=W-1-left;
+  const spacing=Math.max(2,width*vehicleTerrainSupport.searchStep);
+  let best,score=Infinity,deeper=local;
+  for(let distance=spacing;distance<=width*vehicleTerrainSupport.searchRadius;distance+=spacing){
+    for(const side of [-1,1]){
+      const x=clamp(local.x+side*distance,left,right);
+      if(x===local.x)continue;
+      const target=vehicleSupportAt(x,profile);
+      if(target.y>deeper.y+vehicleTerrainSupport.minDescent)deeper=target;
+      if(!target.stable)continue;
+      // Prefer nearby support and downhill travel. Avoid lifting a hull
+      // back onto a ledge when a stable floor is available below it.
+      const cost=distance+Math.max(0,local.y-target.y)*vehicleTerrainSupport.uphillPenalty-
+        Math.min(width,target.y-local.y)*vehicleTerrainSupport.downhillPreference;
+      if(cost<score){score=cost;best=target;}
+    }
+  }
+  return best??deeper;
+}
+
+function convoyIsDriving(unit){
+  return unit.objectiveAsset==='convoy'&&typeof campaignObjectiveMotion!=='undefined'&&
+    Boolean(campaignObjectiveMotion?.moving?.some(entry=>entry.unit===unit));
+}
+
+function vehicleTerrainPose(unit){
+  const terrainKey=typeof terrainRevision==='number'?terrainRevision:0;
+  const profileKey=unit.hp<=0?0:unit.objectiveAsset==='convoy'?-1:aimFacing(unit,unit.angle);
+  let state=groundSupportStates.get(unit);
+  if(!state||state.x!==unit.x||state.terrain!==terrain||state.terrain.length!==W){
+    const profile=vehicleSupportProfile(unit);
+    const local=vehicleSupportAt(unit.x,profile);
+    const moving=convoyIsDriving(unit);
+    const target=moving?local:findVehicleRest(unit,profile,local);
+    state={...local,profile,profileKey,target,terrain,terrainKey,velocity:0,moving,planStart:unit.x};
+    groundSupportStates.set(unit,state);
+  }
+  return state;
+}
+
+function tickVehicleTerrain(unit,reduced){
+  const state=vehicleTerrainPose(unit);
+  const revision=typeof terrainRevision==='number'?terrainRevision:0;
+  const key=unit.hp<=0?0:unit.objectiveAsset==='convoy'?-1:aimFacing(unit,unit.angle);
+  const moving=convoyIsDriving(unit);
+  const reached=state.x===state.target.x&&state.y===state.target.y&&state.slope===state.target.slope;
+  if(state.terrainKey!==revision||state.profileKey!==key||state.moving!==moving||
+      reached&&!state.target.stable&&state.target.x!==state.planStart){
+    state.terrainKey=revision;
+    state.profileKey=key;
+    state.profile=vehicleSupportProfile(unit);
+    state.moving=moving;
+    state.planStart=unit.x;
+    const local=vehicleSupportAt(unit.x,state.profile);
+    state.target=state.moving?local:findVehicleRest(unit,state.profile,local);
+  }
+  const {target,profile}=state;
+  if(state.x===target.x&&state.y===target.y&&state.slope===target.slope)return;
+  if(reduced){
+    Object.assign(state,target,{velocity:0});
+  }else{
+    const policy=vehicleTerrainSupport;
+    state.x+=clamp(target.x-state.x,-policy.maxSlide,policy.maxSlide);
+    const falling=target.y>state.y;
+    const localTip=target.x===state.x?target.slope:Math.sign(target.x-state.x)*Math.tan(profile.pitch);
+    state.slope+=clamp(localTip-state.slope,-policy.pitchStep,policy.pitchStep);
+    const floor=vehicleBearing(vehicleBearingSamples(state.x,profile),state.slope,profile).y;
+    const force=policy.gravity*clamp(gravity/biomeGravity('Highlands'),.35,2);
+    if(falling)state.velocity=Math.min(policy.maxFall,(state.velocity+force)*policy.damping+force);
+    else state.velocity=0;
+    state.y=Math.min(floor,falling?Math.min(target.y,state.y+state.velocity):target.y);
+  }
+  unit.x=state.x;
+  vehicleTerrainRevision++;
+}
+
 const groundVehicleConvexProfiles=new Map();
 const groundVehicleProjectileCache=new WeakMap();
 
@@ -247,8 +399,11 @@ function groundVehicleBody(unit) {
   // and aircraft clearance. Shells clip the articulated sprite layers below.
   const polygon=[[-width*.51,-height*.04],[-width*.5,-height*.47],[-width*.21,-height*.54],
     [-width*.12,-height*.91],[width*.21,-height*.91],[width*.28,-height*.61],[width*.49,-height*.55],[width*.51,-height*.04]];
+  const pose=groundVehicleRenderPose(unit,data,windMotionReduced());
+  const tilt=Math.atan(pose.slope)*pose.facing,cos=Math.cos(tilt),sin=Math.sin(tilt);
+  const pieces=[polygon.map(([x,y])=>[x*cos-y*sin,x*sin+y*cos])];
   let projectileGeometry;
-  return {unit,x:unit.x,y:ground(unit.x),facing:aimFacing(unit,unit.angle),width,height,pieces:[polygon],scale:1,
+  return {unit,x:pose.x,y:pose.y,facing:pose.facing,width,height,pieces,scale:1,
     get projectileGeometry(){return projectileGeometry??=groundVehicleProjectileGeometry(unit,data);}};
 }
 
@@ -257,15 +412,7 @@ function groundVehicleRenderPose(unit,data,reduced) {
   const drive=reduced||!arrival?1:clamp(groundArrival/arrival.travel,0,1);
   const origin=arrival?.origin??unit.x;
   const x=unit.x+(origin-unit.x)*(1-drive*drive*(3-2*drive));
-  let y=ground(x), slope=0;
-  if(drive<1||unit.hp>0){
-    const foot=data.width*data.scale*.50;
-    slope=(ground(x+foot)-ground(x-foot))/(foot*2);
-    if(drive===1)slope=clamp(slope,-.38,.38);
-    // Tracks can straddle an excavated gap. Support the hull at its remaining
-    // contact points instead of burying it at the crater depth under its centre.
-    for(const delta of [-foot,-foot*.5,0,foot*.5,foot])y=Math.min(y,ground(x+delta)-delta*slope);
-  }
+  const {y,slope}=drive===1?vehicleTerrainPose(unit):vehicleSupportAt(x,vehicleSupportProfile(unit));
   const stabilizers=reduced||!arrival?1:clamp((groundArrival-arrival.travel)/groundStabilizerTicks,0,1);
   return {x,y,slope,stabilizers,origin,facing:aimFacing(unit,unit.angle)};
 }
@@ -429,6 +576,12 @@ function groundDeploymentPending() {
 
 function tickGroundVehicles() {
   if(groundDeploymentPending())groundArrival=windMotionReduced()?groundArrivalEnd:groundArrival+1;
+  const reduced=windMotionReduced();
+  for(const unit of units){
+    if(!mobileGroundVehicle(unit)||unit.objectiveEscaped)continue;
+    const arrival=groundArrivals.get(unit);
+    if(!arrival||groundArrival>=arrival.travel)tickVehicleTerrain(unit,reduced);
+  }
   for(const unit of groundVehicleRoster){
     const pose=groundGunPoses.get(unit);
     if(pose){
@@ -442,11 +595,12 @@ function tickGroundVehicles() {
     while(state.stage<data.stages.length&&state.age>=data.stages[state.stage]){
       const part=state.stage++;
       const muzzle=groundVehicleMuzzle(unit,unit.angle,aimFacing(unit,unit.angle),part%2);
-      const x=unit.vehicleId==='barrage'&&part>0?muzzle.x:unit.x+(part-1)*12*groundVehicleScale;
-      const y=unit.vehicleId==='barrage'&&part>0?muzzle.y:ground(unit.x)-data.height*data.scale*.4;
+      const frame=groundVehicleRenderPose(unit,data,reduced);
+      const x=unit.vehicleId==='barrage'&&part>0?muzzle.x:frame.x+(part-1)*12*groundVehicleScale;
+      const y=unit.vehicleId==='barrage'&&part>0?muzzle.y:frame.y-data.height*data.scale*.4;
       effects.push({x,y,w:0,r:(27+part*4)*groundVehicleScale,age:0,life:39,profile:weaponProfiles['Rail Mortar']});
       if(part===0&&unit.vehicleId==='scouter'&&!windMotionReduced())state.parts.push({
-        part:'radar',x:unit.x-12*groundVehicleScale,y:ground(unit.x)-data.height*data.scale*.91,vx:-1.1*groundVehicleScale,vy:-3.1*groundVehicleScale,spin:.09,rotation:0
+        part:'radar',x:frame.x-12*groundVehicleScale,y:frame.y-data.height*data.scale*.91,vx:-1.1*groundVehicleScale,vy:-3.1*groundVehicleScale,spin:.09,rotation:0
       });
       if(!windMotionReduced())for(let i=0;i<7;i++){
         const seed=(part*17+i*29)*2.399;
@@ -455,10 +609,12 @@ function tickGroundVehicles() {
       }
     }
     for(const bit of state.parts){
-      if(bit.settled)continue;
-      bit.vy+=.1*groundVehicleScale;bit.x+=bit.vx;bit.y+=bit.vy;bit.rotation+=bit.spin;
       const floor=ground(bit.x)-2*groundVehicleScale;
-      if(bit.y>=floor){bit.y=floor;if(bit.vy>.55*groundVehicleScale){bit.vy*=-.22;bit.vx*=.45;bit.spin*=.45;}else bit.settled=true;}
+      if(bit.settled&&Math.abs(floor-bit.y)<1)continue;
+      if(bit.settled){bit.settled=false;bit.vx=bit.vy=bit.spin=0;}
+      bit.vy+=.1*groundVehicleScale;bit.x+=bit.vx;bit.y+=bit.vy;bit.rotation+=bit.spin;
+      const contact=ground(bit.x)-2*groundVehicleScale;
+      if(bit.y>=contact){bit.y=contact;if(bit.vy>.55*groundVehicleScale){bit.vy*=-.22;bit.vx*=.45;bit.spin*=.45;}else bit.settled=true;}
     }
   }
 }
