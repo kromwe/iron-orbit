@@ -257,6 +257,7 @@ function readouts() {
 }
 
 function adjustAim(id, value) {
+  if(jumpTargeting)return;
   if (!inMatch || paused || busy || windWarning || over || units[turn].ai || $(id).disabled) return;
   const unit = units[turn];
   const from=visualWeaponElevation(unit,aimFacing(unit,unit.angle));
@@ -497,6 +498,7 @@ function confirmBattleAction(title, message, button, accept, cancelLabel='Cancel
 }
 
 function leaveMatch() {
+  if(typeof jumpTargeting!=='undefined'&&jumpTargeting)cancelJumpTargeting();
   if(typeof tutorialBattle!=='undefined'){
     tutorialBattle=false;
     refreshCampaignGuideHighlight();
@@ -546,6 +548,7 @@ function leaveMatch() {
 let pauseFocus;
 
 function openPause() {
+  if(jumpTargeting)cancelJumpTargeting();
   if (!inMatch || terminalCampaignDefeat() || paused || (typeof reserveDeployment !== 'undefined' && reserveDeployment)) return;
 
   pauseFocus = document.activeElement;
@@ -686,6 +689,110 @@ const equipmentGlyphs={
 function inventoryIcon(id) {
   return id==='shield'?equipmentIcon:'<svg viewBox="0 0 32 32" aria-hidden="true"><path fill="none" d="'+equipmentGlyphs[id]+'"/></svg>';
 }
+function jumpCue(key,priority=2){
+  if(typeof combatComputer!=='undefined'&&typeof sectorVoiceCallouts!=='undefined')
+    combatComputer.announce('mobility:'+token+':'+combatRound+':'+key,sectorVoiceCallouts[key],priority);
+}
+
+function beginJumpTargeting(unit){
+  if(!vanguardJumpAvailable(unit))return false;
+  const step=typeof activeCampaignGuide==='function'?activeCampaignGuide():null;
+  if(step&&!['jump','jump-open'].includes(step.action))return false;
+  const choices=tacticalJumpChoices(unit);
+  if(!choices.length)return false;
+  closeEquipmentInventory();
+  jumpTargeting={unit,choices,selected:Math.max(0,choices.findIndex(entry=>entry.hover)),round:combatRound,revision:terrainRevision};
+  if(step?.action==='jump-open'){
+    jumpCue('guideMobilityMarkers',3);
+    jumpCue('guideMobilityDirection',3);
+    campaignGuideAction(unit,'jump-open');
+  }else if(step?.id==='jump-hover')jumpCue('guideMobilityHover');
+  else if(!step)jumpCue('mobilitySelect');
+  renderJumpTargeting(true);
+  $('jumpExecute').focus({preventScroll:true});
+  return true;
+}
+
+function renderJumpTargeting(rebuild=false){
+  const active=jumpTargeting, markers=$('jumpMarkers');
+  if(!markers)return;
+  $('ballisticConsole').inert=Boolean(active||orbitalAim);
+  $('combatConsole').classList.toggle('jump-targeting',Boolean(active));
+  $('jumpConsole').hidden=!active;
+  markers.hidden=!active;
+  if(!active){markers.replaceChildren();return;}
+  const step=typeof activeCampaignGuide==='function'?activeCampaignGuide():null;
+  const tutorial=step?.id==='jump-target'?active.choices.filter(entry=>entry.path&&entry.x-active.unit.x>=trainingJumpTerrain.targetDistance)
+    .sort((a,b)=>a.x-b.x)[0]:null;
+  if(rebuild){
+    markers.replaceChildren(...active.choices.map((entry,index)=>{
+      const button=document.createElement('button');
+      button.type='button';
+      button.className='jump-marker';
+      button.dataset.destination=String(index);
+      button.style.left=entry.x/W*100+'%';
+      button.style.top=entry.y/H*100+'%';
+      button.setAttribute('aria-label',entry.hover?'Hover here':'Land '+Math.round(Math.abs(entry.x-active.unit.x))+
+        ' units '+(entry.x<active.unit.x?'left':'right'));
+      if(tutorial===entry)button.dataset.trainingDestination='';
+      button.innerHTML='<span aria-hidden="true"></span>';
+      button.onclick=()=>selectJumpDestination(index,true);
+      return button;
+    }));
+  }
+  const choice=active.choices[active.selected];
+  for(const marker of markers.children)marker.setAttribute('aria-pressed',String(+marker.dataset.destination===active.selected));
+  $('jumpDestination').textContent=choice.hover?'HOVER · CURRENT POSITION':'RELOCATE · '+Math.round(Math.abs(choice.x-active.unit.x))+
+    ' UNITS '+(choice.x<active.unit.x?'LEFT':'RIGHT');
+  $('jumpExecute').disabled=Boolean(step?.id==='jump-target'&&choice!==tutorial||step?.id==='jump-hover'&&!choice.hover);
+  if(typeof refreshCampaignGuideHighlight==='function')refreshCampaignGuideHighlight();
+}
+
+function selectJumpDestination(index,focus=false){
+  if(!jumpTargeting?.choices[index])return;
+  jumpTargeting.selected=index;
+  if(typeof trainingGuidanceProgress==='function')trainingGuidanceProgress();
+  renderJumpTargeting();
+  if(typeof activeCampaignGuide==='function'&&activeCampaignGuide()?.id==='jump-target'&&!$('jumpExecute').disabled)
+    jumpCue('guideMobilityConfirm');
+  if(focus&&!$('jumpExecute').disabled)$('jumpExecute').focus({preventScroll:true});
+}
+
+function stepJumpDestination(direction){
+  const active=jumpTargeting;
+  if(active)selectJumpDestination((active.selected+direction+active.choices.length)%active.choices.length);
+}
+
+function cancelJumpTargeting(){
+  if(!jumpTargeting)return;
+  jumpTargeting=null;
+  if(typeof combatComputer!=='undefined')combatComputer.discardQueued('mobility:'+token+':'+combatRound+':');
+  renderJumpTargeting();
+  focusCombatSurface();
+  if(typeof refreshCampaignGuideHighlight==='function')refreshCampaignGuideHighlight();
+}
+
+function executeJumpTargeting(){
+  const active=jumpTargeting;
+  if(!active||!vanguardJumpAvailable(active.unit)||$('jumpExecute').disabled)return false;
+  const requested=active.choices[active.selected];
+  const choices=tacticalJumpChoices(active.unit);
+  const valid=requested.hover?choices.find(entry=>entry.hover):tacticalJumpLanding(active.unit,requested.x);
+  if(!valid){
+    if(!choices.length)cancelJumpTargeting();
+    else {
+      active.choices=choices;
+      active.selected=Math.max(0,choices.findIndex(entry=>entry.hover));
+      renderJumpTargeting(true);
+    }
+    $('jumpDestination').textContent='LANDING POSITION NO LONGER CLEAR';
+    return false;
+  }
+  cancelJumpTargeting();
+  return startVanguardJump(active.unit,valid);
+}
+
+
 let vanguardJumpSelected=false;
 
 function selectVanguardJumpCard() {
@@ -707,16 +814,16 @@ function renderVanguardJumpCard(container,unit) {
   card.disabled=!vanguardJumpAvailable(unit);
   card.dataset.ready=String(!card.disabled);
   card.setAttribute('aria-pressed',String(vanguardJumpSelected));
-  const remaining=Math.max(0,(unit.vanguardJump?.readyRound??0)-(typeof actorTurnClock==='function'?actorTurnClock(unit):combatRound));
+  const remaining=vanguardJumpRemaining(unit);
   const label=unit.jetDamage===2?'OFFLINE':vanguardAltitude(unit)>0?'AIRBORNE':
-    remaining?remaining+(remaining===1?' TURN':' TURNS'):card.disabled?'STANDBY':'READY';
+    remaining?remaining+(remaining===1?' ROUND':' ROUNDS'):card.disabled?'STANDBY':'READY';
   card.innerHTML='<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 5 16h7v10h8V16h7L16 3ZM10 27v3m12-3v3"/></svg><strong>JUMP</strong><b>'+label+'</b>';
   card.setAttribute('aria-label','Jump · '+label);
   card.onpointerdown=event=>{if(controllerOrdnanceMode)event.preventDefault();};
   card.onclick=event=>{
     if(controllerOrdnanceMode&&(!event.isTrusted||event.detail<1||gamepadActionHeld()))return;
     vanguardJumpSelected=false;
-    startVanguardJump(unit);
+    beginJumpTargeting(unit);
   };
   row.append(card);
   container.append(row);
@@ -731,7 +838,7 @@ function equipmentInventoryOpen() {
 
 function equipmentInputAvailable() {
   return inMatch && units[turn]===units[0] && !units[0]?.ai && units[0]?.hp>0 &&
-    !paused && !busy && !over && !windWarning && !orbitalAim;
+    !paused && !busy && !over && !windWarning && !orbitalAim && !jumpTargeting;
 }
 
 function equipmentStock(unit) {
@@ -950,7 +1057,20 @@ function bindControls() {
   };
   for (const id of ['angle','power']) $(id).oninput = () => adjustAim(id,+$(id).value);
   C.addEventListener('pointerdown',focusCombatSurface);
+  $('jumpExecute').onclick=executeJumpTargeting;
+  $('jumpCancel').onclick=cancelJumpTargeting;
   document.addEventListener('keydown', event => {
+    if(jumpTargeting){
+      if(!['ArrowLeft','ArrowRight','Escape','Enter',' '].includes(event.key))return;
+      event.preventDefault();
+      if(event.key==='Escape')cancelJumpTargeting();
+      else if(event.key==='ArrowLeft'||event.key==='ArrowRight')stepJumpDestination(event.key==='ArrowLeft'?-1:1);
+      else if(!event.repeat&&!gamepadActionHeld()){
+        if(document.activeElement===$('jumpCancel'))cancelJumpTargeting();
+        else executeJumpTargeting();
+      }
+      return;
+    }
     if ($('confirmDialog').open || $('orbitalContactsDialog').open || equipmentInventoryOpen()) return;
     if (event.key === 'Escape' && inMatch) {
       event.preventDefault();
@@ -1008,7 +1128,7 @@ function updateOrbitalControl() {
   button.setAttribute('aria-pressed', String(!!orbitalAim));
   const targeting = !!orbitalAim && !units[turn].ai && !over;
   $('combatConsole').classList.toggle('targeting', targeting);
-  $('ballisticConsole').inert = targeting;
+  $('ballisticConsole').inert = targeting||Boolean(jumpTargeting);
   $('orbitalConsole').hidden = !targeting;
   orbitalMapClock = null;
   if (targeting) {

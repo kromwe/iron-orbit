@@ -4,10 +4,10 @@ const fortressCommandUnlockPercent = 60;
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.23.0.6',
-  build: '0182',
-  commit: 'ac00b8a9258b97fcc3c3b8dfb5a2206a68319936',
-  cache: 'v181',
+  version: '2.23.1',
+  build: '0183',
+  commit: 'e244f821e0090978a7a05843c7fdb9194867e140',
+  cache: 'v182',
 });
 // These dimensions change the world extent, never the movement or projectile units.
 const battlefieldLayouts = Object.freeze({
@@ -104,6 +104,14 @@ function unitDisplayName(id){
   return designation?designation+' '+callSign:callSign;
 }
 
+const playerJumpProfiles=Object.freeze({
+  vanguard:Object.freeze({range:.40,recharge:2,lift:174,hover:88,ticks:48}),
+  phantom:Object.freeze({range:.55,recharge:2,lift:190,hover:96,ticks:44}),
+  marauder:Object.freeze({range:.25,recharge:3,lift:150,hover:76,ticks:60})
+});
+const playerJumpRules=Object.freeze({landingTolerance:9,ledgeTolerance:5,overhead:94,
+  clearance:4,spacing:46,sampleStep:4,hoverTicks:24,settleTicks:8,landingTicks:21,
+  distanceFractions:Object.freeze([.24,.49,.74,1])});
 const playerUnitIds=Object.freeze(['vanguard','marauder','titan','longbow','phantom','behemoth']);
 const types = [
   [110,'#c5d9e1'],
@@ -143,7 +151,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.23.0.6';
+const environmentAssetVersion = '2.23.1';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -329,7 +337,7 @@ const arsenalMechanics = {
 };
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.23.0.6';
+  return './assets/images/weapons/' + slug + '.png?v=2.23.1';
 }
 
 

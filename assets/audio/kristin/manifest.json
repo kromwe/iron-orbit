@@ -586,31 +586,45 @@
     },
     "strategic-08": {
       "file": "strategic-08.flac",
-      "frames": 402446,
-      "bytes": 521252,
-      "sha256": "8d4d66d92f89f1352d197be7011b2367a7b2995429febe6ebdd45832fd61702e",
-      "pcmSha256": "909ac4fb1cecd207a63aac69d606dd5897702480f2d9161955f90ae4de6abc9c"
+      "frames": 437335,
+      "bytes": 562588,
+      "sha256": "c6e3f4fc3e9997d453501a69a72b553d1613050915defdd3486d07b14c5f7136",
+      "pcmSha256": "930fb9fe974cb384e3be6a06a1eb00cd23f59572970e36b8512a84d7e41e67a9"
     },
     "strategic-09": {
       "file": "strategic-09.flac",
-      "frames": 412070,
-      "bytes": 537639,
-      "sha256": "1146624a04ba99c2594ca253b723e06f67d518cea8df1f44312d99d32c7a0cb6",
-      "pcmSha256": "fec6ddefcc377bc0a669c15988268dfc03efef58136a3c9f8bfaebf913f3a05f"
+      "frames": 439249,
+      "bytes": 574005,
+      "sha256": "9d16fe1bf976fa99319e6b141f785ffde970a8e5fcf9de748215e495d9237f3c",
+      "pcmSha256": "6dc92f4ce3cdfb081de82512be68be760e8398174f98e9a562836feb0435dbc0"
     },
     "strategic-10": {
       "file": "strategic-10.flac",
-      "frames": 403202,
-      "bytes": 534464,
-      "sha256": "295595cdcabc53e2e5a427554517d070db765fda88a126f02a548c9067f6bf07",
-      "pcmSha256": "1c45a3bd3b0e6b74dfc7f0f52342119005b6c77b35ea6940b293d9f856dfcaad"
+      "frames": 431280,
+      "bytes": 567655,
+      "sha256": "4ce0e0563db16b5c051790e7e63d216b73f8d941251a63b798e7259de8c6832b",
+      "pcmSha256": "2534599a66eb82a09a441aa32e67a12223376449b7921148be84b104ef11bed1"
     },
     "strategic-11": {
       "file": "strategic-11.flac",
-      "frames": 158514,
-      "bytes": 207761,
-      "sha256": "b8ebc8a9e0ba26fdef0ec7e8cd1fb5509680e1c0307671a91bd431afcf93d481",
-      "pcmSha256": "6d0e4c922375d9d40a8cac9e755a03147521265c5f11bcac48a6e95c19757173"
+      "frames": 420277,
+      "bytes": 536153,
+      "sha256": "1e4012737f59066b1c4d84224176c3e7c36bffdc5eb654c906265e7126e5730a",
+      "pcmSha256": "3131fe586ba3b75aeccf6b400c85948d9ec9da43117a7bbeb57c4a81a4cc375e"
+    },
+    "strategic-12": {
+      "file": "strategic-12.flac",
+      "frames": 432412,
+      "bytes": 556643,
+      "sha256": "c3d93c06d686e513471ad2aab2919b39652c5b76d24ae94695932831577e86fc",
+      "pcmSha256": "70f2116522ec984abb997e93b4a6b6d7b4ba57edc6a716a7dba686cd722d9617"
+    },
+    "strategic-13": {
+      "file": "strategic-13.flac",
+      "frames": 281821,
+      "bytes": 366524,
+      "sha256": "2c487aab21dbda5dcc20683290a8b96f3f1ceb2552c4dfd48913b384c725df7e",
+      "pcmSha256": "8379735852bd15270fb25de9ec059736c600e16926e516558e2740bb35385270"
     }
   },
   "clips": {
@@ -3149,6 +3163,11 @@
       34906,
       "strategic-08"
     ],
+    "select landing position": [
+      402446,
+      34889,
+      "strategic-08"
+    ],
     "activate your defensive shield": [
       0,
       40580,
@@ -3167,6 +3186,11 @@
     "hostile ground vehicle detected adjust your fire to engage the smaller target": [
       302961,
       109109,
+      "strategic-09"
+    ],
+    "hover engaged": [
+      412070,
+      27179,
       "strategic-09"
     ],
     "identify friendly units by their green markers and hostiles by their faction insignia avoid neutral forces": [
@@ -3189,6 +3213,11 @@
       48638,
       "strategic-10"
     ],
+    "jump initiated": [
+      403202,
+      28078,
+      "strategic-10"
+    ],
     "hostile reinforcements approaching from the left": [
       0,
       60097,
@@ -3203,6 +3232,76 @@
       119437,
       39077,
       "strategic-11"
+    ],
+    "landing complete": [
+      158514,
+      27671,
+      "strategic-11"
+    ],
+    "jump jets allow you to reposition across the battlefield": [
+      186185,
+      65118,
+      "strategic-11"
+    ],
+    "select jump to begin": [
+      251303,
+      30977,
+      "strategic-11"
+    ],
+    "green markers indicate available landing positions": [
+      282280,
+      67559,
+      "strategic-11"
+    ],
+    "use the directional controls to select a landing position": [
+      349839,
+      70438,
+      "strategic-11"
+    ],
+    "select the highlighted position beyond the obstacle": [
+      0,
+      68937,
+      "strategic-12"
+    ],
+    "confirm your destination to initiate the jump": [
+      68937,
+      58761,
+      "strategic-12"
+    ],
+    "landing complete you may now adjust your aim and fire": [
+      127698,
+      75711,
+      "strategic-12"
+    ],
+    "jump jets require time to recharge": [
+      203409,
+      52478,
+      "strategic-12"
+    ],
+    "select hover to gain temporary elevation without changing your position": [
+      255887,
+      84765,
+      "strategic-12"
+    ],
+    "recovery materials available allocate them among disabled units": [
+      340652,
+      91760,
+      "strategic-12"
+    ],
+    "reconstruction in progress": [
+      0,
+      39932,
+      "strategic-13"
+    ],
+    "reconstruction complete unit returned to service": [
+      39932,
+      73501,
+      "strategic-13"
+    ],
+    "each recovery material restores one reconstruction segment you may allocate up to two materials per unit during each refit": [
+      113433,
+      168388,
+      "strategic-13"
     ]
   },
   "fragments": {

@@ -89,7 +89,7 @@ for(const operation of ['campaign','arcade']){
 }
 
 mode='campaign';combatRound=5;
-for(const unit of [pilot(1),pilot(0,true),{...pilot(),jetDamage:2},{...pilot(),hp:0}]){
+for(const unit of [pilot(2),pilot(0,true),{...pilot(),jetDamage:2},{...pilot(),hp:0}]){
   unit.vanguardJump={height:80,airborne:false,readyRound:4,announceReady:true};
   units=[unit];
   assert.equal(ready(),false);

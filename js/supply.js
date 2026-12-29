@@ -55,7 +55,7 @@ function canAuthorizeEmergencyResupply() {
   updateEmergencyResupplyAvailability();
   return emergencyResupply.state === 'available' && emergencyResupplyEligible() &&
     !emergencyResupply.authorized && !emergencyResupply.consumed && !paused && !busy &&
-    !windWarning && !over && !orbitalAim && units[turn] === units[0] && !units[0].ai;
+    !windWarning && !over && !orbitalAim && !(typeof jumpTargeting!=='undefined'&&jumpTargeting) && units[turn] === units[0] && !units[0].ai;
 }
 
 function authorizeEmergencyResupply() {

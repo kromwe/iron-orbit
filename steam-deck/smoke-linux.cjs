@@ -273,7 +273,7 @@ async function audible(evalIn, analyser, label) {
     if (screenshotDirectory) await mkdir(screenshotDirectory,{recursive:true});
     let checkpoint;
     await launch(home,'first launch',async(evalIn, click, stage, screenshot, rendererErrors) => {
-      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.23.0.6')"), true);
+      assert.equal(await evalIn("innerWidth===1280 && innerHeight===800 && document.title.includes('2.23.1')"), true);
       assert.equal(await evalIn("typeof navigator.getGamepads === 'function'"),true);
       stage('Checking fullscreen and startup audio');
       await until(() => evalIn("!!themeSource && audio.state==='running' && !$('titleStart').disabled"), 'startup audio and title');
@@ -413,7 +413,12 @@ async function audible(evalIn, analyser, label) {
           voiceCache:combatComputer.voiceCacheUsage(), view:strategyView, mission:strategyMission})`));
       await audible(evalIn,'smokeVoiceAnalyser','nonzero Kristin briefing samples');
       assert.ok(await evalIn('combatComputer.voiceCacheUsage().banks>0'),'Playback used packaged voice banks');
+      await evalIn(`combatComputer.clear(); combatComputer.announce('packaged-mobility-test','Jump initiated.',3);`);
+      await until(()=>evalIn("combatComputer.announcementState('packaged-mobility-test')==='playing'"),
+        'local tactical mobility recording');
+      await audible(evalIn,'smokeVoiceAnalyser','nonzero tactical mobility voice samples');
       await evalIn('AudioBufferSourceNode.prototype.start=smokeVoiceStart');
+
       await screen('briefing');
       const first = await evalIn(`(() => {
         const cards=[...$('briefingChassis').querySelectorAll('button:not(:disabled)')];

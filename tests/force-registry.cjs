@@ -29,7 +29,7 @@ assert.deepEqual(playerChassis.map(chassis=>chassis.id),['vanguard','marauder','
 for(const [index,player] of playerChassis.entries()){
   assert.equal(player.saveSlot,index);
   assert.equal(player.name,types[index][0]);
-  assert.equal(player.capabilities.movement.jumpJets,false);
+  assert.equal(player.capabilities.movement.jumpJets,['vanguard','phantom','marauder'].includes(player.id));
   assert.equal(forces.enemyUnit(player.id),undefined);
 }
 for(const unit of forces.enemyUnits){
