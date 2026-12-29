@@ -3,8 +3,9 @@
 const fs=require('node:fs');
 const {spawnSync}=require('node:child_process');
 const {classify,levels,versionOf}=require('./validation-policy.cjs');
+const {writeTimings}=require('./validation-timings.cjs');
 
-const full=['regression','browser','viewport-layout','orbital-ui','modular-fortresses','linux-electron-smoke'];
+const full=['regression','browser','campaign-artwork','viewport-layout','orbital-ui','modular-fortresses','linux-electron-smoke'];
 const lanes={fast:[],standard:['standard'],full};
 const standardTests=['asset-loading','tactical-ai','ground-vehicles','campaign-objectives',
   'sector-campaign','turn-rotation','adaptive-soundtrack'];
@@ -75,6 +76,7 @@ if(require.main===module){
       Object.entries(results).map(([job,value])=>'- '+job+' — '+value.result).join('\n')+
       (failures.length?'\n\n'+failures.map(failure=>'- '+failure).join('\n'):'')+
       '\n\n[Workflow logs and artifacts]('+url+')');
+    writeTimings(summary,outcome);
     process.exitCode=passed?0:1;
   }else throw Error('Expected classify, standard-unit or gate');
 }
