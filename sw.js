@@ -886,7 +886,7 @@ const CHECKED_FILES = {
   './js/aircraft.js': 'sha256-vqtbFdv6Gn+wU62iyaz/obZilbSlApSOUsktzo7dSeA=',
   './js/aircraft-visuals.js': 'sha256-od03VIjQYVtfFeVz+zPMLGp0gp//9/zhYpiLZbmT9vM=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-gPPn/FDzhkLpD4y2ffj95d6zV1v96kU3YkYWgtNqweA=',
+  './index.html': 'sha256-2D6S/qgJSRYrPwwunaCiu5lCgDSudIg4ZFYhmmV0Fko=',
   './manifest.webmanifest': 'sha256-bujHNBMSD9Y2e/KvsIOGC+EeQZU1A/FepKzRh1COcQ4=',
   './assets/audio/kristin/manifest.json': 'sha256-QM2pI3vQmwAocx4b4wDSFvymTE5KWVqAgCXO2ZTGvnE=',
   './assets/audio/kristin/briefings-01.flac': 'sha256-j0F5pUsu1RoD0mN7+pLYNxOtymS9TDLI7XFVZmOlomI=',
@@ -1548,7 +1548,7 @@ const CHECKED_FILES = {
   './assets/images/factions/iron-orbit-tactical.png': 'sha256-jDRYuIGzW5lPJnWP8EYpxRIJsY9S2iqJppq2PLkp0EY=',
   './assets/images/factions/iron-orbit-cinematic.png': 'sha256-+MdpWqmZxrLNynrqVJd2kD1LPxr8rPeomdhb90eHYIk=',
   './js/training-guidance.js': 'sha256-P16NdPMXS/9gZjNhTBYWI0l1TClrSbmrPDyOVgfyp4w=',
-  './js/campaign-progression.js': 'sha256-jFHHb4cAGYVgEpLOVMpLjeJLAL6o66eXmFrwk4uGmJg=',
+  './js/campaign-progression.js': 'sha256-wJbFan4ZECUCnAgiUPq149uXSbi0LymB7CR1FPp8mGs=',
   './js/turn-rotation.js': 'sha256-M5AFkB6HgKwNxVifBfsJSFpqoaXjTx6h54XKnxNDjsU=',
   './js/ai.js': 'sha256-NNdyP2QMpvwlC7ePeD0AU4JTzlwvls/mOPppShhMYks=',
   './js/mech-damage.js': 'sha256-CwqG071uW1gXL//BUGaHl8NL6seplspdoFxj7A1MqKo=',

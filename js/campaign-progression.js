@@ -665,6 +665,7 @@ function announceCampaignRecoveryOpening(){
     if(initial)delete state.recoveryExplained;
     return;
   }
+  combatComputer.announce('planet-secured:'+recovery.arrival.planetId,sectorVoiceCallouts.secured,3);
   combatComputer.announce(recovery.refitId+':refit',sectorVoiceCallouts.refit,3);
   combatComputer.announce(recovery.refitId+':available',sectorVoiceCallouts.refitMaterials,3);
   if(initial)combatComputer.announce(recovery.refitId+':intro',sectorVoiceCallouts.refitIntro,3);

@@ -17,7 +17,12 @@ const sync=()=>{};
 const focusCombatSurface=()=>{};
 const windMotionReduced=()=>true;
 let mode,units,combatRound,turn=0,inMatch=true,busy=false,paused=false,over=false,windWarning=0;
-let reserveDeployment=null;
+let reserveDeployment=null,missionState=null;
+const fortressMechScale=.92;
+const structureBodies=()=>[];
+
+let groundArrivalInProgress=false;
+const groundDeploymentPending=()=>groundArrivalInProgress;
 const pilot=(t=0,ai=false)=>({t,ai,x:180,hp:300,max:300,power:80,angle:45});
 const ready=()=>announceVanguardJumpReady(units[0]);
 
@@ -139,6 +144,26 @@ for(const [seat,range,rounds] of [[0,.40,2],[4,.55,2],[1,.25,3]]){
   unit.jetDamage=2;
   assert.equal(vanguardJumpReady(unit),false);
 }
+
+const unit=pilot();
+unit.x=300;
+units=[unit];
+combatRound=5;
+const foundationBounds=()=>({x:470,y:390,width:132,height:30});
+missionState={};
+assert.equal(tacticalJumpLanding(unit,525),null,'A fortress deck is not a landing site');
+assert.ok(tacticalJumpLanding(unit,685),'A clear landing beyond the deck is legal');
+missionState=null;
+for(const factionStatus of ['friendly','neutral','hostile']){
+  const box={left:439,right:484,top:370,bottom:420,factionStatus};
+  assert.equal(tacticalJumpLanding(unit,458,[box]),null,'An occupied landing is blocked regardless of allegiance');
+}
+assert.equal(tacticalJumpLanding(unit,685,[{left:437,right:560,top:180,bottom:420}]),null,
+  'A tall obstacle occupying the flight path cannot be crossed');
+groundArrivalInProgress=true;
+assert.equal(vanguardJumpAvailable(unit),false,'Cannot jump while vehicles deploy');
+groundArrivalInProgress=false;
+assert.equal(vanguardJumpAvailable(unit),true);
 
 `,runtime);
 console.log('Player jump readiness and offline callouts, silent enemy damage, visual alerts and manual checkpoints passed.');
