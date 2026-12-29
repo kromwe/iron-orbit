@@ -16,6 +16,8 @@ jobs:
           node-version: 24
       - name: Release integrity and focused model checks
         run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
           node tools/dev.cjs hashes --write
           git diff --exit-code -- index.html sw.js
           node tools/dev.cjs integrity
