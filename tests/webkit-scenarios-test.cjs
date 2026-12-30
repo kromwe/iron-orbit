@@ -27,8 +27,9 @@ function fixture() {
       const browser=new EventEmitter();
       const context=new EventEmitter();
       const page=Object.assign(new EventEmitter(),{viewportSize:()=>({width:1280,height:800}),url:()=>'/',
-        context:()=>context});
-      Object.assign(context,{pages:()=>[page],newPage:async()=>page});
+        context:()=>context,
+        async close(){if(page.closeError)throw page.closeError;page.emit('close');}});
+      Object.assign(context,{pages:()=>[page],newPage:async()=>page,async close(){context.emit('close');}});
       Object.assign(browser,{newContext:async()=>context,newPage:async()=>page,
         async close(){browser.closed=true;context.emit('close');browser.emit('disconnected');}});
       server.browser=browser;
@@ -81,8 +82,14 @@ function fixture() {
     assert.ok(broken.launches.every(server=>server.closed));
     const assertion=fixture();
     await assert.rejects(runWebKitScenario(assertion.engine,output,'assertion-failure',async browser=>{
-      (await browser.newPage()).emit('crash');
-      assert.fail('Target page, context or browser has been closed');
+      const page=await browser.newPage();
+      try{
+        page.emit('crash');
+        assert.fail('Target page, context or browser has been closed');
+      }finally{
+        page.closeError=closed();
+        await page.close();
+      }
     }),{code:'ERR_ASSERTION'});
     assert.equal(assertion.launches.length,1);
     assert.equal(assertion.launches[0].closed,true);
@@ -90,6 +97,12 @@ function fixture() {
     await assert.rejects(runWebKitScenario(unknown.engine,output,'unconfirmed-close',async()=>{throw closed();}),/closed/);
     assert.equal(unknown.launches.length,1);
     assert.equal(unknown.launches[0].closed,true);
+    const stuck=fixture();
+    await assert.rejects(runWebKitScenario(stuck.engine,output,'hung-close',async()=>{
+      stuck.launches[0].close=()=>new Promise(()=>{});
+    },{closeMs:25}),/WebKit process did not close/);
+    assert.equal(stuck.launches.length,1);
+    assert.equal(stuck.launches[0].killed,true);
     console.log('WebKit retries only confirmed crashes once, preserves first-attempt artifacts, and closes both attempts.');
   }finally{fs.rmSync(output,{recursive:true,force:true});}
 })().catch(error=>{console.error(error);process.exitCode=1;});

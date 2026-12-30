@@ -336,13 +336,15 @@ async function exerciseCampaignStartup(scenario, engine) {
   // The released shell exposed Campaign before this dependency executed.
   await scenario('campaign-startup-delayed-script',async browser=>{
     const {ctx,page,enter}=await make(browser,'gamepad','block');
-    let release,seen;
+    let release;
     const hold=new Promise(resolve=>{release=resolve;});
-    const requested=new Promise(resolve=>{seen=resolve;});
+    const dependency='**/js/combat-computer.js?*';
     try{
-      await page.route('**/js/combat-computer.js?*',async route=>{seen();await hold;await route.continue();});
-      await page.goto(url,{waitUntil:'commit'});
-      await requested;
+      await page.route(dependency,async route=>{await hold;await route.continue();});
+      await Promise.all([
+        page.waitForRequest(dependency,{timeout:30000}),
+        page.goto(url,{waitUntil:'commit'})
+      ]);
       await page.waitForFunction(()=>typeof initializeTheme==='function');
       // The old shell enables START after its cinematic timer. A ready-gated
       // shell must keep it disabled until the gated dependency is released.
@@ -8389,12 +8391,15 @@ async function exerciseRosterPresentation(browser,engine) {
 async function exerciseCampaignRecovery(scenario) {
   for(const [width,height] of [[1280,800],[1280,720],[1112,834],[1920,1080]]){
     await scenario('campaign-recovery-'+width+'x'+height,async (browser,snapshot)=>{
-    const page=await browser.newPage({viewport:{width,height},hasTouch:true});
+    // This fixture exercises checkpoint storage, while the startup suite tests
+    // service-worker activation and offline resume in its own browser.
+    const page=await browser.newPage({viewport:{width,height},hasTouch:true,serviceWorkers:'block'});
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     try{
       await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
       await page.locator('#titleStart').click();
+      await page.waitForFunction(()=>$('titleScreen').hidden&&!$('menu').hidden);
       await page.locator('#newSetup').waitFor();
       const fixture=await page.evaluate(async()=>{
         await loadCampaignSectorLibrary();
