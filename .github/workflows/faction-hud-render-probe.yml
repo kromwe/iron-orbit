@@ -1,0 +1,43 @@
+name: Combat faction console focused validation
+on:
+  push:
+    branches: [codex/faction-hud-render-probe-0187]
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 7
+    container:
+      image: mcr.microsoft.com/playwright:v1.57.0-noble@sha256:3bed4b1a12f2338642f3d8cba28e291deef3c66bd4a964bbeb3e57bbff511dbd
+      options: --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Validate release integrity
+        if: matrix.engine == 'chromium'
+        run: |
+          node tools/dev.cjs hashes
+          node tools/dev.cjs hashes --write
+          git diff --exit-code -- index.html sw.js
+          node tools/dev.cjs integrity
+          node tests/combat-profiles.cjs
+      - name: Render the faction console at five viewports
+        env:
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+          IRON_ORBIT_COMBAT_FACTION_HUD: '1'
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/faction-frames
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.57.0
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tests/emergency-resupply-browser.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: faction-console-${{ matrix.engine }}
+          path: ${{ runner.temp }}/faction-frames
