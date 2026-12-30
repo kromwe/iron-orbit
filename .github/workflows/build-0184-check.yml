@@ -34,21 +34,6 @@ jobs:
           node tests/adaptive-soundtrack.cjs
           npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.57.0
           NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tests/emergency-resupply-browser.cjs
-      - uses: actions/checkout@v5
-        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
-        with:
-          ref: eface1573852a7ce29459bfc948b3856c88adead
-          path: preceding
-      - name: Capture the same presentation before BUILD 0184
-        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
-        env:
-          IRON_ORBIT_ROSTER_PRESENTATION: 1
-          IRON_ORBIT_ROSTER_BASELINE: 1
-          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/0184
-        run: |
-          cp tests/emergency-resupply-browser.cjs preceding/tests/emergency-resupply-browser.cjs
-          cd preceding
-          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:

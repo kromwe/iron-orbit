@@ -6883,7 +6883,7 @@ async function exerciseExpandedBriefings(page) {
   console.log('All 110 expanded briefings played audible atlas buffers with music, exactly once per visit, then stopped on navigation.');
 }
 
-async function exerciseHolographicArtwork(page) {
+async function exerciseHolographicArtwork(page,logPreview=true) {
   const proof=await page.evaluate(async()=>{
     const statuses=['operational','damaged','destroyed','stage-25','stage-50'];
     const sheet=document.createElement('canvas');
@@ -6927,7 +6927,7 @@ async function exerciseHolographicArtwork(page) {
       'Reconstruction rises gradually from the wreck to the standing silhouette for seat '+t);
   }
   fs.writeFileSync(path.join(output,'holographic-chassis-comparison.png'),Buffer.from(proof.png,'base64'));
-  for(const [index,chunk] of proof.preview.match(/.{1,8000}/g).entries())
+  if(logPreview)for(const [index,chunk] of proof.preview.match(/.{1,8000}/g).entries())
     console.log('CHASSIS-SCALE '+index+' '+chunk);
 }
 
@@ -8299,6 +8299,7 @@ async function exerciseRosterPresentation(browser,engine) {
     await waitForArt();
     if(!baseline)await assertUnscrolled(page,'#strategyIntel,#briefingChassis,.strategy-footer');
     await capture('recommission-1280x800');
+    if(!baseline)await exerciseHolographicArtwork(page,false);
 
     // Apply the exact same saved artwork identifier to an active Desert operation.
     const relay='desert-ochre-night-pump-09';

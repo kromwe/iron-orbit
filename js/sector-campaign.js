@@ -721,7 +721,7 @@ function observeBriefingArtwork(canvas) {
       if(!contentRect.width||!contentRect.height)continue;
       const resolution=Math.min(devicePixelRatio||1,2);
       const width=Math.round(contentRect.width*resolution),height=Math.round(contentRect.height*resolution);
-      const count=Number(target.closest('[data-roster-count]')?.dataset.rosterCount)||1;
+      const count=Number(target.closest('.campaign-roster')?.dataset.rosterCount)||1;
       const scale=rosterArtworkScales[count-1]??rosterArtworkScales.at(-1);
       if(target.width===width&&target.height===height&&target.rosterArtScale===scale)continue;
       target.width=width;
@@ -800,8 +800,9 @@ function holographicChassisCard(name,t,max,hp,destroyed,campaignCard=false,condi
   if(armour.value>0&&armour.value<armour.max*.35)gauge.classList.add('armour-critical');
   gauge.append(armour);
   const level=campaignCard&&status==='damaged'?Math.max(1,damageLevel({hp,max})):0;
-  card.append(briefingChassisArtwork(t,level,campaignCard?status:'operational'),
-    strategyElement('strong',name,'briefing-chassis-name'),strategyElement('small',state,'briefing-chassis-state'),campaignCard?gauge:armour);
+  const artSlot=strategyElement('div','','briefing-art-slot');
+  artSlot.append(briefingChassisArtwork(t,level,campaignCard?status:'operational'));
+  card.append(artSlot,strategyElement('strong',name,'briefing-chassis-name'),strategyElement('small',state,'briefing-chassis-state'),campaignCard?gauge:armour);
   return card;
 }
 const strategySelections=new Map();

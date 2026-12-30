@@ -276,7 +276,7 @@ function chassisPreviewScale(canvas,width,height,rosterScale) {
   if(rosterScale===undefined)return Math.min((canvas.width-10)/164,(canvas.height-12)/120);
   // Share a reference frame across poses. Wrecks use the same scale as their
   // standing chassis and wide cannons still fit in narrow roster slots.
-  return Math.min((canvas.width-8)/Math.max(151,width),
+  return Math.min((canvas.width-8)/Math.max(123,width),
     canvas.height*.94*rosterScale/Math.max(mechSpriteHeight,height));
 }
 

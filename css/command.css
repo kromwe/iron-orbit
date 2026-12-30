@@ -940,8 +940,11 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 }
 .campaign-roster .briefing-chassis {grid-template-rows:minmax(0,1fr) auto auto auto;gap:5px}
 #strategy[data-view=briefing] #briefingChassis .briefing-chassis {
-  grid-template-rows:minmax(0,1fr) auto auto auto 23px;
+  grid-template-rows:auto auto auto auto 23px;
 }
+.briefing-art-slot {width:100%;min-width:0}
+#strategy[data-view=briefing] #briefingChassis .briefing-art-slot {height:clamp(115px,24vh,330px)}
+#reserveCards.campaign-roster .briefing-art-slot {height:clamp(92px,25vh,235px)}
 .briefing-stores:not([hidden]) {
   display:flex;
   justify-content:center;
@@ -968,8 +971,6 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   object-fit:contain;
   object-position:center bottom;
 }
-#strategy[data-view=briefing] #briefingChassis .briefing-chassis-art {max-height:clamp(125px,34vh,365px)}
-#reserveCards.campaign-roster .briefing-chassis-art {height:clamp(92px,27vh,245px)}
 #strategy[data-view=briefing] #briefingChassis [data-chassis="3"] .briefing-chassis-art,
 #reserveCards.campaign-roster [data-chassis="3"] .briefing-chassis-art {width:100%;transform:none}
 .campaign-roster .briefing-chassis-name {
@@ -1201,7 +1202,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 .strategy-transmission[data-voice=complete] .strategy-wave i {transform:scaleY(var(--rest,.14))}
 @media(max-height:750px) {
   #strategy[data-view=briefing] #briefingChassis {margin-top:6px}
-  #reserveCards.campaign-roster .briefing-chassis-art {height:clamp(89px,23vh,166px)}
+  #reserveCards.campaign-roster .briefing-art-slot {height:clamp(89px,23vh,166px)}
 }
 
 #resultPanel[data-acquisition] #trainingCampaignNotes {
