@@ -654,7 +654,7 @@ function equipmentUsable(unit, id) {
   return unit === units[0] && !unit.ai && unit.hp > 0 && equipmentQuantity(unit,id) > 0 &&
     ({shield:!unit.energyShield, armour:unit.hp<unit.max,
       systems:!!nextElectronicRepair(unit),
-      orbital:!unit.orbitalUsed && (unit.orbitalCharge||0)<100})[id];
+      orbital:!trainingOrbitalLocked() && !unit.orbitalUsed && (unit.orbitalCharge||0)<100})[id];
 }
 
 function equipmentInventory(previous) {
@@ -1070,7 +1070,12 @@ function resetOrbital() {
   systemsFailures.clear();
 }
 
+function trainingOrbitalLocked() {
+  return typeof tutorialBattle!=='undefined' && tutorialBattle && !!campaignTrainingStage(campaign).orbitalLocked;
+}
+
 function chargeOrbital(attacker, defender, direct, damage) {
+  if (trainingOrbitalLocked()) return;
   if (attacker.ai || orbitalAttack?.attacker !== attacker || attacker.orbitalUsed || defender === attacker || !damage) return;
   // Splash can upgrade to a direct hit, but additional pellets never award a second hit.
   const hit = direct ? 20 : 10;
@@ -1094,7 +1099,7 @@ function settleOrbitalReadiness(ended) {
 }
 
 function orbitalReady(unit) {
-  return unit?.hp > 0 && !unit.vehicleId && !unit.orbitalUsed && !systemOffline(unit, 'comms') && unit.orbitalCharge >= 100;
+  return !trainingOrbitalLocked() && unit?.hp > 0 && !unit.vehicleId && !unit.orbitalUsed && !systemOffline(unit, 'comms') && unit.orbitalCharge >= 100;
 }
 
 function orbitalDisplayPilot() {

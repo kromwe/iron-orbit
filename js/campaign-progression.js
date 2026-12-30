@@ -28,7 +28,7 @@ const campaignRosterOrder=run=>run?.progression?.owned??types.map((_,index)=>ind
 // select the instruction, recorded cue, input gate and highlighted control.
 const trainingJumpTerrain=Object.freeze({center:300,radius:46,rise:52,targetDistance:203});
 const campaignTraining=Object.freeze([
-  {id:'engagement',title:'Colonial Distress Call',objective:'Reopen the supply route',
+  {id:'engagement',orbitalLocked:true,title:'Colonial Distress Call',objective:'Reopen the supply route',
     briefing:'Iron Orbit has answered a distress call from a farming colony. Disable the hostile unit to reopen its supply route.',
     cues:['trainingColonyBriefing'],units:[{x:590,t:4,armour:95}],next:'stores',practice:true,
     setup:{ammoSlot:1},steps:[
@@ -44,7 +44,7 @@ const campaignTraining=Object.freeze([
       {id:'salvage',cue:'guideSalvage',text:'Watch the Scavenger recover supplies. It delivers them when it docks.',
         action:'salvage',test:cargo=>cargo.ammo>0,control:'#campaignObjectiveHUD'}
     ]},
-  {id:'stores',title:'Recover Combat Systems',objective:'Rearm and defend the settlement',
+  {id:'stores',orbitalLocked:true,title:'Recover Combat Systems',objective:'Rearm and defend the settlement',
     briefing:'Defend the colony with specialized weapons, Tactical Stores and jump jets.',
     cues:['guideMobilityIntro'],units:[{x:620,t:4,armour:115}],next:'combined-arms',practice:true,
     setup:{armour:.36,equipment:{shield:1,armour:1,systems:0,orbital:0},beacon:true},steps:[
@@ -68,12 +68,12 @@ const campaignTraining=Object.freeze([
       {id:'defend',text:'Destroy the remaining hostile unit. The incoming refit will replenish your supplies.',
         action:'enemy-destroyed',control:'#fire',fire:'any'}
     ]},
-  {id:'combined-arms',title:'Intercept the Scout',objective:'Destroy the hostile ground vehicle',
+  {id:'combined-arms',orbitalLocked:true,title:'Intercept the Scout',objective:'Destroy the hostile ground vehicle',
     briefing:'A light reconnaissance vehicle is approaching the colony.',
     cues:[],units:[{x:660,t:0,vehicle:'scouter'}],next:'relations',practice:true,steps:[
       {id:'scout',cue:'guideScout',action:'enemy-destroyed',control:'#fire',fire:'any'}
     ]},
-  {id:'relations',title:'Defend the Settlement',objective:'Defeat the raiders alongside local defenders',
+  {id:'relations',orbitalLocked:true,title:'Defend the Settlement',objective:'Defeat the raiders alongside local defenders',
     briefing:'Local Militia are defending the settlement. Protect the defenders and the neutral patrol.',
     cues:[],units:[{x:765,t:4,armour:90},
       {x:395,t:3,armour:115,faction:'local-militia',relation:'friendly'},
@@ -571,7 +571,6 @@ function continueCampaignTutorial(outcome){
   openSectorMap('galaxy');
   const name=types[campaignTrainingReward()][0];
   $('strategySaveStatus').textContent=name+' acquired · Colonial assistance';
-  combatComputer.announce('tutorial-reward',sectorVoiceCallouts.tutorialComplete,3);
   if(outcome==='skipped')combatComputer.announce('tutorial-acquired',sectorVoiceCallouts.newUnitAcquired,3);
 }
 
@@ -913,7 +912,7 @@ function renderCommandReport(win,terminal,settled,first){
       if(settleTutorialReward('completed')){
         const key='tutorial-acquired:'+token;
         if(pending){
-          combatComputer.announce(key,sectorVoiceCallouts.newUnitAcquired,3);
+          combatComputer.announce(key,sectorVoiceCallouts.tutorialComplete,3);
           combatComputer.announce('training-campaign:'+token,sectorVoiceCallouts.trainingRefit,2);
         }
         if(renderUnitAcquisitions([campaignTrainingReward()]))watchAcquisitionTransmission([key]);
@@ -970,12 +969,12 @@ function renderCommandReport(win,terminal,settled,first){
     if(settled?.saved&&!settled.rewardsAnnounced){
       settled.rewardsAnnounced=true;
       const lines=[settled.consumed&&sectorVoiceCallouts.opportunityLost,
-        ...(settled.rewards?.chassis??[]).map(()=>sectorVoiceCallouts.newUnitAcquired)].filter(Boolean);
+        acquired.length>0&&sectorVoiceCallouts.tutorialComplete].filter(Boolean);
       const acquisitionKeys=[];
       lines.forEach((line,index)=>{
         const key='operation-reward:'+token+':'+index;
         combatComputer.announce(key,line,3);
-        if(line===sectorVoiceCallouts.newUnitAcquired)acquisitionKeys.push(key);
+        if(line===sectorVoiceCallouts.tutorialComplete)acquisitionKeys.push(key);
       });
       if(acquisitionKeys.length)watchAcquisitionTransmission(acquisitionKeys);
     }

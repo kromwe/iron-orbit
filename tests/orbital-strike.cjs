@@ -45,6 +45,21 @@ const fresh=()=>{
   resetOrbital();busy=false;shots=[];terrain=Array(W).fill(400);units=[make(120),make(700)];
   damageLabels=[];effects=[];particles=[];
 };
+// A loaded checkpoint may already have charge from an earlier build.
+let tutorialBattle=true;
+const campaign={},campaignTrainingStage=()=>({orbitalLocked:true});
+fresh();
+units[0].orbitalCharge=80;
+units[0].equipment={orbital:1};
+orbitalAttack={attacker:units[0],hit:0};
+chargeOrbital(units[0],units[1],true,40);
+assert.equal(units[0].orbitalCharge,80);
+assert.equal(equipmentUsable(units[0],'orbital'),false);
+units[0].orbitalCharge=100;
+assert.equal(orbitalReady(units[0]),false);
+assert.equal(toggleOrbitalAim(),false);
+assert.equal(launchOrbital(700),false);
+tutorialBattle=false;
 for (const [x, angle, direction, edge] of [[320,45,1,false],[780,135,-1,false],[W-5,45,1,true],[4,135,-1,true]]) {
   fresh();
   const player = units[0];

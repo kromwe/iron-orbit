@@ -1,6 +1,6 @@
 # Architecture
 
-Current implementation: v2.23.1.2 / BUILD 0185. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
+Current implementation: v2.23.1.3 / BUILD 0186. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 
@@ -423,3 +423,7 @@ Campaign recovery materials are separate from battlefield salvage. The planetary
 ## v2.23.1.2 · BUILD 0185
 
 Training resolves the current lesson selector on each fresh combat confirmation. Inventory, landing confirmation and orbital targeting keep their existing input contexts. HUD refreshes never execute actions.
+
+## v2.23.1.3 · BUILD 0186
+
+The first four training definitions set orbitalLocked. Combat checks the active wave before awarding charge, using orbital equipment or testing readiness. The HUD uses the same rule even for older checkpoints with saved charge.

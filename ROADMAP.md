@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](docs/galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Latest merged release is **v2.23.1.1 / BUILD 0184** (PR #199). Guided training improvements are in review for BUILD 0185. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
+Latest merged release is **v2.23.1.2 / BUILD 0185** (PR #200). Reward announcements and the training Orbital Strike unlock are in review for BUILD 0186. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
 
 The [master development roadmap](docs/ROADMAP.md) is the authoritative source for scope and acceptance criteria.
 
@@ -67,7 +67,8 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 5e | v2.23.0.6 | Faster CI, stabilization, balance and artwork audits, and advisory force readiness | Merged, PR #196 |
 | 5f | v2.23.1 | Tactical mobility, salvage and recommissioning | Merged, BUILD 0183 |
 | 5g | v2.23.1.1 | Unit presentation and environment artwork polish | Merged, BUILD 0184 |
-| 5h | v2.23.1.2 | Guided controls and full cockpit brightness | In review, BUILD 0185 |
+| 5h | v2.23.1.2 | Guided controls and full cockpit brightness | Merged, BUILD 0185 |
+| 5i | v2.23.1.3 | Chassis reward voice and Orbital Strike training | In review, BUILD 0186 |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
 

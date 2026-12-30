@@ -79,3 +79,7 @@ BUILD 0184 ships PR #198’s `trainingWelcome` and `trainingColonyBriefing` thro
 ## v2.23.1.2 · BUILD 0185
 
 The guided landing previews a destination and uses the existing guideMobilityConfirm recording. Reserve guideMobilityDirection for steps that require manual navigation.
+
+## v2.23.1.3 · BUILD 0186
+
+Use the existing tutorialComplete clip for the colony offer on every new chassis report. The transmission follows the reward on screen. Skip Training goes straight to the map with the generic newUnitAcquired line.

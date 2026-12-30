@@ -426,6 +426,11 @@ async function exerciseCampaignStartup(browser, engine) {
           await page.locator('#strategyAction').click({timeout:45000});
           await page.waitForFunction(()=>tutorialBattle&&inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
           assert.equal(await page.evaluate(()=>aircraftSupport.active),null);
+          const stage=await page.evaluate(()=>campaignTrainingStage(campaign).id);
+          if(['engagement','stores','combined-arms','relations'].includes(stage)){
+            assert.equal(await page.locator('#orbitalLabel').textContent(),'LOCKED');
+            assert.ok(await page.locator('#orbitalControl').isDisabled());
+          }
         };
         const ready=async()=>{
           await page.waitForFunction(()=>over||!busy&&!windWarning&&turn===0,null,{timeout:35000});
@@ -641,6 +646,7 @@ async function exerciseCampaignStartup(browser, engine) {
         await instruction('protect');
         await knockOutHostile();
         await nextWave('orbital');
+        assert.equal(await page.evaluate(()=>units[0].orbitalCharge),100);
         await guideA();
         await page.evaluate(()=>setOrbitalTarget(units[1].x));
         await page.waitForFunction(()=>orbitalAim?.acquired);
@@ -654,7 +660,7 @@ async function exerciseCampaignStartup(browser, engine) {
           window.trainingAcquisitionCalls=0;
           const announce=combatComputer.announce;
           combatComputer.announce=(...args)=>{
-            if(args[1]===sectorVoiceCallouts.newUnitAcquired)window.trainingAcquisitionCalls++;
+            if(args[1]===sectorVoiceCallouts.tutorialComplete)window.trainingAcquisitionCalls++;
             return announce(...args);
           };
         });
@@ -738,6 +744,13 @@ async function exerciseCampaignStartup(browser, engine) {
         }
         await page.getByRole('button',{name:'Ⓐ CONTINUE',exact:true}).click();
         await page.locator(galaxy).waitFor();
+        assert.equal(await page.evaluate(()=>window.trainingAcquisitionCalls),1,'Continue must not repeat the colony announcement');
+        assert.equal(await page.evaluate(()=>{
+          const id=document.activeElement.dataset.destination;
+          const definition=campaignGalaxy.sectors.find(item=>item.id===id);
+          return id===campaign.sector.id?campaignThreatIntel(campaign.sector).threat.label:
+            campaignGalaxyPreview(campaign,definition).intel.threat.label;
+        }),'LOW');
         const restarted=await ctx.newPage();
         try{
           await restarted.goto(url,{waitUntil:'load'});
