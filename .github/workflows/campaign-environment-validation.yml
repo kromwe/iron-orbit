@@ -311,6 +311,11 @@ jobs:
           IRON_ORBIT_VIEWPORT_ONLY: 1
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
         run: node tests/emergency-resupply-browser.cjs
+      - name: Verify faction console ownership, effects and layout
+        env:
+          IRON_ORBIT_COMBAT_FACTION_HUD: 1
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+        run: node tests/emergency-resupply-browser.cjs
       - name: Verify live regional encounters and combat viewport fit in a fresh browser
         if: ${{ !cancelled() }}
         env:

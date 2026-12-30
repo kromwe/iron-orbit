@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Latest merged release is **v2.23.1.2 / BUILD 0185** (PR #200). Reward announcements and the training Orbital Strike unlock are in review for BUILD 0186. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Latest merged release is **v2.23.1.3 / BUILD 0186** (PR #201). The active-faction combat console is in review for BUILD 0187. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -66,7 +66,8 @@ Latest merged release is **v2.23.1.2 / BUILD 0185** (PR #200). Reward announceme
 | 5f | v2.23.1 | Tactical mobility, salvage and recommissioning | Merged, BUILD 0183 |
 | 5g | v2.23.1.1 | Unit presentation and environment artwork polish | Merged, BUILD 0184 |
 | 5h | v2.23.1.2 | Guided controls and full cockpit brightness | Merged, BUILD 0185 |
-| 5i | v2.23.1.3 | Chassis reward voice, Orbital Strike training and Command Center salvos | In review, BUILD 0186 |
+| 5i | v2.23.1.3 | Chassis reward voice, Orbital Strike training and Command Center salvos | Merged, BUILD 0186 |
+| 5j | v2.23.1.4 | Combat HUD and acting faction identity | In review, BUILD 0187 |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
 

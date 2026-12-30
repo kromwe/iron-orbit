@@ -188,15 +188,72 @@ function initializeTurn() {
   else resetCombatWeaponSelection();
 }
 
+const consoleFactionIcons = new Map();
+
+function combatConsoleIdentity(unit, airTurn, airAction) {
+  const fortress = !airTurn && unit.ai && isFortressBattle();
+  // The ground seat dispatches air support, but does not own the aircraft's action.
+  const actor = airTurn ? airAction?.unit ?? aircraftSupport.active ?? (unit.ai ? unit : null) : unit;
+  const defensiveShot = fortress && shots.find(shot => shot.defenseId);
+  const installation = fortress && (fortressAiming?.part ?? (defensiveShot &&
+    fortressStructures().find(part => part.id === (defensiveShot.sourceStructureId ?? defensiveShot.defenseId))));
+  const id = installation?.factionId ?? actor?.factionId ??
+    (!airTurn && !unit.ai && (mode !== 'local' || turn === 0) ? ironOrbitFactionId : null);
+  const faction = phase3Forces.faction(id);
+  const relationship = actor?.ai && battleFactionStatus(actor);
+  const local = mode === 'local' && !airTurn && !fortress && !unit.ai;
+  const label = fortress ? 'FORTRESS TURN' :
+    local ? 'COMMANDER ' + (turn + 1) + ' TURN' :
+    !airTurn && !unit.ai ? 'YOUR TURN' :
+    relationship === 'friendly' ? 'FRIENDLY TURN' :
+    relationship === 'neutral' ? 'NEUTRAL TURN' : 'HOSTILE TURN';
+  return {faction, label, fallback: local ? 'Local Command' : 'Unidentified Force'};
+}
+
+function updateCombatConsoleIdentity(identity, standby) {
+  const {faction, label, fallback} = identity;
+  const console = $('combatConsole');
+  const instrument = $('factionInstrument');
+  const key = faction?.id ?? 'unidentified';
+  if (console.dataset.faction !== key) {
+    const accent = faction ? faction.palette[faction.commanded ? 'accent' : 'primary'] : strategicNeutral;
+    const previous = console.dataset.faction;
+    console.dataset.faction = key;
+    console.style.setProperty('--console-faction', accent);
+    if (!consoleFactionIcons.has(key)) {
+      let icon = faction && strategyInsignia(faction.id);
+      if (!icon) {
+        icon = document.createElement('canvas');
+        icon.className = 'strategy-insignia';
+        icon.width = icon.height = 64;
+        const context = icon.getContext('2d');
+        context.scale(4,4);
+        drawFactionInsignia(context, {}, accent);
+      }
+      consoleFactionIcons.set(key, icon);
+    }
+    instrument.replaceChildren(consoleFactionIcons.get(key));
+    instrument.getAnimations().forEach(animation => animation.cancel());
+    if (previous && !windMotionReduced()) {
+      instrument.animate([
+        {boxShadow:'inset 0 0 0 1px transparent, inset 0 0 18px transparent'},
+        {boxShadow:`inset 0 0 0 1px ${accent}, inset 0 0 18px color-mix(in srgb, ${accent} 45%, transparent)`,offset:.25},
+        {boxShadow:'inset 0 0 0 1px transparent, inset 0 0 18px transparent'}
+      ], {duration:500, easing:'ease-out'});
+    }
+  }
+  const turnText = standby ? 'STANDBY' : label;
+  const name = faction?.name ?? fallback;
+  if ($('turnLabel').textContent !== turnText) $('turnLabel').textContent = turnText;
+  if ($('turnFaction').textContent !== name) $('turnFaction').textContent = name;
+}
+
 function updateCombatStatus() {
   const unit = units[turn];
   const airAction=typeof aircraftAction!=='undefined'&&aircraftAction;
   const airTurn=airAction||(typeof activeRotatingAirTurn==='function'&&activeRotatingAirTurn());
-  const relationship=unit.ai&&!airTurn&&typeof battleFactionStatus==='function'?battleFactionStatus(unit):'';
-  const aiTurn=relationship==='friendly'?'FRIENDLY TURN':relationship==='neutral'?'NEUTRAL TURN':'ENEMY TURN';
-  $('turnLabel').textContent = over || windWarning || paused ? 'STANDBY' :
-    typeof reserveDeployment !== 'undefined' && reserveDeployment ? 'STANDBY' :
-    unit.ai || airTurn ? aiTurn : mode === 'local' ? 'PLAYER ' + (turn+1) + ' TURN' : 'YOUR TURN';
+  updateCombatConsoleIdentity(combatConsoleIdentity(unit,airTurn,airAction),
+    over || windWarning || paused || (typeof reserveDeployment !== 'undefined' && reserveDeployment));
   const text = typeof reserveDeployment !== 'undefined' && reserveDeployment ? notice :
     over ? (battleEnding?.recovering ? 'RECOVERY IN PROGRESS' : notice) :
     paused ? 'PAUSED' : orbitalBeam ? (unit.ai ? 'INCOMING ORBITAL STRIKE' : 'ORBITAL STRIKE IN PROGRESS') :

@@ -9492,6 +9492,169 @@ async function exerciseReinforcementsAndExecutor(browser) {
   }
 }
 
+async function exerciseCombatFactionConsole(scenario, engine) {
+  const viewports = [{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},
+    {width:1920,height:1080},{width:2560,height:1440}];
+  for (const size of viewports) {
+    const name=size.width+'x'+size.height;
+    await scenario('faction-console-'+name,async browser=>{
+      const page=await browser.newPage({viewport:size,hasTouch:true,serviceWorkers:'block'});
+      const errors=[];
+      page.on('pageerror',error=>errors.push(error.message));
+      try {
+        await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+        await page.locator('#titleStart').click();
+        const ready=()=>page.waitForFunction(()=>inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
+        const layout=()=>page.evaluate(()=>{
+          const selectors=['.arena','#factionInstrument','#angleInstrument','#powerInstrument','#combatReadouts',
+            '#orbitalControl','#resupplyAction','#fire','#weaponCards'];
+          const boxes=selectors.map(selector=>{
+            const box=document.querySelector(selector).getBoundingClientRect();
+            return {x:box.x,y:box.y,width:box.width,height:box.height,right:box.right};
+          });
+          const panel=$('factionInstrument'),icon=panel.firstElementChild;
+          return {boxes,icon:icon.getBoundingClientRect().width/boxes[1].width,
+            turnNameFits:$('turnFaction').scrollHeight<=$('turnFaction').clientHeight+1,
+            focusable:panel.tabIndex>=0||panel.querySelector('[tabindex],button,a,input')!==null};
+        });
+        const actor=async (id,label)=>{
+          await page.waitForFunction(id=>{
+            const faction=phase3Forces.faction(id);
+            const accent=faction.palette[faction.commanded?'accent':'primary'].toLowerCase();
+            const expected='rgb('+accent.slice(1).match(/../g).map(value=>parseInt(value,16)).join(', ')+')';
+            const applied=getComputedStyle($('combatConsole')).getPropertyValue('--console-faction').trim().toLowerCase();
+            return applied===expected||applied===accent;
+          },id,{timeout:5000});
+          assert.equal(await page.locator('#combatConsole').getAttribute('data-faction'),id);
+          assert.equal(await page.locator('#turnLabel').textContent(),label);
+          assert.equal(await page.locator('#turnFaction').textContent(),await page.evaluate(id=>phase3Forces.faction(id).name,id));
+        };
+        const shot=async label=>{
+          const image=page.locator('#factionInstrument img');
+          if(await image.count())await image.evaluate(img=>img.decode());
+          await page.screenshot({path:path.join(output,'faction-console-'+label+'-'+name+'-'+engine.name()+'.png'),
+            animations:'disabled'});
+        };
+        await page.evaluate(()=>{
+          $('chassis').value='0';
+          arcade=createArcadeRun();
+          deploy(false,'arcade');
+        });
+        await ready();
+        await actor('iron-orbit','YOUR TURN');
+        const baseline=await layout();
+        assert.ok(Math.abs(baseline.boxes[1].width-baseline.boxes[1].height)<1);
+        assert.ok(Math.abs(baseline.boxes[1].height-baseline.boxes[2].height)<1);
+        assert.ok(baseline.icon>=.75&&baseline.icon<=.81);
+        assert.equal(baseline.focusable,false);
+        for(let index=1;index<7;index++){
+          assert.ok(baseline.boxes[index].right<=baseline.boxes[index+1].x+1,'Instruments stay separate');
+        }
+        await assertUnscrolled(page,'#combatConsole,#combatReadouts,#turnIdentity');
+        if(name==='1280x800'||name==='1920x1080')await shot('iron-orbit');
+        if(name==='1280x800') {
+          const select=async (id,role='ground')=>page.evaluate(({id,role})=>{
+            cancelAI();
+            turn=1;
+            units[turn].factionId=id;
+            if(role==='vehicle')units[turn].vehicleId='rampart';
+            else delete units[turn].vehicleId;
+            updateCombatStatus();
+            draw();
+          },{id,role});
+          for(const id of ['iron-marauders','obsidian-syndicate','crimson-dominion']){
+            await select(id);
+            await actor(id,'HOSTILE TURN');
+            assert.deepEqual((await layout()).boxes,baseline.boxes,'Faction changes never move the controls');
+            await shot(id);
+          }
+          // On the same roster, the aircraft must override its ground dispatcher.
+          await select('bastion-authority','vehicle');
+          await actor('bastion-authority','HOSTILE TURN');
+          assert.deepEqual(await page.evaluate(()=>{
+            aircraftAction={unit:spawnCombatAircraft('talon',battleProfile,W,'zenith-ascendancy'),phase:'attack'};
+            try {
+              updateCombatStatus();
+              return [$('combatConsole').dataset.faction,$('turnLabel').textContent];
+            }finally{
+              aircraftAction=null;
+              updateCombatStatus();
+            }
+          }),['zenith-ascendancy','HOSTILE TURN']);
+          await actor('bastion-authority','HOSTILE TURN');
+          await page.evaluate(()=>{
+            turn=0;
+            updateCombatStatus();
+            const badge=$('factionInstrument'), artwork=badge.firstElementChild;
+            const pulse=badge.getAnimations()[0];
+            if(!pulse||pulse.effect.getTiming().duration!==500)throw Error('Turn transition did not pulse once');
+            shots=[{}];
+            for(let i=0;i<4;i++)updateCombatStatus();
+            shots=[];
+            if(badge.getAnimations()[0]!==pulse||badge.firstElementChild!==artwork)
+              throw Error('A routine combat refresh restarted the pulse or replaced artwork');
+          });
+          await actor('iron-orbit','YOUR TURN');
+          await page.emulateMedia({reducedMotion:'reduce'});
+          await select('axiom-directorate');
+          await actor('axiom-directorate','HOSTILE TURN');
+          assert.equal(await page.locator('#factionInstrument').evaluate(badge=>badge.getAnimations().length),0);
+          await page.evaluate(()=>{
+            mode='local';
+            delete units[turn].factionId;
+            units[turn].ai=false;
+            updateCombatStatus();
+          });
+          assert.equal(await page.locator('#turnLabel').textContent(),'COMMANDER 2 TURN');
+          assert.equal(await page.locator('#turnFaction').textContent(),'Local Command');
+
+          await page.evaluate(()=>{
+            leaveMatch();
+            newCampaign();
+            createCampaignProgression(campaign);
+            campaign.progression.training={stage:'relations'};
+            prepareCampaignGuide();
+            tutorialBattle=true;
+            $('map').value='Highlands';
+            deploy(false,'campaign');
+          });
+          await ready();
+          await actor('iron-orbit','YOUR TURN');
+          assert.equal(await page.locator('#orbitalLabel').textContent(),'LOCKED');
+          assert.ok(await page.locator('#angleInstrument').getAttribute('data-training-highlight')!==null);
+          await assertUnscrolled(page,'#combatConsole,#combatReadouts,#turnIdentity');
+          await shot('tutorial');
+          for (const [id,label] of [['local-militia','FRIENDLY TURN'],['frontier-collective','NEUTRAL TURN']]) {
+            await page.evaluate(id=>{
+              cancelAI();
+              turn=units.findIndex(unit=>unit.factionId===id);
+              updateCombatStatus();
+              draw();
+            },id);
+            await actor(id,label);
+            await shot(id);
+          }
+
+          await page.evaluate(()=>{
+            leaveMatch();
+            deploy(false,'fortress-test');
+          });
+          await ready();
+          await page.evaluate(()=>{
+            turn=1;
+            cancelAI();
+            takeFortressTurn(units[turn]);
+            updateCombatStatus();
+          });
+          await actor('crimson-dominion','FORTRESS TURN');
+          await shot('fortress');
+        }
+        assert.deepEqual(errors,[]);
+      }finally{await page.close();}
+    });
+  }
+}
+
 async function exerciseExpansionSessions(engine,mode,scenario) {
   const size={width:1280,height:800};
   const validations={
@@ -9548,6 +9711,10 @@ async function exerciseExpansionSessions(engine,mode,scenario) {
         finally{await browser.close();}
       };
       await exerciseExpansionSessions(engine,expansionMode,expansionScenario);
+      return;
+    }
+    if(process.env.IRON_ORBIT_COMBAT_FACTION_HUD==='1'){
+      await exerciseCombatFactionConsole(scenario,engine);
       return;
     }
     if(process.env.IRON_ORBIT_REINFORCEMENT_POLISH==='1'){

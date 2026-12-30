@@ -243,7 +243,7 @@
     </symbol>
   </defs>
 </svg>
-<section class="combat-console" id="combatConsole"><div class="ballistic-console" id="ballisticConsole"><div id="angleInstrument" class="aim-control cockpit-instrument">
+<section class="combat-console" id="combatConsole"><div class="ballistic-console" id="ballisticConsole"><div id="factionInstrument" class="cockpit-instrument" aria-hidden="true"></div><div id="angleInstrument" class="aim-control cockpit-instrument">
   <label for="angle">ELEVATION</label>
   <div class="instrument-surface angle-surface">
       <svg viewBox="0 0 132 70" preserveAspectRatio="xMidYMid meet" aria-hidden="true" class="elevation-gauge">
@@ -267,7 +267,7 @@
   </div>
   <small id="powerInstrumentStatus">FULL OUTPUT</small>
 </div><div id="combatReadouts" class="aim-control cockpit-instrument">
-  <strong id="turnLabel">STANDBY</strong><div id="status" role="status"></div>
+  <div id="turnIdentity" role="status"><strong id="turnLabel">STANDBY</strong><span id="turnFaction"></span></div><div id="status" role="status"></div>
   <div id="systemsStatus" aria-live="polite">SYSTEMS ONLINE</div>
   <div id="campaignObjectiveHUD" role="status" hidden><strong></strong><small></small></div>
   <small id="previousShot">LAST SALVO · —</small>
