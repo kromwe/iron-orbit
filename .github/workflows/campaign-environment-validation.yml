@@ -153,7 +153,9 @@ jobs:
         if: always()
         with:
           name: standard-${{ matrix.engine }}
-          path: ${{ runner.temp }}/standard/*.png
+          path: |
+            ${{ runner.temp }}/standard/*.png
+            ${{ runner.temp }}/standard/webkit-diagnostics/**
   regression:
     needs: classify
     if: needs.classify.outputs.tier == 'full'
@@ -228,6 +230,7 @@ jobs:
           name: campaign-environments-${{ matrix.engine }}
           path: |
             ${{ runner.temp }}/campaign-environments/*.png
+            ${{ runner.temp }}/campaign-environments/webkit-diagnostics/**
             ${{ runner.temp }}/campaign-environments/*.jpg
   campaign-artwork:
     needs: classify
@@ -276,6 +279,7 @@ jobs:
           name: campaign-artwork-${{ matrix.engine }}
           path: |
             ${{ runner.temp }}/campaign-artwork/*.png
+            ${{ runner.temp }}/campaign-artwork/webkit-diagnostics/**
             ${{ runner.temp }}/campaign-artwork/*.jpg
   viewport-layout:
     needs: classify
@@ -337,6 +341,7 @@ jobs:
           name: viewport-layout-${{ matrix.engine }}
           path: |
             ${{ runner.temp }}/campaign-environments/*.png
+            ${{ runner.temp }}/campaign-environments/webkit-diagnostics/**
             ${{ runner.temp }}/campaign-environments/loading-*.json
   orbital-ui:
     needs: classify
@@ -401,6 +406,7 @@ jobs:
           name: orbital-interface-${{ matrix.engine }}
           path: |
             ${{ runner.temp }}/campaign-environments/*.png
+            ${{ runner.temp }}/campaign-environments/webkit-diagnostics/**
             ${{ runner.temp }}/campaign-environments/*.jpg
   modular-fortresses:
     needs: classify
@@ -443,6 +449,7 @@ jobs:
           name: modular-fortresses-${{ matrix.engine }}
           path: |
             ${{ runner.temp }}/campaign-environments/*.png
+            ${{ runner.temp }}/campaign-environments/webkit-diagnostics/**
             ${{ runner.temp }}/campaign-environments/modular-contact-sheet.jpg
           if-no-files-found: ignore
   linux-electron-smoke:

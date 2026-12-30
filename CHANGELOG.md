@@ -1030,3 +1030,11 @@ The owner passed all physical iPad acceptance checks for this release.
 ## v2.23.1.2 · BUILD 0185
 
 Keep the cockpit at normal brightness during guided training. Press A once per highlighted action, including the suggested landing and required Tactical Stores items.
+
+## v2.23.1.3 · BUILD 0186
+
+Announce the colony’s chassis offer once on each new unit report. Lock Orbital Strike through the first four training waves and introduce it fully charged during Orbital Fire Support.
+
+After training, Galactic Operations initially highlights an available Low-threat sector. Ties favor a lower peak threat. Later visits retain the selected sector.
+
+Command Centers open with a gun burst, then fire a staggered pair of missiles on round two. Listen for two launches and look for the bright exhaust trails. Higher-threat installations reload faster and fire guns between salvos.

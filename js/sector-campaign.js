@@ -1075,6 +1075,14 @@ function campaignGalaxyPreview(run,definition){
   return {...chart,control:{...chart.control}};
 }
 
+// Use the displayed sector rating first, then the least dangerous peak.
+function introductorySector(nodes){
+  const rank=rating=>rating?.minimum??Infinity;
+  return nodes.filter(node=>node.activate&&!node.completed&&node.intel.threat)
+    .sort((a,b)=>rank(a.intel.threat)-rank(b.intel.threat)||
+      rank(a.intel.peakThreat)-rank(b.intel.peakThreat))[0]?.id;
+}
+
 function openSectorMap(view='galaxy',{welcomeTraining=false}={}) {
   if(campaign?.lostChassis?.length===types.length)return;
   const sector=campaign.sector;
@@ -1397,7 +1405,10 @@ function openSectorMap(view='galaxy',{welcomeTraining=false}={}) {
   else if(nodes.length&&!nodes.some(node=>node.activate))strategyReadout(nodes[0].intel);
   const buttons=[...cards.querySelectorAll('button')];
   const selectedChassis=view==='briefing'||view==='tutorial'?lineup?.querySelector('[aria-pressed="true"]'):null;
-  const target=selectedChassis??buttons.find(button=>button.dataset.destination===strategySelections.get(selectionKey))??
+  const firstGalaxy=view==='galaxy'&&['completed','skipped'].includes(campaign.progression?.tutorial)&&
+    !progress.liberated.size&&!sectorResolution(sector).length;
+  const preferred=strategySelections.get(selectionKey)??(firstGalaxy?introductorySector(nodes):undefined);
+  const target=selectedChassis??buttons.find(button=>button.dataset.destination===preferred)??
     buttons[0]??(!action.hidden?action:panel);
   target.focus({preventScroll:true});
   if(strategyLayout)strategyDrawLayout(strategyLayout);

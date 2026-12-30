@@ -1117,9 +1117,10 @@ let orbitalMeterCharge = 0;
 function updateOrbitalControl() {
   const unit = orbitalDisplayPilot();
   const button = $('orbitalControl');
-  const charge = unit?.orbitalCharge || 0;
+  const locked = trainingOrbitalLocked();
+  const charge = locked ? 0 : unit?.orbitalCharge || 0;
   const available = !!unit && units[turn] === unit && orbitalAvailable(unit);
-  const state = !unit || unit.hp <= 0 ? 'unavailable' : unit.orbitalUsed ? 'expended' : systemOffline(unit, 'comms') ? 'offline' :
+  const state = locked ? 'locked' : !unit || unit.hp <= 0 ? 'unavailable' : unit.orbitalUsed ? 'expended' : systemOffline(unit, 'comms') ? 'offline' :
     available ? 'ready' : units[turn] !== unit || orbitalReady(unit) ? 'standby' : 'charging';
   const label = state === 'offline' ? (interferenceActive(unit,'comms')?'COMMS JAMMED':'COMMS OFFLINE') : state === 'ready' ? 'STRIKE READY' : state.toUpperCase();
   const meter = $('orbitalMeter');

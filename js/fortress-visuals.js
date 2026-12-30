@@ -1005,6 +1005,18 @@ function drawCommandDefense(tick,motion) {
     if(age>=0&&age<14) {
       const [x,y]=registeredTurretPoint(mount,...mount.tip);
       const angle=pose.angle*Math.PI/180;
+      if(motion&&part===fortressCommandWeapons.missile){
+        const radius=13+age*1.3;
+        const plume=g.createRadialGradient(x,y,0,x,y,radius);
+        plume.addColorStop(0,'#fff5c4');
+        plume.addColorStop(.36,'#ff993ac0');
+        plume.addColorStop(1,'#dc572000');
+        g.save();
+        g.globalAlpha=1-age/14;
+        g.fillStyle=plume;
+        g.fillRect(x-radius,y-radius,radius*2,radius*2);
+        g.restore();
+      }
       drawWeaponDischarge({muzzle:{x,y,dx:Math.cos(angle),dy:-Math.sin(angle)},age,
         profile:weaponProfiles[part.weapon]});
     }

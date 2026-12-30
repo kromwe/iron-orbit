@@ -654,7 +654,7 @@ function equipmentUsable(unit, id) {
   return unit === units[0] && !unit.ai && unit.hp > 0 && equipmentQuantity(unit,id) > 0 &&
     ({shield:!unit.energyShield, armour:unit.hp<unit.max,
       systems:!!nextElectronicRepair(unit),
-      orbital:!unit.orbitalUsed && (unit.orbitalCharge||0)<100})[id];
+      orbital:!trainingOrbitalLocked() && !unit.orbitalUsed && (unit.orbitalCharge||0)<100})[id];
 }
 
 function equipmentInventory(previous) {
@@ -930,8 +930,8 @@ function step(s) {
     return false;
   }
   if (s.installationShot && s.age===0) {
-    const profile=shotVisuals.get(s)?.profile;
-    if (profile && shotVisuals.get(s)?.member) playWeaponSound(profile,'fire');
+    const visual=shotVisuals.get(s);
+    if (visual?.profile && visual.member) playWeaponSound(visual.profile,visual.launchEvent??'fire');
   }
   if (!s.installationShot && (s.w === missileSwarm.category || s.heavyMount!==undefined) && s.age === 0) {
     const visual = shotVisuals.get(s);
@@ -967,7 +967,7 @@ function step(s) {
   if (s.w === missileSwarm.category && s.age % 2 === 0) {
     s.trail ??= [];
     s.trail.push([fromX,fromY]);
-    if (s.trail.length > 10) s.trail.shift();
+    if (s.trail.length > (s.defenseId==='command-missile'?19:10)) s.trail.shift();
   }
   if (s.w === 2 && s.age === 7) {
     const visual = shotVisuals.get(s);
@@ -1070,7 +1070,12 @@ function resetOrbital() {
   systemsFailures.clear();
 }
 
+function trainingOrbitalLocked() {
+  return typeof tutorialBattle!=='undefined' && tutorialBattle && !!campaignTrainingStage(campaign).orbitalLocked;
+}
+
 function chargeOrbital(attacker, defender, direct, damage) {
+  if (trainingOrbitalLocked()) return;
   if (attacker.ai || orbitalAttack?.attacker !== attacker || attacker.orbitalUsed || defender === attacker || !damage) return;
   // Splash can upgrade to a direct hit, but additional pellets never award a second hit.
   const hit = direct ? 20 : 10;
@@ -1094,7 +1099,7 @@ function settleOrbitalReadiness(ended) {
 }
 
 function orbitalReady(unit) {
-  return unit?.hp > 0 && !unit.vehicleId && !unit.orbitalUsed && !systemOffline(unit, 'comms') && unit.orbitalCharge >= 100;
+  return !trainingOrbitalLocked() && unit?.hp > 0 && !unit.vehicleId && !unit.orbitalUsed && !systemOffline(unit, 'comms') && unit.orbitalCharge >= 100;
 }
 
 function orbitalDisplayPilot() {

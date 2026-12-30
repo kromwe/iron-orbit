@@ -1018,11 +1018,11 @@ function launchFortressAttack() {
     shots=members.map(index=>{
       const shot=fortressLaunch(part,target,power);
       shot.launchDelay=index*part.spacing;
-      shotVisuals.set(shot,{profile,member:index});
+      shotVisuals.set(shot,{profile,member:index,launchEvent:part.launchEvent});
       return shot;
     });
     fortressWeaponPoses.set(part.id,{angle:target,fired:mechVisualTime(),members});
-    playWeaponSound(profile,'fire');
+    playWeaponSound(profile,part.launchEvent??'fire');
     notice=part.name+' · Incoming fire';
     updateCombatStatus();
     $('log').textContent=notice;

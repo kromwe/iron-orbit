@@ -1,6 +1,6 @@
 # Architecture
 
-Current implementation: v2.23.1.2 / BUILD 0185. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
+Current implementation: v2.23.1.3 / BUILD 0186. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 
@@ -378,7 +378,7 @@ The force registry resolves exclusive chassis ownership separately from numeric 
 
 Vehicle sprites and swept collision polygons use the same terrain-supported pose. Splash distance uses the same pose. Wreckage is scenery and is drawn beneath living units. Information bubbles solve placement in battlefield coordinates and retain readable screen-space type as the camera changes. Ground windows place first, with aircraft windows selecting a nearby clear side when available.
 
-Modular fortress command defenses are part of the existing fortress turn. The command salvo resolves before the normal support or weapons action, and the module clock advances once. The saved command defense state tracks the round fired, missile inventory and next missile availability. The shield fits once to the full foundation and the installed artwork, radar motion and weapon sweep. An operational generator protects the entire installation except itself. Existing generator power dependencies still apply. BUILD 0177 Last Stand records migrate their existing missile inventory and cooldown.
+Modular fortress command defenses are part of the existing fortress turn. The command salvo resolves before the normal support or weapons action, and the module clock advances once. The saved command defense state tracks the round fired, remaining missile salvos and next missile availability. One salvo launches two rockets 14 simulation ticks apart. Existing saves keep their scheduled cooldown. New cooldowns are 5, 5, 3, 3 and 2 defense turns in ascending threat order. The shield fits once to the full foundation and the installed artwork, radar motion and weapon sweep. An operational generator protects the entire installation except itself. Existing generator power dependencies still apply. BUILD 0177 Last Stand records migrate their existing missile inventory and cooldown.
 
 Orbital charge updates during impacts. Readiness feedback waits for turn settlement and is cleared when the mission ends. Campaign training and briefings use Combat Computer as the visible speaker identity. The production bank retains its approved source name.
 
@@ -423,3 +423,7 @@ Campaign recovery materials are separate from battlefield salvage. The planetary
 ## v2.23.1.2 · BUILD 0185
 
 Training resolves the current lesson selector on each fresh combat confirmation. Inventory, landing confirmation and orbital targeting keep their existing input contexts. HUD refreshes never execute actions.
+
+## v2.23.1.3 · BUILD 0186
+
+The first four training definitions set orbitalLocked. Combat checks the active wave before awarding charge, using orbital equipment or testing readiness. The HUD uses the same rule even for older checkpoints with saved charge.

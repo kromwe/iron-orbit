@@ -5,11 +5,11 @@ let audio;
 function beep(f,d){try{audio??=new (window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),v=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(30,f/4),audio.currentTime+d);v.gain.setValueAtTime(.09,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
 
 const soundtrackUrls = {
-  'main-theme':'./assets/audio/main-theme.wav?v=2.23.1.2',
-  highlands:'./assets/audio/highlands.wav?v=2.23.1.2',
-  lunar:'./assets/audio/lunar.wav?v=2.23.1.2',
-  urban:'./assets/audio/urban.wav?v=2.23.1.2',
-  volcanic:'./assets/audio/volcanic.wav?v=2.23.1.2',
+  'main-theme':'./assets/audio/main-theme.wav?v=2.23.1.3',
+  highlands:'./assets/audio/highlands.wav?v=2.23.1.3',
+  lunar:'./assets/audio/lunar.wav?v=2.23.1.3',
+  urban:'./assets/audio/urban.wav?v=2.23.1.3',
+  volcanic:'./assets/audio/volcanic.wav?v=2.23.1.3',
 };
 const mainTheme = 'main-theme';
 const biomeThemes = {highlands:'highlands', lunar:'lunar', urban:'urban', volcanic:'volcanic'};
@@ -205,16 +205,17 @@ function makeWeaponNoise() {
 function playWeaponSound(profile, event) {
   if (!profile || !audio || audio.state !== 'running') return;
   const {style, tone} = profile;
+  const boost = event === 'command-boost';
   const impact = event === 'impact';
   const separate = event === 'separate';
   const energy = style === 'energy';
   const heavy = style === 'siege' || style === 'blast';
   const start = audio.currentTime;
-  const length = separate ? .09 : heavy ? (impact ? .46 : .28) : impact ? .24 : .15;
-  const base = (energy ? 420 : heavy ? 68 : style === 'rocket' ? 155 : 107) * (1 + tone * .027);
+  const length = boost ? .36 : separate ? .09 : heavy ? (impact ? .46 : .28) : impact ? .24 : .15;
+  const base = boost ? 118 : (energy ? 420 : heavy ? 68 : style === 'rocket' ? 155 : 107) * (1 + tone * .027);
   const envelope = audio.createGain();
   envelope.gain.setValueAtTime(.0001, start);
-  envelope.gain.exponentialRampToValueAtTime(separate ? .034 : .068, start + .008);
+  envelope.gain.exponentialRampToValueAtTime(boost ? .088 : separate ? .034 : .068, start + .008);
   envelope.gain.exponentialRampToValueAtTime(.0001, start + length);
   envelope.connect(audio.destination);
   let voices = energy ? 2 : 3;
@@ -224,8 +225,8 @@ function playWeaponSound(profile, event) {
     noise.buffer = weaponNoise ??= makeWeaponNoise();
     const filter = audio.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(heavy ? 760 : style === 'rocket' ? 1850 : 1260, start);
-    filter.frequency.exponentialRampToValueAtTime(heavy ? 85 : 290, start + length);
+    filter.frequency.setValueAtTime(boost ? 3200 : heavy ? 760 : style === 'rocket' ? 1850 : 1260, start);
+    filter.frequency.exponentialRampToValueAtTime(boost ? 160 : heavy ? 85 : 290, start + length);
     noise.connect(filter);
     filter.connect(envelope);
     noise.start(start);

@@ -1404,7 +1404,7 @@ run(`{
       const part=fortressCommandWeapons[key];
       if(fortressAiming)launchFortressAttack();
       assert.ok(shots.every(shot=>shot.defenseId===part.id));
-      assert.deepEqual(shots.map(shot=>shot.launchDelay),key==='gun'?[0,6,12]:[0]);
+      assert.deepEqual(shots.map(shot=>shot.launchDelay),key==='gun'?[0,6,12]:[0,14]);
       assert.equal(shots[0].w,key==='gun'?0:missileSwarm.category);
       const muzzle=fortressMuzzle(part,fortressWeaponPoses.get(part.id).angle);
       assert.deepEqual([shots[0].x,shots[0].y],[muzzle.x,muzzle.y]);
@@ -1428,11 +1428,16 @@ run(`{
     assert.equal(shots.length,0,'a repeated dispatch in the first round cannot launch again');
     assert.equal(missionState.modules.tick,1);
 
-    missionState.commandUnlocked=true;
-    for(const gun of guns)missionState.health[gun.id]=0;
+    if(operation==='arcade'){
+      missionState.commandUnlocked=true;
+      for(const gun of guns)missionState.health[gun.id]=0;
+    }
     combatRound++;
+    const beforeSalvo=units[0].hp;
     simulateCommandShot('missile');
+    assert.ok(beforeSalvo-units[0].hp<=20,'low threat salvo shares the old single missile damage budget');
     assert.equal(missionState.modules.commandDefense.missiles,0);
+    assert.equal(missionState.modules.commandDefense.missileReady,missionState.modules.tick+5);
     const saved=JSON.parse(JSON.stringify(missionState));
     assert.ok(validFortressModuleState(plan,saved.modules));
     resetMission('fortress',saved);
