@@ -621,10 +621,17 @@
     },
     "strategic-13": {
       "file": "strategic-13.flac",
-      "frames": 281821,
-      "bytes": 366524,
-      "sha256": "2c487aab21dbda5dcc20683290a8b96f3f1ceb2552c4dfd48913b384c725df7e",
-      "pcmSha256": "8379735852bd15270fb25de9ec059736c600e16926e516558e2740bb35385270"
+      "frames": 424836,
+      "bytes": 539908,
+      "sha256": "5cc9afdda5bc5dcc072e4fa37bb109992d2368c5632514a5061de8683407e15d",
+      "pcmSha256": "8a2a040836fa54123a5fde3f23c27bf1348fcf72a80ef4cb7e6bbeb9b9ea546a"
+    },
+    "strategic-14": {
+      "file": "strategic-14.flac",
+      "frames": 146286,
+      "bytes": 199364,
+      "sha256": "1f979bf662d0b8f5b331dd6e706cb2a6fe438536e424caff886638c7f29e3328",
+      "pcmSha256": "b46be1f13d6aa5a7531e5bf88245c5e26e19bcda2218822e793f29dca1eb0572"
     }
   },
   "clips": {
@@ -3302,6 +3309,16 @@
       113433,
       168388,
       "strategic-13"
+    ],
+    "welcome to iron orbit commander i am your combat computer i will guide you through your first operation": [
+      281821,
+      143015,
+      "strategic-13"
+    ],
+    "iron orbit has answered a distress call from a farming colony disable the hostile unit to reopen its supply route": [
+      0,
+      146286,
+      "strategic-14"
     ]
   },
   "fragments": {

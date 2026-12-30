@@ -5175,6 +5175,32 @@
       "pcmSha256": "31c4bf7ebbfcf3724f355deed930ada9dbe7dcb13eab0c56311c5598de30f035",
       "source": "fb12917c02f7b8ae7c95.flac"
     },
+    "welcome to iron orbit commander i am your combat computer i will guide you through your first operation": {
+      "display": "Welcome to Iron Orbit, Commander. I am your combat computer. I will guide you through your first operation.",
+      "spoken": "Welcome to Iron Orbit, Commander. I am your combat computer. I will guide you through your first operation.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-13",
+      "frames": 143015,
+      "seconds": 6.485941,
+      "pcmSha256": "0642bcbd8abb7f3ca90e2b0d68a0a03f296660d497e0a46a14ad79bea0ab8545",
+      "source": "0c50d1807fee9183f340.flac"
+    },
+    "iron orbit has answered a distress call from a farming colony disable the hostile unit to reopen its supply route": {
+      "display": "Iron Orbit has answered a distress call from a farming colony. Disable the hostile unit to reopen its supply route.",
+      "spoken": "Iron Orbit has answered a distress call from a farming colony. Disable the hostile unit to reopen its supply route.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-14",
+      "frames": 146286,
+      "seconds": 6.634286,
+      "pcmSha256": "b46be1f13d6aa5a7531e5bf88245c5e26e19bcda2218822e793f29dca1eb0572",
+      "source": "0554296c160173358df6.flac"
+    },
     "the combat computer will guide you through basic combat operations": {
       "display": "The combat computer will guide you through basic combat operations.",
       "spoken": "The combat computer will guide you through basic combat operations.",

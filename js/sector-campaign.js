@@ -1035,7 +1035,7 @@ function campaignGalaxyPreview(run,definition){
   return {...chart,control:{...chart.control}};
 }
 
-function openSectorMap(view='galaxy') {
+function openSectorMap(view='galaxy',{welcomeTraining=false}={}) {
   if(campaign?.lostChassis?.length===types.length)return;
   const sector=campaign.sector;
   if(!sector)return;
@@ -1109,7 +1109,8 @@ function openSectorMap(view='galaxy') {
     $('strategyObjective').textContent='Introductory operation · Wave '+(campaignTraining.indexOf(stage)+1)+' / '+campaignTraining.length;
     $('strategyHeadingMark').append(strategyInsignia('player'));
     strategyPanorama('Highlands',campaignTutorialArt,false,visit);
-    briefingProgram={lines:stage.cues.map(id=>sectorVoiceCallouts[id])};
+    const cues=welcomeTraining&&stage===campaignTraining[0]?['trainingWelcome',...stage.cues]:stage.cues;
+    briefingProgram={lines:cues.map(id=>sectorVoiceCallouts[id])};
     context={title:stage.objective,control:{owner:'player'},briefing:true,copy:stage.briefing};
     renderBriefingChassis({id:'tutorial'});
     action.hidden=false;

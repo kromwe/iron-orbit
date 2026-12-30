@@ -169,6 +169,107 @@ async function chooseNewCampaign(page, touch=false){
   await page.locator('#strategy[data-view="galaxy"]').waitFor();
 }
 
+async function exerciseTrainingWelcome(browser) {
+  const page=await browser.newPage({viewport:{width:1280,height:800},reducedMotion:'reduce',serviceWorkers:'block'});
+  const url='http://127.0.0.1:'+server.address().port+'/index.html';
+  const deploy=page.locator('#strategyAction');
+  const skip=page.locator('#strategyAux');
+  const openTitle=()=>page.locator('#titleStart').click();
+  const start=async()=>{
+    await page.locator('#newSetup').click();
+    await page.locator('[data-command-mode="campaign"]').click();
+    await page.locator('#confirmDialog[open], #strategy:not([hidden])').first().waitFor();
+    if(await page.locator('#confirmDialog').isVisible())await page.locator('#confirmAccept').click();
+    await skip.waitFor();
+  };
+  try{
+    await page.addInitScript(()=>{
+      window.trainingPlayback=[];
+      const start=AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start=function(...args){
+        if(this.buffer&&this.buffer.sampleRate===22050&&document.getElementById('strategy')?.dataset.view==='briefing'){
+          const samples=this.buffer.getChannelData(0);
+          trainingPlayback.push({signature:[samples.length,...[.12,.3,.51,.72,.91].map(p=>samples[Math.floor(samples.length*p)])],
+            at:this.context.currentTime,duration:this.buffer.duration,locked:document.getElementById('strategyAction').disabled});
+        }
+        return start.apply(this,args);
+      };
+    });
+    await page.goto(url);
+    await openTitle();
+    const clips=await page.evaluate(async()=>{
+      const welcome='Welcome to Iron Orbit, Commander. I am your combat computer. I will guide you through your first operation.';
+      if(sectorVoiceCallouts.trainingWelcome!==welcome)throw Error('Welcome dialogue changed');
+      const index=await fetch(kristinVoiceRoot+'manifest.json?v='+gameBuild.version).then(response=>response.json());
+      const decoder=new OfflineAudioContext(1,1,index.sampleRate);
+      const banks=new Map();
+      return await Promise.all([welcome,sectorVoiceCallouts.trainingColonyBriefing].map(async line=>{
+        const [offset,length,bank]=index.clips[combatVoiceKey(line)];
+        if(!banks.has(bank)){
+          banks.set(bank,fetch(kristinVoiceRoot+index.banks[bank].file+'?v='+gameBuild.version)
+            .then(response=>response.arrayBuffer()).then(data=>decoder.decodeAudioData(data)));
+        }
+        const buffer=await banks.get(bank);
+        const samples=buffer.getChannelData(0).subarray(offset,offset+length);
+        if(samples.length!==length||!samples.some(sample=>Math.abs(sample)>.005))throw Error('Invalid recorded clip: '+line);
+        return [length,...[.12,.3,.51,.72,.91].map(p=>samples[Math.floor(length*p)])];
+      }));
+    });
+    const observed=()=>page.evaluate(clips=>trainingPlayback.flatMap(clip=>{
+      const index=clips.findIndex(signature=>signature.every((sample,i)=>sample===clip.signature[i]));
+      return index===-1?[]:[{...clip,index}];
+    }),clips);
+    const waitForRecording=async (index,count)=>page.waitForFunction(({signature,count})=>
+      trainingPlayback.filter(clip=>signature.every((sample,i)=>sample===clip.signature[i])).length>=count,
+    {signature:clips[index],count});
+    const ready=()=>page.waitForFunction(()=>!$('strategyAction').disabled);
+    await start();
+    await waitForRecording(0,1);
+    assert.equal(await deploy.isDisabled(),true);
+    await waitForRecording(1,1);
+    assert.equal(await deploy.isDisabled(),true);
+    await ready();
+    assert.equal(await page.locator('#strategyVoiceState').textContent(),'Transmission complete');
+    let played=await observed();
+    assert.deepEqual(played.map(clip=>clip.index),[0,1]);
+    assert.ok(played.every(clip=>clip.locked));
+    assert.ok(played[1].at>=played[0].at+played[0].duration-.025,'Mission orders follow the complete welcome');
+
+    await page.reload();
+    await openTitle();
+    await page.locator('#resume').click();
+    await waitForRecording(1,1);
+    await ready();
+    assert.deepEqual((await observed()).map(clip=>clip.index),[1],'Resume plays only the mission orders');
+
+    await deploy.click();
+    await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&!windWarning);
+    await page.evaluate(()=>{
+      units[0].hp=0; // Guided practice prevents lethal damage. Exercise its retry report directly.
+      finish();
+    });
+    await page.getByRole('heading',{name:'TRAINING RETRY AVAILABLE'}).waitFor();
+    await page.locator('#resultAction').click();
+    await waitForRecording(1,2);
+    await ready();
+    assert.deepEqual((await observed()).map(clip=>clip.index),[1,1],'Retry plays only the mission orders');
+
+    await page.reload();
+    await openTitle();
+    await page.evaluate(()=>{
+      $('combatVoiceEnabled').checked=false;
+      $('combatVoiceEnabled').dispatchEvent(new Event('change'));
+    });
+    await start();
+    await ready();
+    assert.deepEqual(await observed(),[],'Muted training plays neither recording');
+    await skip.click();
+    await page.locator('#strategy[data-view="galaxy"]').waitFor();
+    assert.equal(await page.evaluate(()=>campaign.progression.tutorial),'skipped');
+    console.log('Training welcome decoded and played once before gated mission orders. Resume, retry, mute and Skip Training passed.');
+  }finally{await page.close();}
+}
+
 async function exerciseCampaignStartup(browser, engine) {
   const url='http://127.0.0.1:'+server.address().port+'/index.html';
   const title='#titleStart', home='#newSetup', campaignCard='[data-command-mode="campaign"]';
@@ -9219,7 +9320,12 @@ async function exerciseExpansionSessions(engine,mode) {
       await exerciseStellarActivity(browser);
       return;
     }
+    if(process.env.IRON_ORBIT_TRAINING_WELCOME==='1'){
+      await exerciseTrainingWelcome(browser);
+      return;
+    }
     if(process.env.IRON_ORBIT_CAMPAIGN_STARTUP==='1'){
+      await exerciseTrainingWelcome(browser);
       await exerciseCampaignStartup(browser,engine);
       return;
     }

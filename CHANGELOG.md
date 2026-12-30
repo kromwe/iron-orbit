@@ -480,6 +480,10 @@
 
 # Changelog
 
+## Unreleased
+
+- The Combat Computer welcomes commanders at the start of a new Campaign, then briefs them on the colony defense. Resuming or retrying starts with the mission briefing.
+
 ## v2.23.1 · BUILD 0183
 
 - Add terrain-aware tactical jumps and hover selection for Vanguard, Shiverveil and Ridgehammer. Preserve the current firing turn after landing and leave enemy mobility unchanged.
