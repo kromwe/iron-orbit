@@ -9531,8 +9531,19 @@ async function exerciseCombatFactionConsole(scenario, engine) {
           assert.equal(await page.locator('#turnFaction').textContent(),await page.evaluate(id=>phase3Forces.faction(id).name,id));
         };
         const shot=async label=>{
-          const image=page.locator('#factionInstrument img');
-          if(await image.count())await image.evaluate(img=>img.decode());
+          const canvas=page.locator('#factionInstrument canvas[data-art-ready]');
+          await canvas.waitFor({timeout:10000});
+          assert.ok(await canvas.evaluate(icon=>{
+            const {width,height}=icon;
+            const pixels=icon.getContext('2d').getImageData(0,0,width,height).data;
+            let visible=false;
+            for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+              if(!pixels[(y*width+x)*4+3])continue;
+              if(x===0||y===0||x===width-1||y===height-1)return false;
+              visible=true;
+            }
+            return visible;
+          }),label+' insignia artwork is visible with a transparent margin');
           await page.screenshot({path:path.join(output,'faction-console-'+label+'-'+name+'-'+engine.name()+'.png'),
             animations:'disabled'});
           if(process.env.IRON_ORBIT_REVIEW_FRAMES==='1'&&name==='1280x800'){
@@ -9565,13 +9576,14 @@ async function exerciseCombatFactionConsole(scenario, engine) {
             if(role==='vehicle')configureGroundOpponent(units[turn],'rampart');
             else delete units[turn].vehicleId;
             units[turn].factionId=id;
-            updateCombatStatus();
+            sync();
             draw();
           },{id,role});
           for(const id of ['iron-marauders','obsidian-syndicate','crimson-dominion']){
             await select(id);
             await actor(id,'HOSTILE TURN');
             assert.deepEqual((await layout()).boxes,baseline.boxes,'Faction changes never move the controls');
+            assert.ok(await page.locator('#fire').isDisabled());
             await shot(id);
           }
           // On the same roster, the aircraft must override its ground dispatcher.
@@ -9602,6 +9614,7 @@ async function exerciseCombatFactionConsole(scenario, engine) {
           });
           await actor('iron-orbit','YOUR TURN');
           await page.emulateMedia({reducedMotion:'reduce'});
+          await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
           await select('axiom-directorate');
           await actor('axiom-directorate','HOSTILE TURN');
           assert.equal(await page.locator('#factionInstrument').evaluate(badge=>badge.getAnimations().length),0);
@@ -9632,11 +9645,12 @@ async function exerciseCombatFactionConsole(scenario, engine) {
           assert.ok(await page.locator('#angleInstrument').getAttribute('data-training-highlight')!==null);
           await assertUnscrolled(page,'#combatConsole,#combatReadouts,#turnIdentity');
           await shot('tutorial');
+          await page.evaluate(()=>{campaign.progression.training.step='done';refreshCampaignGuideHighlight();});
           for (const [id,label] of [['local-militia','FRIENDLY TURN'],['frontier-collective','NEUTRAL TURN']]) {
             await page.evaluate(id=>{
               cancelAI();
               turn=units.findIndex(unit=>unit.factionId===id);
-              updateCombatStatus();
+              sync();
               draw();
             },id);
             await actor(id,label);

@@ -210,6 +210,39 @@ function combatConsoleIdentity(unit, airTurn, airAction) {
   return {faction, label, fallback: local ? 'Local Command' : 'Unidentified Force'};
 }
 
+function combatFactionInsignia(faction, accent) {
+  const icon = document.createElement('canvas');
+  icon.className = 'strategy-insignia';
+  icon.width = icon.height = 96;
+  const context = icon.getContext('2d');
+  const fit = source => {
+    const bounds = chassisArtworkBounds(source);
+    const left = Math.max(0,bounds.x-2), top = Math.max(0,bounds.y-2);
+    const width = Math.min(source.naturalWidth ?? source.width,bounds.x+bounds.width+2)-left;
+    const height = Math.min(source.naturalHeight ?? source.height,bounds.y+bounds.height+2)-top;
+    const scale = 92/Math.max(width,height);
+    context.drawImage(source,left,top,width,height,(96-width*scale)/2,(96-height*scale)/2,width*scale,height*scale);
+    icon.dataset.artReady = '';
+  };
+  const asset = faction?.insignia?.tactical;
+  if (asset) {
+    const image = factionInsigniaImages.get(asset) ?? strategyInsignia(faction.id);
+    factionInsigniaImages.set(asset,image);
+    if (image.complete && image.naturalWidth) fit(image);
+    else image.addEventListener('load',()=>fit(image),{once:true});
+  } else {
+    const symbol = document.createElement('canvas');
+    // Leave room for strokes beyond the registry's 24-unit artwork square.
+    symbol.width = symbol.height = 104;
+    const drawing = symbol.getContext('2d');
+    drawing.translate(4,4);
+    drawing.scale(4,4);
+    drawFactionInsignia(drawing,faction ?? {},faction?.palette.accent ?? accent);
+    fit(symbol);
+  }
+  return icon;
+}
+
 function updateCombatConsoleIdentity(identity, standby) {
   const {faction, label, fallback} = identity;
   const console = $('combatConsole');
@@ -220,21 +253,10 @@ function updateCombatConsoleIdentity(identity, standby) {
     const previous = console.dataset.faction;
     console.dataset.faction = key;
     console.style.setProperty('--console-faction', accent);
-    if (!consoleFactionIcons.has(key)) {
-      let icon = faction && strategyInsignia(faction.id);
-      if (!icon) {
-        icon = document.createElement('canvas');
-        icon.className = 'strategy-insignia';
-        icon.width = icon.height = 64;
-        const context = icon.getContext('2d');
-        context.scale(4,4);
-        drawFactionInsignia(context, {}, accent);
-      }
-      consoleFactionIcons.set(key, icon);
-    }
+    if (!consoleFactionIcons.has(key)) consoleFactionIcons.set(key,combatFactionInsignia(faction,accent));
     instrument.replaceChildren(consoleFactionIcons.get(key));
     instrument.getAnimations().forEach(animation => animation.cancel());
-    if (previous && !windMotionReduced()) {
+    if (previous && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
       instrument.animate([
         {boxShadow:'inset 0 0 0 1px transparent, inset 0 0 18px transparent'},
         {boxShadow:`inset 0 0 0 1px ${accent}, inset 0 0 18px color-mix(in srgb, ${accent} 45%, transparent)`,offset:.25},
