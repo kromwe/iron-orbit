@@ -380,9 +380,9 @@ async function exerciseCampaignStartup(scenario, engine) {
       if(resumeStage){
         await activate(title);
         await activate('#resume');
-        await page.locator('#strategy[data-view="tutorial"]').waitFor({timeout:30000});
-        assert.deepEqual(await page.evaluate(()=>[campaign.progression.training.stage,
-          readCheckpoint('campaign').state.campaign.progression.training.stage]),[resumeStage,resumeStage]);
+        await page.locator('#strategy[data-view="briefing"] #strategyAux').waitFor({timeout:30000});
+        assert.deepEqual(await page.evaluate(()=>[strategyView,campaign.progression.training.stage,
+          readCheckpoint('campaign').state.campaign.progression.training.stage]),['tutorial',resumeStage,resumeStage]);
       }else{
         assert.equal(await page.locator('#resume').isVisible(),false);
         await enter();
