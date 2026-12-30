@@ -45,6 +45,8 @@ function fixture() {
     assert.equal(isConfirmedCrash(closed(),null,[]),false);
     assert.equal(isConfirmedCrash(closed(),crash,['Real application error']),false);
     assert.equal(isConfirmedCrash(Object.assign(closed(),{name:'TimeoutError'}),crash,[]),false);
+    assert.equal(isConfirmedCrash(new Error('Could not read the battle state',{cause:closed()}),crash,[]),true);
+    assert.equal(isConfirmedCrash(new Error('Diagnostics found a closed target',{cause:Object.assign(closed(),{name:'TimeoutError'})}),crash,[]),false);
     assert.equal(isConfirmedCrash(new Error('wrapper',{cause:new assert.AssertionError({message:closed().message})}),crash,[]),false);
     const success=fixture();
     const file=path.join(output,'evidence.png');

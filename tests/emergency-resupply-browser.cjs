@@ -512,7 +512,7 @@ async function exerciseCampaignStartup(scenario, engine) {
               stage:campaignTrainingStage(campaign).id,step:activeCampaignGuide()?.id,turn,paused,
               battleEnding:battleEnding&&{age:battleEnding.age,recovering:battleEnding.recovering},
               salvage:scavengerQueue.length,recoveryNotices:recoveryReportsPending(),
-              assets:battleAssetsPending,windWarning}));
+              assets:battleAssetsPending,windWarning})).catch(error=>({diagnosticsUnavailable:error.message}));
             throw Error('Training did not advance to '+stage+' '+JSON.stringify(state),{cause});
           });
           await page.locator('#resultAction').focus();
@@ -6429,7 +6429,7 @@ async function exerciseSectorCampaign(page,size) {
     await page.waitForFunction(target=>inMatch&&round===target&&!windWarning&&!groundDeploymentPending(),missionRound).catch(async error=>{
       const state=await page.evaluate(()=>({round,inMatch,busy,paused,windWarning,groundDeploymentPending:groundDeploymentPending(),
         view:strategyView,screen:commandScreen,selectedChassis:briefingChassisSelection?.t,
-        activeMission:activeSectorMission()?.id}));
+        activeMission:activeSectorMission()?.id})).catch(error=>({diagnosticsUnavailable:error.message}));
       throw new Error('Campaign deployment did not finish for '+mission.id+': '+JSON.stringify(state),{cause:error});
     });
     assert.equal(await page.evaluate(()=>campaign.sector.missions[round-1].id),mission.id);
@@ -7427,7 +7427,8 @@ async function exerciseCompleteEnvironmentCatalog(page){
       await page.waitForFunction(id=>inMatch&&!battleAssetsPending&&environmentArt[biome]?.definition.id===id&&
         environmentArt[biome].materials&&cachedTerrain?.materials,entry.id).catch(async error=>{
         const details=await page.evaluate(()=>({inMatch,biome,pending:battleAssetsPending,
-          environment:environmentArt[biome]?.definition.id??null,materials:!!cachedTerrain?.materials}));
+          environment:environmentArt[biome]?.definition.id??null,materials:!!cachedTerrain?.materials}))
+          .catch(error=>({diagnosticsUnavailable:error.message}));
         throw new Error('Could not render '+entry.id+': '+JSON.stringify(details),{cause:error});
       });
       const appearance=await page.evaluate(()=>{
@@ -10462,7 +10463,8 @@ async function exerciseExpansionSessions(engine,mode,scenario) {
               await page.waitForFunction(level=>round===level&&!windWarning&&!groundDeploymentPending(),level);
               await page.evaluate(()=>{units[0].power=55;fire(0);});
               await page.waitForFunction(()=>turn===0&&!busy&&!windWarning||over,null,{timeout:25000}).catch(async error=>{
-                console.error(await page.evaluate(()=>({mode,round,turn,busy,shots:shots.length,enemyAim:!!enemyAim,aircraftAction:!!aircraftAction,windWarning,notice,hp:units.map(u=>u.hp)})));
+                console.error(await page.evaluate(()=>({mode,round,turn,busy,shots:shots.length,enemyAim:!!enemyAim,aircraftAction:!!aircraftAction,windWarning,notice,hp:units.map(u=>u.hp)}))
+                  .catch(diagnosticError=>({diagnosticsUnavailable:diagnosticError.message})));
                 throw error;
               });
               if(level===3)break;

@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const {inspect} = require('node:util');
 
 function read(file) {
   try { return fs.readFileSync(file, 'utf8').trim(); }
@@ -38,10 +39,12 @@ function linuxSnapshot() {
 
 function isConfirmedCrash(error, failure, pageErrors) {
   if (!failure || pageErrors.length) return false;
+  let closedTarget=false;
   for (let cause = error; cause; cause = cause.cause) {
     if (cause.code === 'ERR_ASSERTION' || ['AssertionError','TimeoutError'].includes(cause.name)) return false;
+    closedTarget ||= /Target crashed|Target page, context or browser has been closed|Browser (?:closed|disconnected)/i.test(cause.message);
   }
-  return /Target crashed|Target page, context or browser has been closed|Browser (?:closed|disconnected)/i.test(error.message);
+  return closedTarget;
 }
 
 const evidenceName = name => name.replace(/[^a-z0-9-]+/gi, '-');
@@ -198,6 +201,7 @@ async function runWebKitScenario(engine, output, name, action, {sampleMs=4000,cl
       captureMemory('after-close');
     }
     const retry=attempt===1&&error&&isConfirmedCrash(error,failure,pageErrors);
+    const errorDetails=error&&inspect(error,{depth:4});
     const peak=samples.reduce((max,sample)=>Math.max(max,sample.browserRssKiB),0);
     console.log('WebKit scenario '+name+' attempt '+attempt+' '+(error?'failed':'passed')+
       ' in '+(Date.now()-started)+' ms, process-tree peak RSS '+peak+' KiB'+
@@ -205,7 +209,7 @@ async function runWebKitScenario(engine, output, name, action, {sampleMs=4000,cl
     safeRecord(()=>{
       fs.mkdirSync(directory,{recursive:true});
       fs.writeFileSync(path.join(directory,'attempt-'+attempt+'.json'),JSON.stringify({
-        name,attempt,failure,error:error?.stack,retry:Boolean(retry),events,samples,resources,stderr
+        name,attempt,failure,error:errorDetails,retry:Boolean(retry),events,samples,resources,stderr
       },null,2));
       if(error){
         const destination=path.join(directory,'attempt-'+attempt+'-artifacts');
@@ -215,7 +219,7 @@ async function runWebKitScenario(engine, output, name, action, {sampleMs=4000,cl
     });
     if(!error)return result;
     if(!retry)throw error;
-    console.warn('Retrying '+name+' once in a fresh WebKit process after '+failure.type+'.\n'+error.stack);
+    console.warn('Retrying '+name+' once in a fresh WebKit process after '+failure.type+'.\n'+errorDetails);
   }
 }
 
