@@ -1,0 +1,25 @@
+name: Encode approved BUILD 0184 relay art
+on:
+  push:
+    branches: [codex/build-0184-art-validation]
+    paths: ['.build-0184/relay-*']
+permissions:
+  contents: write
+jobs:
+  encode:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y webp
+          cat .build-0184/relay-* > "$RUNNER_TEMP/relay.png"
+          art=assets/environments/desert/ochre-night-pump-09
+          cwebp -q 90 -m 6 "$RUNNER_TEMP/relay.png" -o "$art/background.webp"
+          cwebp -q 87 -m 6 -resize 480 270 "$RUNNER_TEMP/relay.png" -o "$art/thumbnail.webp"
+          webpinfo "$art/background.webp" "$art/thumbnail.webp"
+          sha256sum "$art/background.webp" "$art/thumbnail.webp"
+          wc -c "$art/background.webp" "$art/thumbnail.webp"
+          git add "$art/background.webp" "$art/thumbnail.webp"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Encode supplied desert relay artwork and thumbnail'
+          git push origin "HEAD:${GITHUB_REF#refs/heads/}"
