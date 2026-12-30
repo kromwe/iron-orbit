@@ -14,6 +14,11 @@ PR runs cancel superseded runs for the same PR. Full runs retain separate browse
 
 ## Required status rollout
 
+
+WebKit starts a fresh browser process for each independent startup and checkpoint scenario, heavy artwork batch, and viewport group. Related steps within a scenario keep their original state. Browser-process isolation is important here because closing a page alone can leave its renderer and decoded surfaces alive while the next renderer starts. Baseline Linux fortress probes observed two WPE renderers concurrently near 1 GiB RSS each across a viewport transition. The probes did not see a cgroup OOM kill or exhaust shared memory. The historical logs do not establish the native crash trigger.
+
+A crashed scenario gets one fresh-browser retry only when Playwright confirms a page crash or the browser exits abnormally with a corresponding closed-target error. Assertions, timeouts, game exceptions and unconfirmed target closures fail normally. Browser artifacts include `webkit-diagnostics/<scenario>/attempt-*.json` with process exits, context and page events, browser stderr, sampled process RSS, available Linux memory counters and checkpoints for decoded artwork and canvas resources. Process-tree RSS can count shared pages more than once. Screenshots created by a failed attempt are saved separately before retrying. Open the uploaded visual artifacts for the complete faction contact sheets and HUD previews.
+
 Full remains active for every PR until a maintainer enables tiered execution. Existing check names are retained. This change does not edit repository rules.
 
 1. In **Settings → Rules → Rulesets** and **Settings → Branches**, inspect all protections applying to `main`.
