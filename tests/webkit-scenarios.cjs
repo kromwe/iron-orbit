@@ -62,7 +62,19 @@ function safeRecord(action) {
   catch (error) { console.warn('WebKit diagnostic could not be written: '+error.message); }
 }
 
-async function runWebKitScenario(engine, output, name, action, {sampleMs=4000}={}) {
+async function closeWithDeadline(close,label,limit) {
+  let timer;
+  try {
+    await Promise.race([
+      close(),
+      new Promise((_resolve,reject)=>{
+        timer=setTimeout(()=>reject(new Error(label+' did not close within '+limit+' ms')),limit);
+      })
+    ]);
+  } finally { clearTimeout(timer); }
+}
+
+async function runWebKitScenario(engine, output, name, action, {sampleMs=4000,closeMs=10000}={}) {
   const directory = path.join(output,'webkit-diagnostics',evidenceName(name));
   for (let attempt=1; attempt<=2; attempt++) {
     const started = Date.now();
@@ -81,7 +93,7 @@ async function runWebKitScenario(engine, output, name, action, {sampleMs=4000}={
     const observeClose = (target,kind) => {
       const close=target.close.bind(target);
       target.close=async options=>{
-        try { await close(options); }
+        try { await closeWithDeadline(()=>close(options),kind,closeMs); }
         catch (error) {
           cleanupErrors.push(error);
           record(kind+'-close-error',{message:error.message});
@@ -169,14 +181,15 @@ async function runWebKitScenario(engine, output, name, action, {sampleMs=4000}={
     } finally {
       clearInterval(timer);
       closing=true;
-      try { await browser?.close(); }
-      catch (cause) { error??=cause;record('disconnect-error',{message:cause.message}); }
-      try { await server?.close(); }
-      catch (cause) {
+      try {
+        if(browser)await closeWithDeadline(()=>browser.close(),'WebKit connection',closeMs);
+        if(server)await closeWithDeadline(()=>server.close(),'WebKit process',closeMs);
+      } catch (cause) {
         error??=cause;
         record('close-error',{message:cause.message});
-        try { await server?.kill(); }
-        catch (killError) { record('kill-error',{message:killError.message}); }
+        try {
+          if(server)await closeWithDeadline(()=>server.kill(),'WebKit force-stop',closeMs);
+        } catch (killError) { record('kill-error',{message:killError.message}); }
       }
       captureMemory('after-close');
     }
@@ -198,7 +211,7 @@ async function runWebKitScenario(engine, output, name, action, {sampleMs=4000}={
     });
     if(!error)return result;
     if(!retry)throw error;
-    console.warn('Retrying '+name+' once in a fresh WebKit process after '+failure.type+'.');
+    console.warn('Retrying '+name+' once in a fresh WebKit process after '+failure.type+'.\n'+error.stack);
   }
 }
 

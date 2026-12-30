@@ -97,6 +97,12 @@ function fixture() {
     await assert.rejects(runWebKitScenario(unknown.engine,output,'unconfirmed-close',async()=>{throw closed();}),/closed/);
     assert.equal(unknown.launches.length,1);
     assert.equal(unknown.launches[0].closed,true);
+    const stuck=fixture();
+    await assert.rejects(runWebKitScenario(stuck.engine,output,'hung-close',async()=>{
+      stuck.launches[0].close=()=>new Promise(()=>{});
+    },{closeMs:25}),/WebKit process did not close/);
+    assert.equal(stuck.launches.length,1);
+    assert.equal(stuck.launches[0].killed,true);
     console.log('WebKit retries only confirmed crashes once, preserves first-attempt artifacts, and closes both attempts.');
   }finally{fs.rmSync(output,{recursive:true,force:true});}
 })().catch(error=>{console.error(error);process.exitCode=1;});

@@ -1,18 +1,32 @@
-name: Stop redundant WebKit diagnostic
+name: WebKit training checkpoint isolation
 on:
   push:
     branches: [codex/webkit-resource-diagnostics-0186]
 permissions:
-  actions: write
+  contents: read
 jobs:
-  stop-diagnostic:
+  training:
     runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    container:
+      image: mcr.microsoft.com/playwright:v1.57.0-noble@sha256:3bed4b1a12f2338642f3d8cba28e291deef3c66bd4a964bbeb3e57bbff511dbd
+      options: --ipc=host
     steps:
-      - name: Stop the older standalone probe
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Exercise real checkpoint handoffs
         env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
+          IRON_ORBIT_CAMPAIGN_STARTUP: '1'
+          IRON_ORBIT_BROWSER: webkit
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/probe-frames
         run: |
-          run=52776465456
-          if [ "$(gh run view "$run" --json headBranch --jq .headBranch)" != codex/webkit-resource-diagnostics-0186 ]; then exit 1; fi
-          if [ "$(gh run view "$run" --json status --jq .status)" != completed ]; then gh run cancel "$run"; fi
+          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.57.0
+          node tests/webkit-scenarios-test.cjs
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tests/emergency-resupply-browser.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: campaign-startup-checkpoint-isolation
+          path: ${{ runner.temp }}/probe-frames
