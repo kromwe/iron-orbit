@@ -33,12 +33,12 @@ jobs:
               cat /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.events
               awk '/MemAvailable|Shmem/ {print}' /proc/meminfo
               df -k /dev/shm
-              ps -eo pid,ppid,rss,comm | awk '/WebKit|MiniBrowser|node/ {print}'
+              ps -eo pid,ppid,rss,comm | awk '/WPE|WebKit|MiniBrowser|pw_run|node/ {print}'
               sleep 2
             done
           ) > "$RUNNER_TEMP/probe/memory.log" 2>&1 &
           monitor=$!
-          trap 'kill "$monitor" 2>/dev/null || true; tail -100 "$RUNNER_TEMP/probe/memory.log"; tail -65 "$RUNNER_TEMP/probe/browser.log"' EXIT
+          trap 'kill "$monitor" 2>/dev/null || true; tail -150 "$RUNNER_TEMP/probe/memory.log"; tail -65 "$RUNNER_TEMP/probe/browser.log"' EXIT
           env "IRON_ORBIT_${SCENARIO}=1" DEBUG=pw:browser NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tests/emergency-resupply-browser.cjs > "$RUNNER_TEMP/probe/browser.log" 2>&1
       - uses: actions/upload-artifact@v6
         if: always()
