@@ -59,7 +59,7 @@ const campaignTraining=Object.freeze([
         action:'refit',control:'#fire',fire:'any'},
       {id:'jump',cue:'guideMobilityOpen',text:'Jump jets allow you to reposition across the battlefield. Select Jump to begin.',
         action:'jump-open',control:'#vanguardJump'},
-      {id:'jump-target',cue:'guideMobilityTarget',text:'Green markers show available landings. Move left or right to preview the highlighted position beyond the obstacle, then confirm.',
+      {id:'jump-target',cue:'guideMobilityConfirm',text:'Green markers show available landings. Confirm the selected landing beyond the obstacle.',
         action:'jump',test:delta=>Math.abs(delta)>=playerJumpRules.spacing,control:'#vanguardJump',fire:'any'},
       {id:'jump-fire',cue:'guideMobilityFire',text:'Fire from the new position. A jump leaves your shot available.',
         action:'fire',control:'#fire',fire:'any'},
@@ -455,8 +455,8 @@ function campaignTutorialReadout(){
   if(!step)return [];
   const text=(step.alternative&&!campaign.progression.training.retarget?step.alternative:step.text)??sectorVoiceCallouts[step.cue];
   const controller=typeof document!=='undefined'&&document.documentElement.classList.contains('controller-active');
-  const hints={weapon:'LB / RB',angle:'LEFT STICK',power:'RIGHT STICK',fire:'A',
-    stores:'LB / RB · A',equipment:'A',resupply:'X','jump-open':'LB / RB · A',jump:'LEFT / RIGHT · A',orbital:'Y · A'};
+  const hints={weapon:'A',angle:'LEFT STICK',power:'RIGHT STICK',fire:'A',
+    stores:'A',equipment:'A',resupply:'A','jump-open':'A',jump:'A',orbital:orbitalAim?'AIM · A':'A'};
   const hint=controller?hints[step.action]:null;
   return hint?[text,hint]:[text];
 }
@@ -468,8 +468,26 @@ function campaignGuideControl(step){
     if(!$('jumpExecute').disabled)return '#jumpExecute';
     return step.id==='jump-target'?'#jumpMarkers [data-training-destination]':'#jumpMarkers [aria-label="Hover here"]';
   }
+  if(step.id==='jump-hover'&&$('vanguardJump')?.disabled)return '#fire';
   if(step.targetControl&&orbitalAim)return orbitalAim.acquired?step.confirmControl:step.targetControl;
   return step.control??'';
+}
+
+// Resolve the current card again after HUD rebuilds. Never synthesize input on step entry.
+function confirmCampaignGuideControl(){
+  const step=activeCampaignGuide();
+  if(!step)return false;
+  const selector=campaignGuideControl(step);
+  if(!selector)return false;
+  const target=document.querySelector(selector);
+  if(!target||target.disabled)return false;
+  if(step.action==='weapon')selectCombatWeapon(units[0],Number(target.dataset.weaponSlot));
+  else if(target.id==='equipmentCard')openEquipmentInventory();
+  else if(target.id==='vanguardJump')beginJumpTargeting(units[0]);
+  else if(target.id==='resupplyAction'||target.id==='orbitalControl')target.click();
+  else if(target.id==='fire')fire(+$('weapon').value);
+  else return false;
+  return true;
 }
 
 function refreshCampaignGuideHighlight(confirmed=false){
@@ -479,6 +497,7 @@ function refreshCampaignGuideHighlight(confirmed=false){
   const inventory=document.getElementById('equipmentInventory');
   const selector=campaignGuideControl(step);
   const targets=selector?[...document.querySelectorAll(selector)]:[];
+  if(step?.action==='weapon')targets.splice(1);
   tutorialGuidance.nextSelector=selector;
   trainingGuidanceShow(step,step?token:null,targets,step?.cue?sectorVoiceCallouts[step.cue]:'',confirmed);
   match.toggleAttribute('data-training-guided',targets.length>0);

@@ -1213,12 +1213,6 @@ body:has(#match:not([hidden])) main{padding:0}
   font:700 11px/1.13 system-ui,sans-serif;
   padding:2px 5px;
 }
-/* Only combat inputs dim. Instruments, orders and the battlefield stay legible. */
-:is(#match,#equipmentInventory)[data-training-guided] :is(#angleInstrument,#powerInstrument,#fire,#resupplyAction,
-  #vanguardJump,#orbitalControl,#orbitalPosition,#orbitalAuthorize,#equipmentCard,
-  [data-weapon-slot],[data-equipment-item]):not([data-training-highlight]) {
-  filter:brightness(var(--training-inactive-brightness));
-}
 :is(#match,#equipmentInventory,[data-training-guided]) [data-training-highlight] {
   outline:var(--training-border) solid var(--training-gold);
   outline-offset:calc(-1 * var(--training-border));
@@ -1234,7 +1228,6 @@ body:has(#match:not([hidden])) main{padding:0}
   --training-corner-travel:6px;
   --training-chevron:37px;
   --training-chevron-travel:10px;
-  --training-inactive-brightness:.38;
 }
 .training-guide-overlay {
   position:fixed;

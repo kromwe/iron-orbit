@@ -704,7 +704,6 @@ function beginJumpTargeting(unit){
   jumpTargeting={unit,choices,selected:Math.max(0,choices.findIndex(entry=>entry.hover)),round:combatRound,revision:terrainRevision};
   if(step?.action==='jump-open'){
     jumpCue('guideMobilityMarkers',3);
-    jumpCue('guideMobilityDirection',3);
     campaignGuideAction(unit,'jump-open');
   }else if(step?.id==='jump-hover')jumpCue('guideMobilityHover');
   else if(!step)jumpCue('mobilitySelect');
@@ -727,6 +726,7 @@ function renderJumpTargeting(rebuild=false){
   const tutorial=step?.id==='jump-target'?landings.find(entry=>entry.x-active.unit.x>=trainingJumpTerrain.targetDistance)??
     landings.reduce((best,entry)=>!best||Math.abs(entry.x-active.unit.x)>Math.abs(best.x-active.unit.x)?entry:best,null):null;
   if(rebuild){
+    if(tutorial)active.selected=active.choices.indexOf(tutorial);
     markers.replaceChildren(...active.choices.map((entry,index)=>{
       const button=document.createElement('button');
       button.type='button';
@@ -870,7 +870,9 @@ function positionEquipmentInventory() {
 function selectEquipmentItem(direction = 0) {
   const ids=Object.keys(equipmentConfig).filter(id=>equipmentQuantity(units[0],id)>0);
   if(!ids.length)return;
-  inventoryItem=ids[(ids.indexOf(inventoryItem)+direction+ids.length)%ids.length];
+  const guided=typeof activeCampaignGuide==='function'&&activeCampaignGuide()?.action==='equipment';
+  if(guided)inventoryItem=ids.find(id=>campaignGuideAllows('equipment',id))??inventoryItem;
+  else inventoryItem=ids[(ids.indexOf(inventoryItem)+direction+ids.length)%ids.length];
   const unit=units[0], list=$('equipmentItems');
   list.replaceChildren();
   for(const id of ids){
@@ -895,11 +897,11 @@ function selectEquipmentItem(direction = 0) {
 function openEquipmentInventory() {
   if(typeof campaignGuideAllows==='function'&&!campaignGuideAllows('stores'))return false;
   if(!equipmentInputAvailable() || equipmentInventoryOpen() || !selectEquipmentCard())return false;
+  if(typeof campaignGuideAction==='function')campaignGuideAction(units[0],'stores');
+  $('equipmentInventory').hidden=false;
   inventoryItem=Object.keys(equipmentConfig).find(id=>equipmentUsable(units[0],id)&&
     (typeof campaignGuideAllows!=='function'||campaignGuideAllows('equipment',id))) ??
     Object.keys(equipmentConfig).find(id=>equipmentQuantity(units[0],id)>0);
-  $('equipmentInventory').hidden=false;
-  if(typeof campaignGuideAction==='function')campaignGuideAction(units[0],'stores');
   positionEquipmentInventory();
   selectEquipmentItem();
   updateFireControl();
@@ -1063,6 +1065,11 @@ function bindControls() {
   $('jumpExecute').onclick=executeJumpTargeting;
   $('jumpCancel').onclick=cancelJumpTargeting;
   document.addEventListener('keydown', event => {
+    if(event.repeat&&(event.key==='Enter'||event.key===' ')&&inMatch&&!paused&&
+        typeof activeCampaignGuide==='function'&&activeCampaignGuide()){
+      event.preventDefault();
+      return;
+    }
     if(jumpTargeting){
       if(!['ArrowLeft','ArrowRight','Escape','Enter',' '].includes(event.key))return;
       event.preventDefault();
@@ -1087,7 +1094,10 @@ function bindControls() {
     const u = units[turn];
     if (event.code === 'Space' || (event.key === 'Enter' && document.activeElement === C)) {
       event.preventDefault();
-      if (!event.repeat && !(controllerOrdnanceMode && gamepadActionHeld())) fire();
+      if (!event.repeat && !(controllerOrdnanceMode && gamepadActionHeld())) {
+        if(typeof confirmCampaignGuideControl==='function'&&confirmCampaignGuideControl())return;
+        fire();
+      }
       return;
     }
     switch (event.key) {

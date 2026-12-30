@@ -1,6 +1,6 @@
 # Architecture
 
-Current implementation: v2.23.1.1 / BUILD 0184. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
+Current implementation: v2.23.1.2 / BUILD 0185. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 
@@ -419,3 +419,7 @@ The waiting service worker installs the complete versioned shell before offering
 The three player mobility profiles live in `js/config.js` and are exposed by the force registry. Tactical positioning uses a sampled eased path and the current battlefield heightfield, stance contacts and collision bodies. Preview and animation use the same path. Confirmation revalidates the destination. A saved `vanguardJump` record keeps its existing key, with a combat-round clock flag for new charge cycles. Older saves retain their original turn-clock semantics until the next activation. Live positioning and motion stay out of checkpoints.
 
 Campaign recovery materials are separate from battlefield salvage. The planetary liberation event creates a persistent allocation ID. Each save records the investment per chassis and the amount spent on that chassis during this refit. Each confirmation updates exactly one material and persists the complete transaction before playing the presentation. The claim set prevents reopening a consumed allocation. Legacy non-refit reports carry their balance and partial investments forward to the next eligible refit. The artwork resolver uses investment divided by chassis cost for both the recovery and selection screens.
+
+## v2.23.1.2 · BUILD 0185
+
+Training resolves the current lesson selector on each fresh combat confirmation. Inventory, landing confirmation and orbital targeting keep their existing input contexts. HUD refreshes never execute actions.
