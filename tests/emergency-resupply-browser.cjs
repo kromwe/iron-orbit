@@ -275,9 +275,9 @@ async function exerciseCampaignStartup(scenario, engine) {
   const url='http://127.0.0.1:'+server.address().port+'/index.html';
   const title='#titleStart', home='#newSetup', campaignCard='[data-command-mode="campaign"]';
   const galaxy='#strategy[data-view="galaxy"]';
-  const make=async (browser, input, workers='allow')=>{
+  const make=async (browser, input, workers='allow',storageState)=>{
     const ctx=await browser.newContext({viewport:engine===webkit?{width:1112,height:834}:{width:1280,height:800},
-      hasTouch:true,reducedMotion:'reduce',serviceWorkers:workers});
+      hasTouch:true,reducedMotion:'reduce',serviceWorkers:workers,storageState});
     const page=await ctx.newPage();
     await page.addInitScript(input=>{
       window.startupErrors=[];
@@ -367,65 +367,84 @@ async function exerciseCampaignStartup(scenario, engine) {
       assert.equal(await page.locator(galaxy).isVisible(),false);
     }finally{await ctx.close();}
   });
-  for(const input of ['gamepad','keyboard','mouse','touch']){
-    await scenario('campaign-startup-'+input,async (browser,snapshot)=>{
-    const {ctx,page,enter,activate,press}=await make(browser,input);
+  const resumeStages=engine===webkit?['combined-arms','orbital']:[];
+  let trainingCheckpoint,previousVoice;
+  for(const phase of ['gamepad','keyboard','mouse',...resumeStages,'touch']){
+    const resumeStage=resumeStages.includes(phase)?phase:null;
+    const input=resumeStage?'mouse':phase;
+    const storageState=resumeStage?trainingCheckpoint:undefined;
+    await scenario('campaign-startup-'+(resumeStage?'resume-'+resumeStage:input),async (browser,snapshot)=>{
+    const {ctx,page,enter,activate,press}=await make(browser,input,'allow',storageState);
     try{
       await page.goto(url,{waitUntil:'load'});
-      assert.equal(await page.locator('#resume').isVisible(),false);
-      await enter();
-      assert.ok(await page.evaluate(()=>readCheckpoint('campaign').state?.strategic),
-        'Creating a campaign writes its initial strategic checkpoint');
+      if(resumeStage){
+        await activate(title);
+        await activate('#resume');
+        await page.locator('#strategy[data-view="briefing"] #strategyAux').waitFor({timeout:30000});
+        assert.deepEqual(await page.evaluate(()=>[strategyView,campaign.progression.training.stage,
+          readCheckpoint('campaign').state.campaign.progression.training.stage]),['tutorial',resumeStage,resumeStage]);
+        // The original walkthrough had already opened Galactic Operations.
+        // Warm the same sector catalog before checking the full-campaign totals.
+        await page.evaluate(()=>loadCampaignSectorLibrary());
+        await page.waitForFunction(()=>campaignLibraryLoaded&&campaignGalaxy.sectors.length===20,null,{timeout:30000});
+      }else{
+        assert.equal(await page.locator('#resume').isVisible(),false);
+        await enter();
+        assert.ok(await page.evaluate(()=>readCheckpoint('campaign').state?.strategic),
+          'Creating a campaign writes its initial strategic checkpoint');
+      }
       if(input==='mouse'){
-        const original=await page.evaluate(()=>readCheckpoint('campaign').raw);
-        await page.locator('#strategyCards button[data-destination="breadbasket"]').click();
-        const systems=page.locator('#strategyCards button[data-destination]');
-        assert.ok(await systems.count()>=2,'Both unfinished systems are available');
-        await systems.last().click();
-        const worlds=page.locator('#strategyCards button[data-destination]');
-        assert.ok(await worlds.count()>=2,'Playable planets in the same system remain available');
-        const fortress=await page.evaluate(()=>campaign.sector.missions.find(item=>item.fortress));
-        await worlds.and(page.locator('[data-destination="'+fortress.planetId+'"]')).click();
-        const gate=page.locator('#strategyCards [data-destination="'+fortress.id+'"]');
-        assert.equal(await gate.getAttribute('data-status'),'locked');
-        assert.equal(await gate.evaluate(el=>el.tagName),'DIV','A locked fortress has no focus or activation');
-        await page.locator('#strategyBack').click();
-        await page.locator('#strategyBack').click();
-        await page.locator('#strategyBack').click();
-        assert.equal(await page.evaluate(()=>readCheckpoint('campaign').raw),original,
-          'Navigation cannot change the saved roster, ammo or rewards');
-        await page.locator('#strategyBack').click();
-        const exit=page.locator('#confirmAccept');
-        await page.evaluate(()=>{
-          window.checkpointWrite=Storage.prototype.setItem;
-          Storage.prototype.setItem=function(key,value){
-            if(key===campaignSaveKey)throw new DOMException('Fixture storage failure','QuotaExceededError');
-            return window.checkpointWrite.call(this,key,value);
-          };
-        });
-        await exit.click();
-        assert.match(await page.locator('#confirmMessage').textContent(),/could not be saved/);
-        assert.equal(await page.evaluate(()=>readCheckpoint('campaign').raw),original);
-        await page.evaluate(()=>{Storage.prototype.setItem=window.checkpointWrite;});
-        await exit.click();
-        await page.locator('#resume').waitFor();
-        const beforeReplacement=await page.evaluate(()=>readCheckpoint('campaign').raw);
-        await page.locator('#newSetup').click();
-        await page.locator(campaignCard).click();
-        await page.getByRole('heading',{name:'START NEW CAMPAIGN?'}).waitFor();
-        await page.locator('#confirmDialog [value=cancel]').click();
-        assert.equal(await page.evaluate(()=>readCheckpoint('campaign').raw),beforeReplacement);
-        await page.locator('[data-command-mode="arcade"]').click();
-        await page.locator('#new').click();
-        await page.waitForFunction(()=>inMatch&&mode==='arcade'&&!windWarning&&!groundDeploymentPending()&&!battleAssetsPending);
-        assert.ok(await page.evaluate(()=>saveCheckpoint()));
-        assert.equal(await page.evaluate(()=>readCheckpoint('campaign').raw),beforeReplacement);
-        assert.equal(await page.evaluate(()=>readCheckpoint('arcade').state?.mode),'arcade');
-        await page.evaluate(()=>leaveMatch());
-        await page.locator('#newSetup').click();
-        await page.locator(campaignCard).click();
-        await page.locator('#confirmAccept').click();
-        await page.locator('#strategyAux').waitFor();
+        if(!resumeStage){
+          const original=await page.evaluate(()=>readCheckpoint('campaign').raw);
+          await page.locator('#strategyCards button[data-destination="breadbasket"]').click();
+          const systems=page.locator('#strategyCards button[data-destination]');
+          assert.ok(await systems.count()>=2,'Both unfinished systems are available');
+          await systems.last().click();
+          const worlds=page.locator('#strategyCards button[data-destination]');
+          assert.ok(await worlds.count()>=2,'Playable planets in the same system remain available');
+          const fortress=await page.evaluate(()=>campaign.sector.missions.find(item=>item.fortress));
+          await worlds.and(page.locator('[data-destination="'+fortress.planetId+'"]')).click();
+          const gate=page.locator('#strategyCards [data-destination="'+fortress.id+'"]');
+          assert.equal(await gate.getAttribute('data-status'),'locked');
+          assert.equal(await gate.evaluate(el=>el.tagName),'DIV','A locked fortress has no focus or activation');
+          await page.locator('#strategyBack').click();
+          await page.locator('#strategyBack').click();
+          await page.locator('#strategyBack').click();
+          assert.equal(await page.evaluate(()=>readCheckpoint('campaign').raw),original,
+            'Navigation cannot change the saved roster, ammo or rewards');
+          await page.locator('#strategyBack').click();
+          const exit=page.locator('#confirmAccept');
+          await page.evaluate(()=>{
+            window.checkpointWrite=Storage.prototype.setItem;
+            Storage.prototype.setItem=function(key,value){
+              if(key===campaignSaveKey)throw new DOMException('Fixture storage failure','QuotaExceededError');
+              return window.checkpointWrite.call(this,key,value);
+            };
+          });
+          await exit.click();
+          assert.match(await page.locator('#confirmMessage').textContent(),/could not be saved/);
+          assert.equal(await page.evaluate(()=>readCheckpoint('campaign').raw),original);
+          await page.evaluate(()=>{Storage.prototype.setItem=window.checkpointWrite;});
+          await exit.click();
+          await page.locator('#resume').waitFor();
+          const beforeReplacement=await page.evaluate(()=>readCheckpoint('campaign').raw);
+          await page.locator('#newSetup').click();
+          await page.locator(campaignCard).click();
+          await page.getByRole('heading',{name:'START NEW CAMPAIGN?'}).waitFor();
+          await page.locator('#confirmDialog [value=cancel]').click();
+          assert.equal(await page.evaluate(()=>readCheckpoint('campaign').raw),beforeReplacement);
+          await page.locator('[data-command-mode="arcade"]').click();
+          await page.locator('#new').click();
+          await page.waitForFunction(()=>inMatch&&mode==='arcade'&&!windWarning&&!groundDeploymentPending()&&!battleAssetsPending);
+          assert.ok(await page.evaluate(()=>saveCheckpoint()));
+          assert.equal(await page.evaluate(()=>readCheckpoint('campaign').raw),beforeReplacement);
+          assert.equal(await page.evaluate(()=>readCheckpoint('arcade').state?.mode),'arcade');
+          await page.evaluate(()=>leaveMatch());
+          await page.locator('#newSetup').click();
+          await page.locator(campaignCard).click();
+          await page.locator('#confirmAccept').click();
+          await page.locator('#strategyAux').waitFor();
+        }
         const deployTraining=async()=>{
           await page.locator('#strategyAction').click({timeout:45000});
           await page.waitForFunction(()=>tutorialBattle&&inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
@@ -482,8 +501,12 @@ async function exerciseCampaignStartup(scenario, engine) {
           await ready();
           assert.equal(await page.evaluate(seat=>units[seat].hp,target),0,'Training projectile resolved the actual target');
         };
+        const deployNextWave=async stage=>{
+          await deployTraining();
+          await page.screenshot({path:path.join(output,'campaign-training-'+stage+'-'+engine.name()+'.png')});
+        };
         const nextWave=async stage=>{
-          await snapshot(page,'before-next-wave');
+          await snapshot(page,'before-wave-'+stage);
           await page.getByRole('heading',{name:'TRAINING WAVE COMPLETE'}).waitFor({timeout:30000}).catch(async cause=>{
             const state=await page.evaluate(()=>({round:combatRound,busy,over,title:$('resultTitle').textContent,
               stage:campaignTrainingStage(campaign).id,step:activeCampaignGuide()?.id,turn,paused,
@@ -497,77 +520,12 @@ async function exerciseCampaignStartup(scenario, engine) {
           await page.locator('#strategyAux').waitFor();
           assert.deepEqual(await page.evaluate(()=>[campaign.progression.training.stage,
             readCheckpoint('campaign').state.campaign.progression.training.stage]),[stage,stage]);
-          await deployTraining();
-          await page.screenshot({path:path.join(output,'campaign-training-'+stage+'-'+engine.name()+'.png')});
+          if(resumeStages.includes(stage)){
+            // Carry the autosave produced by Continue into a fresh WebKit process.
+            trainingCheckpoint=await ctx.storageState();
+          }else await deployNextWave(stage);
         };
 
-        await deployTraining();
-        const legacyResume=await page.evaluate(()=>{
-          if(!saveCheckpoint())return false;
-          const read=readCheckpoint('campaign');
-          delete read.state.campaign.progression.training.step;
-          return applyCheckpoint(read)&&strategyView==='tutorial'&&!inMatch;
-        });
-        assert.ok(legacyResume,'A BUILD 0175 tactical training checkpoint resumes at its wave briefing');
-        await deployTraining();
-        await page.evaluate(()=>{
-          // An explicit failure fixture checks the retry route even though
-          // guided practice guards against lethal damage.
-          units[0].hp=0;
-          finish();
-        });
-        await page.getByRole('heading',{name:'TRAINING RETRY AVAILABLE'}).waitFor();
-        await page.locator('#resultAction').click();
-        await deployTraining();
-        assert.equal(await page.evaluate(()=>units[0].t),0);
-        assert.ok(await page.locator('#fire').isDisabled(),'A premature shot cannot complete the guide');
-        assert.equal(await page.locator('#weapon').inputValue(),'0','Rail Mortar starts selected');
-        await instruction('elevation');
-        assert.ok(await page.evaluate(()=>{
-          if(!saveCheckpoint())return false;
-          const read=readCheckpoint('campaign');
-          if(!read.state?.tutorialBattle||read.state.campaign.progression.training.step!=='elevation')return false;
-          read.state.campaign.progression.training.step='mortar';
-          return validCheckpoint(read.state)&&applyCheckpoint(read)&&campaign.progression.training.step==='elevation';
-        }),'Training checkpoint preserves the in-progress guide');
-        await page.waitForFunction(()=>!battleAssetsPending&&!windWarning);
-        await instruction('elevation');
-        await assertUnscrolled(page,'#campaignObjectiveHUD,#combatConsole');
-        await page.screenshot({path:path.join(output,'campaign-guided-instructions-'+engine.name()+'.png')});
-        const previousVoice=await page.locator('#combatVoiceVolume').inputValue();
-        await numberInput('combatVoiceVolume',0);
-        const azimuth=await page.evaluate(()=>units[0].angle);
-        await numberInput('angle',azimuth+1);
-        await instruction('power');
-        const baselinePower=await page.evaluate(()=>units[0].power);
-        await numberInput('power',baselinePower+1);
-        await instruction('fire');
-        const oldTarget=await page.evaluate(()=>{units[1].hp=1;return units[1].x;});
-        await aimAtHostile();
-        await pressFire();
-        await ready();
-        await instruction('correct');
-        assert.ok(await page.evaluate(old=>{
-          const [pilot,target]=units,{retarget}=campaign.progression.training;
-          return target.hp===1&&Math.abs(target.x-old)>=W*.20&&Math.abs(target.x-old)<=W*.30&&
-            trainingAimDistance(pilot,target,retarget.angle,retarget.power)>95&&
-            deploymentCanEngage(pilot,target,collisionBodies(),Math.min(...terrain));
-        },oldTarget),'An otherwise lethal shot leaves a reachable, relocated target');
-        assert.ok(await page.evaluate(()=>{
-          if(!saveCheckpoint())return false;
-          const saved=readCheckpoint('campaign');
-          return saved.state.campaign.progression.training.retarget&&applyCheckpoint(saved);
-        }),'Saved correction keeps the original shot and the relocated target');
-        await page.waitForFunction(()=>!battleAssetsPending&&!windWarning);
-        await aimAtHostile();
-        await instruction('target');
-        const initialAmmo=await page.evaluate(()=>units[0].ammo[1]);
-        await knockOutHostile();
-        await instruction('salvage');
-        await page.waitForFunction(()=>scavengerQueue.some(expedition=>expedition.route.length));
-        assert.ok(await page.locator('#campaignObjectiveHUD').isVisible(),'The first wreck triggers immediate salvage instruction');
-        await page.waitForFunction(previous=>units[0].ammo[1]>previous,initialAmmo);
-        await nextWave('stores');
         const guideA=async()=>{
           await page.waitForFunction(()=>controllerContext(controllerScope())!=='locked');
           await page.evaluate(()=>{
@@ -575,82 +533,156 @@ async function exerciseCampaignStartup(scenario, engine) {
             controllerButton(0,scope,controllerContext(scope));
           });
         };
-        await ready();
-        await guideA();
-        await instruction('specialized');
-        const rounds=await page.evaluate(()=>units[0].ammo[1]);
-        await pressFire();
-        await ready();
-        await instruction('equipment');
-        assert.equal(await page.evaluate(()=>units[0].ammo[1]),rounds-1);
-        await guideA();
-        await instruction('repair');
-        assert.equal(await page.evaluate(()=>inventoryItem),'armour');
-        const armour=await page.evaluate(()=>units[0].hp);
-        await guideA();
-        await instruction('shield');
-        assert.ok(await page.evaluate(hp=>units[0].hp>hp&&!units[0].equipment.armour,armour));
-        await guideA();
-        assert.equal(await page.evaluate(()=>inventoryItem),'shield');
-        await guideA();
-        await instruction('resupply');
-        assert.ok(await page.evaluate(()=>units[0].energyShield&&emergencyResupplyEligible()));
-        await guideA();
-        await instruction('await-refit');
-        for(let attempt=0;attempt<6&&await page.evaluate(()=>activeCampaignGuide()?.id==='await-refit');attempt++){
-          await ready();
-          if(await page.evaluate(()=>activeCampaignGuide()?.id!=='await-refit'))break;
-          if(await page.evaluate(()=>emergencyResupply.state==='transport-inbound'))
-            await page.waitForFunction(()=>emergencyResupply.state!=='transport-inbound');
-          await ready();
-          if(await page.evaluate(()=>activeCampaignGuide()?.id!=='await-refit'))break;
+        if(resumeStage)await deployNextWave(resumeStage);
+        if(!resumeStage){
+          await deployTraining();
+          const legacyResume=await page.evaluate(()=>{
+            if(!saveCheckpoint())return false;
+            const read=readCheckpoint('campaign');
+            delete read.state.campaign.progression.training.step;
+            return applyCheckpoint(read)&&strategyView==='tutorial'&&!inMatch;
+          });
+          assert.ok(legacyResume,'A BUILD 0175 tactical training checkpoint resumes at its wave briefing');
+          await deployTraining();
+          await page.evaluate(()=>{
+            // An explicit failure fixture checks the retry route even though
+            // guided practice guards against lethal damage.
+            units[0].hp=0;
+            finish();
+          });
+          await page.getByRole('heading',{name:'TRAINING RETRY AVAILABLE'}).waitFor();
+          await page.locator('#resultAction').click();
+          await deployTraining();
+          assert.equal(await page.evaluate(()=>units[0].t),0);
+          assert.ok(await page.locator('#fire').isDisabled(),'A premature shot cannot complete the guide');
+          assert.equal(await page.locator('#weapon').inputValue(),'0','Rail Mortar starts selected');
+          await instruction('elevation');
+          assert.ok(await page.evaluate(()=>{
+            if(!saveCheckpoint())return false;
+            const read=readCheckpoint('campaign');
+            if(!read.state?.tutorialBattle||read.state.campaign.progression.training.step!=='elevation')return false;
+            read.state.campaign.progression.training.step='mortar';
+            return validCheckpoint(read.state)&&applyCheckpoint(read)&&campaign.progression.training.step==='elevation';
+          }),'Training checkpoint preserves the in-progress guide');
+          await page.waitForFunction(()=>!battleAssetsPending&&!windWarning);
+          await instruction('elevation');
+          await assertUnscrolled(page,'#campaignObjectiveHUD,#combatConsole');
+          await page.screenshot({path:path.join(output,'campaign-guided-instructions-'+engine.name()+'.png')});
+          previousVoice=await page.locator('#combatVoiceVolume').inputValue();
+          await numberInput('combatVoiceVolume',0);
+          const azimuth=await page.evaluate(()=>units[0].angle);
+          await numberInput('angle',azimuth+1);
+          await instruction('power');
+          const baselinePower=await page.evaluate(()=>units[0].power);
+          await numberInput('power',baselinePower+1);
+          await instruction('fire');
+          const oldTarget=await page.evaluate(()=>{units[1].hp=1;return units[1].x;});
+          await aimAtHostile();
           await pressFire();
           await ready();
+          await instruction('correct');
+          assert.ok(await page.evaluate(old=>{
+            const [pilot,target]=units,{retarget}=campaign.progression.training;
+            return target.hp===1&&Math.abs(target.x-old)>=W*.20&&Math.abs(target.x-old)<=W*.30&&
+              trainingAimDistance(pilot,target,retarget.angle,retarget.power)>95&&
+              deploymentCanEngage(pilot,target,collisionBodies(),Math.min(...terrain));
+          },oldTarget),'An otherwise lethal shot leaves a reachable, relocated target');
+          assert.ok(await page.evaluate(()=>{
+            if(!saveCheckpoint())return false;
+            const saved=readCheckpoint('campaign');
+            return saved.state.campaign.progression.training.retarget&&applyCheckpoint(saved);
+          }),'Saved correction keeps the original shot and the relocated target');
+          await page.waitForFunction(()=>!battleAssetsPending&&!windWarning);
+          await aimAtHostile();
+          await instruction('target');
+          const initialAmmo=await page.evaluate(()=>units[0].ammo[1]);
+          await knockOutHostile();
+          await instruction('salvage');
+          await page.waitForFunction(()=>scavengerQueue.some(expedition=>expedition.route.length));
+          assert.ok(await page.locator('#campaignObjectiveHUD').isVisible(),'The first wreck triggers immediate salvage instruction');
+          await page.waitForFunction(previous=>units[0].ammo[1]>previous,initialAmmo);
+          await nextWave('stores');
+          await ready();
+          await guideA();
+          await instruction('specialized');
+          const rounds=await page.evaluate(()=>units[0].ammo[1]);
+          await pressFire();
+          await ready();
+          await instruction('equipment');
+          assert.equal(await page.evaluate(()=>units[0].ammo[1]),rounds-1);
+          await guideA();
+          await instruction('repair');
+          assert.equal(await page.evaluate(()=>inventoryItem),'armour');
+          const armour=await page.evaluate(()=>units[0].hp);
+          await guideA();
+          await instruction('shield');
+          assert.ok(await page.evaluate(hp=>units[0].hp>hp&&!units[0].equipment.armour,armour));
+          await guideA();
+          assert.equal(await page.evaluate(()=>inventoryItem),'shield');
+          await guideA();
+          await instruction('resupply');
+          assert.ok(await page.evaluate(()=>units[0].energyShield&&emergencyResupplyEligible()));
+          await guideA();
+          await instruction('await-refit');
+          for(let attempt=0;attempt<6&&await page.evaluate(()=>activeCampaignGuide()?.id==='await-refit');attempt++){
+            await ready();
+            if(await page.evaluate(()=>activeCampaignGuide()?.id!=='await-refit'))break;
+            if(await page.evaluate(()=>emergencyResupply.state==='transport-inbound'))
+              await page.waitForFunction(()=>emergencyResupply.state!=='transport-inbound');
+            await ready();
+            if(await page.evaluate(()=>activeCampaignGuide()?.id!=='await-refit'))break;
+            await pressFire();
+            await ready();
+          }
+          await instruction('jump');
+          assert.ok(await page.evaluate(()=>emergencyResupply.consumed));
+          const originalX=await page.evaluate(()=>units[0].x);
+          await guideA();
+          await instruction('jump-target');
+          assert.equal(await page.locator('#jumpMarkers [data-training-destination]').getAttribute('aria-pressed'),'true');
+          await page.screenshot({path:path.join(output,'build0183-guided-jump-'+engine+'.png')});
+          await guideA();
+          await instruction('jump-fire');
+          assert.ok(await page.evaluate(x=>units[0].x>x&&vanguardAltitude(units[0])===0,originalX));
+          await ready();
+          await pressFire();
+          await instruction('jump-hover');
+          for(let i=0;i<4&&!(await page.locator('#vanguardJump').isEnabled());i++){
+            await ready(); await pressFire(); await ready();
+          }
+          await page.locator('#vanguardJump').click();
+          await page.locator('#jumpExecute').click();
+          await instruction('defend');
+          await knockOutHostile();
+          await nextWave('combined-arms');
+          if(resumeStages.includes('combined-arms'))return;
         }
-        await instruction('jump');
-        assert.ok(await page.evaluate(()=>emergencyResupply.consumed));
-        const originalX=await page.evaluate(()=>units[0].x);
-        await guideA();
-        await instruction('jump-target');
-        assert.equal(await page.locator('#jumpMarkers [data-training-destination]').getAttribute('aria-pressed'),'true');
-        await page.screenshot({path:path.join(output,'build0183-guided-jump-'+engine+'.png')});
-        await guideA();
-        await instruction('jump-fire');
-        assert.ok(await page.evaluate(x=>units[0].x>x&&vanguardAltitude(units[0])===0,originalX));
-        await ready();
-        await pressFire();
-        await instruction('jump-hover');
-        for(let i=0;i<4&&!(await page.locator('#vanguardJump').isEnabled());i++){
-          await ready(); await pressFire(); await ready();
-        }
-        await page.locator('#vanguardJump').click();
-        await page.locator('#jumpExecute').click();
-        await instruction('defend');
-        await knockOutHostile();
-        await nextWave('combined-arms');
-        assert.equal(await page.evaluate(()=>units[1].vehicleId),'scouter');
-        await knockOutHostile();
-        await nextWave('relations');
-        assert.deepEqual(await page.evaluate(()=>units.slice(1).map(battleFactionStatus)),['hostile','friendly','neutral']);
-        const warningAim=await page.evaluate(()=>{
-          const unit=units[0],before=unit.angle,beforePower=unit.power,facing=unit.facing;
-          const [min,max]=selectedAimRange(unit);
-          try{
-            for(let angle=min;angle<=max;angle+=3){
-              for(let power=16;power<=maxFiringPower(unit);power+=2){
-                setAimAngle(unit,angle);
-                unit.power=power;
-                if(friendlyTrajectoryRisk(unit,0))return {angle,power};
+        if(resumeStage!=='orbital'){
+          assert.equal(await page.evaluate(()=>units[1].vehicleId),'scouter');
+          await knockOutHostile();
+          await nextWave('relations');
+          assert.deepEqual(await page.evaluate(()=>units.slice(1).map(battleFactionStatus)),['hostile','friendly','neutral']);
+          const warningAim=await page.evaluate(()=>{
+            const unit=units[0],before=unit.angle,beforePower=unit.power,facing=unit.facing;
+            const [min,max]=selectedAimRange(unit);
+            try{
+              for(let angle=min;angle<=max;angle+=3){
+                for(let power=16;power<=maxFiringPower(unit);power+=2){
+                  setAimAngle(unit,angle);
+                  unit.power=power;
+                  if(friendlyTrajectoryRisk(unit,0))return {angle,power};
+                }
               }
-            }
-          }finally{Object.assign(unit,{angle:before,power:beforePower,facing});}
-          throw Error('Could not locate a friendly fire warning in training');
-        });
-        await numberInput('angle',warningAim.angle);
-        await numberInput('power',warningAim.power);
-        await instruction('protect');
-        await knockOutHostile();
-        await nextWave('orbital');
+            }finally{Object.assign(unit,{angle:before,power:beforePower,facing});}
+            throw Error('Could not locate a friendly fire warning in training');
+          });
+          await numberInput('angle',warningAim.angle);
+          await numberInput('power',warningAim.power);
+          await instruction('protect');
+          await knockOutHostile();
+          await nextWave('orbital');
+          if(resumeStages.includes('orbital'))return;
+        }
         assert.equal(await page.evaluate(()=>units[0].orbitalCharge),100);
         await guideA();
         await page.evaluate(()=>setOrbitalTarget(units[1].x));

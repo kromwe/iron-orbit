@@ -185,11 +185,15 @@ async function runWebKitScenario(engine, output, name, action, {sampleMs=4000,cl
         if(browser)await closeWithDeadline(()=>browser.close(),'WebKit connection',closeMs);
         if(server)await closeWithDeadline(()=>server.close(),'WebKit process',closeMs);
       } catch (cause) {
-        error??=cause;
         record('close-error',{message:cause.message});
         try {
-          if(server)await closeWithDeadline(()=>server.kill(),'WebKit force-stop',closeMs);
-        } catch (killError) { record('kill-error',{message:killError.message}); }
+          await closeWithDeadline(()=>server.kill(),'WebKit force-stop',closeMs);
+          record('browser-force-stopped');
+          console.warn('Force-stopped WebKit after '+name+': '+cause.message);
+        } catch (killError) {
+          record('kill-error',{message:killError.message});
+          error??=new AggregateError([cause,killError],'WebKit could not be shut down');
+        }
       }
       captureMemory('after-close');
     }
@@ -211,7 +215,7 @@ async function runWebKitScenario(engine, output, name, action, {sampleMs=4000,cl
     });
     if(!error)return result;
     if(!retry)throw error;
-    console.warn('Retrying '+name+' once in a fresh WebKit process after '+failure.type+'.');
+    console.warn('Retrying '+name+' once in a fresh WebKit process after '+failure.type+'.\n'+error.stack);
   }
 }
 

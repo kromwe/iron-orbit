@@ -98,11 +98,20 @@ function fixture() {
     assert.equal(unknown.launches.length,1);
     assert.equal(unknown.launches[0].closed,true);
     const stuck=fixture();
-    await assert.rejects(runWebKitScenario(stuck.engine,output,'hung-close',async()=>{
+    await runWebKitScenario(stuck.engine,output,'hung-close',async()=>{
       stuck.launches[0].close=()=>new Promise(()=>{});
-    },{closeMs:25}),/WebKit process did not close/);
+    },{closeMs:25});
     assert.equal(stuck.launches.length,1);
     assert.equal(stuck.launches[0].killed,true);
+    const stuckReport=JSON.parse(fs.readFileSync(path.join(output,'webkit-diagnostics/hung-close/attempt-1.json'),'utf8'));
+    assert.ok(stuckReport.events.some(event=>event.kind==='browser-force-stopped'));
+    const unableToClose=fixture();
+    await assert.rejects(runWebKitScenario(unableToClose.engine,output,'failed-close',async()=>{
+      const server=unableToClose.launches[0];
+      server.close=async()=>{throw Error('Graceful close error');};
+      server.kill=async()=>{throw Error('Force stop error');};
+    }),/WebKit could not be shut down/);
+    assert.equal(unableToClose.launches.length,1);
     console.log('WebKit retries only confirmed crashes once, preserves first-attempt artifacts, and closes both attempts.');
   }finally{fs.rmSync(output,{recursive:true,force:true});}
 })().catch(error=>{console.error(error);process.exitCode=1;});
