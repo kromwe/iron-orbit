@@ -2,7 +2,7 @@ name: BUILD 0184 roster and relay playtest
 on:
   push:
     branches: [codex/build-0184-art-validation]
-    paths: ['.github/workflows/build-0184-check.yml', 'tests/emergency-resupply-browser.cjs']
+    paths: ['.github/workflows/build-0184-check.yml', 'tests/emergency-resupply-browser.cjs', 'css/command.css', 'js/sector-campaign.js', 'js/rendering.js']
 permissions:
   contents: read
 jobs:
