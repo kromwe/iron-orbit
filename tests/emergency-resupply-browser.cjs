@@ -9504,6 +9504,7 @@ async function exerciseCombatFactionConsole(scenario, engine) {
       try {
         await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
         await page.locator('#titleStart').click();
+        await page.waitForFunction(()=>$('titleScreen').hidden&&!$('menu').hidden);
         const ready=()=>page.waitForFunction(()=>inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
         const layout=()=>page.evaluate(()=>{
           const selectors=['.arena','#factionInstrument','#angleInstrument','#powerInstrument','#combatReadouts',
@@ -9530,16 +9531,29 @@ async function exerciseCombatFactionConsole(scenario, engine) {
           assert.equal(await page.locator('#turnFaction').textContent(),await page.evaluate(id=>phase3Forces.faction(id).name,id));
         };
         const shot=async label=>{
-          const image=page.locator('#factionInstrument img');
-          if(await image.count())await image.evaluate(img=>img.decode());
+          const canvas=page.locator('#factionInstrument canvas[data-art-ready]');
+          await canvas.waitFor({timeout:10000});
+          assert.ok(await canvas.evaluate(icon=>{
+            const {width,height}=icon;
+            const pixels=icon.getContext('2d').getImageData(0,0,width,height).data;
+            let visible=false;
+            for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+              if(!pixels[(y*width+x)*4+3])continue;
+              if(x===0||y===0||x===width-1||y===height-1)return false;
+              visible=true;
+            }
+            return visible;
+          }),label+' insignia artwork is visible with a transparent margin');
           await page.screenshot({path:path.join(output,'faction-console-'+label+'-'+name+'-'+engine.name()+'.png'),
             animations:'disabled'});
+          if(process.env.IRON_ORBIT_REVIEW_FRAMES==='1'&&name==='1280x800'){
+            const preview=await page.screenshot({type:'jpeg',quality:50,clip:{x:0,y:600,width:1280,height:200}});
+            for(const data of preview.toString('base64').match(/.{1,1400}/g))console.log('HUD_REVIEW '+label+' '+data);
+          }
         };
-        await page.evaluate(()=>{
-          $('chassis').value='0';
-          arcade=createArcadeRun();
-          deploy(false,'arcade');
-        });
+        await page.locator('#newSetup').click();
+        await page.locator('[data-command-mode="arcade"]').click();
+        await page.locator('#new').click();
         await ready();
         await actor('iron-orbit','YOUR TURN');
         const baseline=await layout();
@@ -9550,22 +9564,26 @@ async function exerciseCombatFactionConsole(scenario, engine) {
         for(let index=1;index<7;index++){
           assert.ok(baseline.boxes[index].right<=baseline.boxes[index+1].x+1,'Instruments stay separate');
         }
-        await assertUnscrolled(page,'#combatConsole,#combatReadouts,#turnIdentity');
         if(name==='1280x800'||name==='1920x1080')await shot('iron-orbit');
+        await assertUnscrolled(page,'#combatConsole,#combatReadouts,#turnIdentity').catch(error=>{
+          console.error('Faction console boxes at '+name,baseline.boxes);
+          throw error;
+        });
         if(name==='1280x800') {
           const select=async (id,role='ground')=>page.evaluate(({id,role})=>{
             cancelAI();
             turn=1;
-            units[turn].factionId=id;
-            if(role==='vehicle')units[turn].vehicleId='rampart';
+            if(role==='vehicle')configureGroundOpponent(units[turn],'rampart');
             else delete units[turn].vehicleId;
-            updateCombatStatus();
+            units[turn].factionId=id;
+            sync();
             draw();
           },{id,role});
           for(const id of ['iron-marauders','obsidian-syndicate','crimson-dominion']){
             await select(id);
             await actor(id,'HOSTILE TURN');
             assert.deepEqual((await layout()).boxes,baseline.boxes,'Faction changes never move the controls');
+            assert.ok(await page.locator('#fire').isDisabled());
             await shot(id);
           }
           // On the same roster, the aircraft must override its ground dispatcher.
@@ -9596,6 +9614,7 @@ async function exerciseCombatFactionConsole(scenario, engine) {
           });
           await actor('iron-orbit','YOUR TURN');
           await page.emulateMedia({reducedMotion:'reduce'});
+          await page.waitForFunction(()=>matchMedia('(prefers-reduced-motion: reduce)').matches);
           await select('axiom-directorate');
           await actor('axiom-directorate','HOSTILE TURN');
           assert.equal(await page.locator('#factionInstrument').evaluate(badge=>badge.getAnimations().length),0);
@@ -9607,6 +9626,8 @@ async function exerciseCombatFactionConsole(scenario, engine) {
           });
           assert.equal(await page.locator('#turnLabel').textContent(),'COMMANDER 2 TURN');
           assert.equal(await page.locator('#turnFaction').textContent(),'Local Command');
+          await page.evaluate(()=>{units[turn].ai=true;updateCombatStatus();});
+          assert.equal(await page.locator('#turnLabel').textContent(),'LOCAL AI 2 TURN');
 
           await page.evaluate(()=>{
             leaveMatch();
@@ -9624,11 +9645,12 @@ async function exerciseCombatFactionConsole(scenario, engine) {
           assert.ok(await page.locator('#angleInstrument').getAttribute('data-training-highlight')!==null);
           await assertUnscrolled(page,'#combatConsole,#combatReadouts,#turnIdentity');
           await shot('tutorial');
+          await page.evaluate(()=>{campaign.progression.training.step='done';refreshCampaignGuideHighlight();});
           for (const [id,label] of [['local-militia','FRIENDLY TURN'],['frontier-collective','NEUTRAL TURN']]) {
             await page.evaluate(id=>{
               cancelAI();
               turn=units.findIndex(unit=>unit.factionId===id);
-              updateCombatStatus();
+              sync();
               draw();
             },id);
             await actor(id,label);
