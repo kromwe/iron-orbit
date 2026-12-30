@@ -6,7 +6,7 @@ const {join} = require('node:path');
 const vm = require('node:vm');
 const context = vm.createContext({assert, console, performance, matchMedia:()=>({matches:false}), runSimulation: process.argv.includes('--simulate'), URLSearchParams, location:{search:''}});
 const run = script => vm.runInContext(script, context);
-for (const name of ['config','collision','terrain','combat','rendering','mech-damage','atmosphere','ai','supply','fortress-installation-art','fortress-installations','fortress-visuals','missions','storage','ui']) {
+for (const name of ['config','collision','terrain','combat','rendering','mech-damage','atmosphere','ai','supply','fortress-installation-art','fortress-installations','fortress-visuals','missions','storage','force-registry','story','ui']) {
   run(readFileSync(join(__dirname, '../js', name + '.js'), 'utf8'));
 }
 run(`
@@ -14,12 +14,17 @@ const W=1100,H=510;
 const rect=(left,top,width,height)=>({left,top,width,height});
 const C={getBoundingClientRect:()=>rect(0,84,1100,550)};
 let terrain, units, turn, wind, gravity, shots, paused=false, busy, over, mode='fortress', round=1,
-  biome='Desert', combatRound, token=0, damageLabels, effects, particles, notice, campaign=null;
+  biome='Desert', combatRound, token=0, damageLabels, effects, particles, notice;
 let level='Medium', seed, checkpoints = new Map();
 const localStorage = {getItem:key=>checkpoints.get(key)??null, setItem:(key,value)=>checkpoints.set(key,value)};
 const elements=new Map();
 const $=id=>id==='diff'?{value:level}:elements.get(id)||
   elements.set(id,{dataset:{},style:{setProperty(key,value){this[key]=value}},classList:{remove(){},toggle(){}}}).get(id);
+// The VM exercises fortress combat without a DOM canvas. Chromium and
+// WebKit validate the rendered faction insignias.
+let lastConsoleIdentity;
+updateCombatConsoleIdentity=identity=>{lastConsoleIdentity=identity;};
+function battleFactionStatus(){return '';}
 sync=()=>{};
 focusCombatSurface=()=>{};
 schedule=()=>{};
@@ -123,6 +128,7 @@ assert.ok(fortressAiming && !shots.length);
 while(fortressAiming)tickFortressAim();
 assert.equal(shots.length,1);
 assert.notEqual(shots[0].defenseId,'turretA');
+assert.equal(lastConsoleIdentity.label,'FORTRESS TURN');
 assert.equal(shotVisuals.get(shots[0]).profile,weaponProfiles['Rail Mortar']);
 busy=false;shots=[];
 missionEvents.clear();
@@ -1386,6 +1392,7 @@ run(`{
   for (const operation of ['campaign','arcade']) {
     setBattle();
     mode=operation;
+    round=operation==='arcade'?5:1;
     const plan=buildFortressPlan('power',0,17);
     resetMission('fortress',null,true,1,plan,'Desert');
     units[1]=fortressTurnSlot();
@@ -1404,6 +1411,7 @@ run(`{
       const part=fortressCommandWeapons[key];
       if(fortressAiming)launchFortressAttack();
       assert.ok(shots.every(shot=>shot.defenseId===part.id));
+      assert.equal(lastConsoleIdentity.label,'FORTRESS TURN');
       assert.deepEqual(shots.map(shot=>shot.launchDelay),key==='gun'?[0,6,12]:[0,14]);
       assert.equal(shots[0].w,key==='gun'?0:missileSwarm.category);
       const muzzle=fortressMuzzle(part,fortressWeaponPoses.get(part.id).angle);
