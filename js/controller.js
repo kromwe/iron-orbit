@@ -499,6 +499,7 @@ function controllerButton(button,scope,context) {
     return;
   }
   if (context === 'combat') {
+    if(button===0&&typeof confirmCampaignGuideControl==='function'&&confirmCampaignGuideControl())return;
     const browsing=typeof equipmentSelected!=='undefined'&&equipmentSelected;
     const jump=typeof vanguardJumpSelected!=='undefined'&&vanguardJumpSelected;
     if(jump&&button===0){

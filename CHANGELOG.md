@@ -1026,3 +1026,7 @@ The owner passed all physical iPad acceptance checks for this release.
 - Enable left-stick horizontal navigation in the weapon capacity reward context; preserve D-pad and A confirmation.
 - Fortress protected-command voice report deferred by user; voice assets and logic unchanged.
 - Automated validation pending; no Steam Deck package requested.
+
+## v2.23.1.2 · BUILD 0185
+
+Keep the cockpit at normal brightness during guided training. Press A once per highlighted action, including the suggested landing and required Tactical Stores items.

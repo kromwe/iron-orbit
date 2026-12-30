@@ -558,25 +558,34 @@ async function exerciseCampaignStartup(browser, engine) {
         assert.ok(await page.locator('#campaignObjectiveHUD').isVisible(),'The first wreck triggers immediate salvage instruction');
         await page.waitForFunction(previous=>units[0].ammo[1]>previous,initialAmmo);
         await nextWave('stores');
-
-        await page.locator('#weaponCards [data-weapon-slot="1"]').click();
+        const guideA=async()=>{
+          await page.waitForFunction(()=>controllerContext(controllerScope())!=='locked');
+          await page.evaluate(()=>{
+            const scope=controllerScope();
+            controllerButton(0,scope,controllerContext(scope));
+          });
+        };
+        await ready();
+        await guideA();
         await instruction('specialized');
         const rounds=await page.evaluate(()=>units[0].ammo[1]);
         await pressFire();
         await ready();
         await instruction('equipment');
         assert.equal(await page.evaluate(()=>units[0].ammo[1]),rounds-1);
-        await page.locator('#equipmentCard').click();
+        await guideA();
         await instruction('repair');
+        assert.equal(await page.evaluate(()=>inventoryItem),'armour');
         const armour=await page.evaluate(()=>units[0].hp);
-        await page.locator('[data-equipment-item="armour"]').click();
+        await guideA();
         await instruction('shield');
         assert.ok(await page.evaluate(hp=>units[0].hp>hp&&!units[0].equipment.armour,armour));
-        await page.locator('#equipmentCard').click();
-        await page.locator('[data-equipment-item="shield"]').click();
+        await guideA();
+        assert.equal(await page.evaluate(()=>inventoryItem),'shield');
+        await guideA();
         await instruction('resupply');
         assert.ok(await page.evaluate(()=>units[0].energyShield&&emergencyResupplyEligible()));
-        await page.locator('#resupplyAction').click();
+        await guideA();
         await instruction('await-refit');
         for(let attempt=0;attempt<6&&await page.evaluate(()=>activeCampaignGuide()?.id==='await-refit');attempt++){
           await ready();
@@ -591,11 +600,11 @@ async function exerciseCampaignStartup(browser, engine) {
         await instruction('jump');
         assert.ok(await page.evaluate(()=>emergencyResupply.consumed));
         const originalX=await page.evaluate(()=>units[0].x);
-        await page.locator('#vanguardJump').click();
+        await guideA();
         await instruction('jump-target');
-        await page.locator('#jumpMarkers [data-training-destination]').click();
+        assert.equal(await page.locator('#jumpMarkers [data-training-destination]').getAttribute('aria-pressed'),'true');
         await page.screenshot({path:path.join(output,'build0183-guided-jump-'+engine+'.png')});
-        await page.locator('#jumpExecute').click();
+        await guideA();
         await instruction('jump-fire');
         assert.ok(await page.evaluate(x=>units[0].x>x&&vanguardAltitude(units[0])===0,originalX));
         await ready();
@@ -632,7 +641,7 @@ async function exerciseCampaignStartup(browser, engine) {
         await instruction('protect');
         await knockOutHostile();
         await nextWave('orbital');
-        await page.locator('#orbitalControl').click();
+        await guideA();
         await page.evaluate(()=>setOrbitalTarget(units[1].x));
         await page.waitForFunction(()=>orbitalAim?.acquired);
         await page.locator('#orbitalAuthorize').click();
@@ -9196,6 +9205,7 @@ async function exerciseVehicleTrainingPolish(browser,engine) {
         sync();
       });
       await step('#equipmentCard');
+      assert.ok(!await page.locator('#angleInstrument').evaluate(el=>getComputedStyle(el).filter.includes('brightness(')));
       await click('#equipmentCard');
       if(!await page.locator('#equipmentInventory').isVisible())
         await click('#fire');

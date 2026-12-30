@@ -40,7 +40,7 @@ Unit cards fit the assembled weapon and chassis to the available card space. A w
 
 ## Guided controls
 
-A pulsing gold outline marks the current training control. In Tactical Stores it moves from the inventory card to the item required by the lesson. Guidance follows completed actions even with Combat Computer audio muted. Reduced motion uses a static gold outline and glow. The Vanguard mobility exercise highlights a landing beyond an obstacle, then teaches firing after touchdown, recharge and Hover.
+A pulsing gold outline marks the current training control while the rest of the panel stays at normal brightness. Press A to engage it. Opening Tactical Stores and using the indicated item take separate presses. Jump previews the suggested landing for confirmation. Aim orbital support manually. In Tactical Stores it moves from the inventory card to the item required by the lesson. Guidance follows completed actions even with Combat Computer audio muted. Reduced motion uses a static gold outline and glow. The Vanguard mobility exercise highlights a landing beyond an obstacle, then teaches firing after touchdown, recharge and Hover.
 
 ## Checkpoints and playtesting
 

@@ -75,3 +75,7 @@ BUILD 0178 introduces Combat Computer as the player-facing speaker identity. The
 BUILD 0183 uses the pinned `en_US-kristin-medium` Piper model, existing pronunciation rules and lossless bank workflow. Earlier recordings of “Jump jets ready”, “Jump jets offline” and “Refit complete” are reused. Tactical positioning and reconstruction narration use the Combat Computer identity. The new guidance and completion recordings are part of the same offline bank index. Keep the original masters and phrase keys, and generate only missing recordings when editing a future release.
 
 BUILD 0184 ships PR #198’s `trainingWelcome` and `trainingColonyBriefing` through the same pinned production pipeline. The welcome is 6.486 seconds and the colony briefing is 6.634 seconds. The new Campaign entry point adds the welcome before the colony briefing. Restored briefings and retries use the colony briefing alone. Both clips use the normal deployment gate and text fallback. The previous introductions are retained in the catalog and offline banks.
+
+## v2.23.1.2 · BUILD 0185
+
+The guided landing previews a destination and uses the existing guideMobilityConfirm recording. Reserve guideMobilityDirection for steps that require manual navigation.
