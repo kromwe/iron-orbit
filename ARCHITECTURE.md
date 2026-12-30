@@ -1,6 +1,6 @@
 # Architecture
 
-Current implementation: v2.23.1 / BUILD 0183. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
+Current implementation: v2.23.1.1 / BUILD 0184. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 

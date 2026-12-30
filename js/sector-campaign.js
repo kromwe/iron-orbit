@@ -708,15 +708,55 @@ let strategyView='galaxy', strategySystem, strategyPlanet, strategyVisit=0, stra
 let briefingChassisSelection;
 const briefingArtwork=new Map();
 
+const briefingArtworkPainters=new WeakMap();
+let briefingArtworkObserver;
+
+function observeBriefingArtwork(canvas) {
+  briefingArtworkObserver??=new ResizeObserver(entries=>{
+    for(const {target,contentRect} of entries){
+      if(!target.isConnected){
+        briefingArtworkObserver.unobserve(target);
+        continue;
+      }
+      if(!contentRect.width||!contentRect.height)continue;
+      const resolution=Math.min(devicePixelRatio||1,2);
+      const width=Math.round(contentRect.width*resolution),height=Math.round(contentRect.height*resolution);
+      const count=Number(target.closest('.campaign-roster')?.dataset.rosterCount)||1;
+      const scale=rosterArtworkScales[count-1]??rosterArtworkScales.at(-1);
+      if(target.width===width&&target.height===height&&target.rosterArtScale===scale)continue;
+      target.width=width;
+      target.height=height;
+      target.rosterArtScale=scale;
+      briefingArtworkPainters.get(target)?.();
+    }
+  });
+  queueMicrotask(()=>{
+    if(canvas.isConnected)briefingArtworkObserver.observe(canvas);
+  });
+}
+
 function briefingChassisArtwork(t,level=0,status='operational',fresh=false,format='card') {
   const key=t+':'+status+':'+level+':'+format;
-  if(!fresh&&briefingArtwork.has(key))return briefingArtwork.get(key);
+  const cached=briefingArtwork.get(key);
+  if(!fresh&&cached){
+    observeBriefingArtwork(cached);
+    return cached;
+  }
   const canvas=strategyElement('canvas','','briefing-chassis-art');
-  canvas.width=fresh?780:format==='recovery'?420:280;
-  canvas.height=fresh?420:format==='recovery'?320:265;
-  if(format==='recovery')canvas.dataset.artFormat=format;
+  canvas.width=fresh?780:420;
+  canvas.height=fresh?420:280;
+  canvas.rosterArtScale=1;
   canvas.setAttribute('aria-hidden','true');
   if(!fresh)briefingArtwork.set(key,canvas);
+  const finish=draw=>{
+    const paint=()=>{
+      canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+      draw(canvas.rosterArtScale);
+    };
+    briefingArtworkPainters.set(canvas,paint);
+    paint();
+    canvas.dataset.artReady='true';
+  };
   const stage=status==='stage-25'||status==='stage-50';
   if(status==='destroyed'||stage){
     const url=stage?'./assets/chassis/recommissioning/'+playerUnitIds[t]+'/'+status+'.webp?v='+gameBuild.version:
@@ -724,24 +764,23 @@ function briefingChassisArtwork(t,level=0,status='operational',fresh=false,forma
     const asset=loadImage(url);
     canvas.dataset.artSource=url;
     if(stage)canvas.dataset.reconstructionStage=status;
-    canvas.artworkReady=asset.ready.then(()=>{
-      drawBriefingStaticChassis(canvas,t,asset.image,status,format);
-      canvas.dataset.artReady='true';
-    });
+    canvas.artworkReady=asset.ready.then(()=>finish(scale=>drawBriefingStaticChassis(canvas,t,asset.image,status,scale)));
   }else{
     const [body,weapon]=chassisPreviewAssets(t);
     canvas.artworkReady=Promise.all([body.ready,weapon.ready]).then(()=>{
-      drawBriefingChassis(canvas,t,level?battleSprite(t,level,body.image):body.image,weapon.image);
-      canvas.dataset.artReady='true';
+      const image=level?battleSprite(t,level,body.image):body.image;
+      finish(scale=>drawBriefingChassis(canvas,t,image,weapon.image,0,scale));
     });
   }
   canvas.artworkReady.catch(()=>{if(!fresh)briefingArtwork.delete(key);});
+  observeBriefingArtwork(canvas);
   return canvas;
 }
 
 function setCampaignRosterLayout(lineup,count){
   lineup.classList.add('campaign-roster');
-  lineup.style.setProperty('--roster-count',String(Math.max(1,count)));
+  lineup.dataset.rosterCount=Math.max(1,count);
+  lineup.style.setProperty('--roster-count',lineup.dataset.rosterCount);
 }
 
 function holographicChassisCard(name,t,max,hp,destroyed,campaignCard=false,condition) {
@@ -763,8 +802,9 @@ function holographicChassisCard(name,t,max,hp,destroyed,campaignCard=false,condi
   if(armour.value>0&&armour.value<armour.max*.35)gauge.classList.add('armour-critical');
   gauge.append(armour);
   const level=campaignCard&&status==='damaged'?Math.max(1,damageLevel({hp,max})):0;
-  card.append(briefingChassisArtwork(t,level,campaignCard?status:'operational'),
-    strategyElement('strong',name,'briefing-chassis-name'),strategyElement('small',state,'briefing-chassis-state'),campaignCard?gauge:armour);
+  const artSlot=strategyElement('span','','briefing-art-slot');
+  artSlot.append(briefingChassisArtwork(t,level,campaignCard?status:'operational'));
+  card.append(artSlot,strategyElement('strong',name,'briefing-chassis-name'),strategyElement('small',state,'briefing-chassis-state'),campaignCard?gauge:armour);
   return card;
 }
 const strategySelections=new Map();

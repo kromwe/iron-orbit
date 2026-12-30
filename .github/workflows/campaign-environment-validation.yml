@@ -264,6 +264,12 @@ jobs:
           IRON_ORBIT_EXPANSION_ONLY: 1
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
         run: node tests/emergency-resupply-browser.cjs
+      - name: Verify adaptive roster presentation and desert relay artwork
+        if: ${{ !cancelled() }}
+        env:
+          IRON_ORBIT_ROSTER_PRESENTATION: 1
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+        run: node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:

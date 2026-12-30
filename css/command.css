@@ -91,7 +91,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #menu.command-menu{background:radial-gradient(ellipse at 75% 30%,#16384b,#050d17 68%)}
 #menu .command-screen{background:linear-gradient(138deg,#091b29,#111f2e);border-color:#4d8799}
 .command-viewport{
-  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.23.1') center/cover;
+  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.23.1.1') center/cover;
 }
 #menu .command-screen button:not(.command-heading-return),#fieldManual button{
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -107,10 +107,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background-image:linear-gradient(0deg,#050f18 3%,#050f1850 67%,transparent),var(--operation-art);
   background-size:cover;background-position:center;
 }
-[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.23.1')}
-[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.23.1')}
+[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.23.1.1')}
+[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.23.1.1')}
 .hangar-viewport{
-  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.23.1') center/cover;
+  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.23.1.1') center/cover;
   overflow:hidden;
 }
 #commandChassis .hangar-viewport canvas{max-height:none;background:transparent}
@@ -883,7 +883,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
     calc(100% - var(--corner) - var(--frame-edge)) var(--frame-edge),calc(var(--corner) + var(--frame-edge)) var(--frame-edge));
 }
 #strategy[data-view=briefing]:not([hidden]) {
-  grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  grid-template-rows:auto minmax(0,max-content) auto minmax(0,1fr) auto;
   row-gap:8px;
 }
 #strategy[data-view=briefing] .strategy-header {align-items:start}
@@ -934,14 +934,23 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background:linear-gradient(180deg,#101c2d8c,#0a192ac4);
 }
 #strategy[data-view=briefing] #briefingChassis {
+  box-sizing:border-box;
+  height:clamp(230px,40vh,470px);
+  max-height:100%;
   margin-top:clamp(9px,2.9vh,36px);
   min-height:0;
-  max-height:none;
 }
 .campaign-roster .briefing-chassis {grid-template-rows:minmax(0,1fr) auto auto auto;gap:5px}
 #strategy[data-view=briefing] #briefingChassis .briefing-chassis {
   grid-template-rows:minmax(0,1fr) auto auto auto 23px;
 }
+.briefing-art-slot {width:100%;min-width:0;min-height:0}
+#strategy[data-view=briefing] #briefingChassis .briefing-art-slot {
+  position:relative;
+  height:100%;
+}
+#strategy[data-view=briefing] #briefingChassis .briefing-art-slot canvas {position:absolute;inset:0}
+#reserveCards.campaign-roster .briefing-art-slot {height:clamp(92px,25vh,235px)}
 .briefing-stores:not([hidden]) {
   display:flex;
   justify-content:center;
@@ -962,7 +971,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 }
 #strategy[data-view=briefing] #briefingChassis .briefing-chassis-art,
 #reserveCards.campaign-roster .briefing-chassis-art {
-  height:clamp(100px,24vh,330px);
+  height:100%;
   min-height:0;
   opacity:.88;
   object-fit:contain;
@@ -997,8 +1006,8 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   filter:drop-shadow(1px 0 #ffd54e) drop-shadow(-1px 0 #ffd54e) drop-shadow(0 -1px #ffd54e) brightness(1.08);
 }
 .holo-lineup.campaign-roster .briefing-chassis:not(:disabled)[aria-pressed=true]::before {
-  inset:0 3% auto;
-  height:clamp(100px,24vh,330px);
+  grid-column:1;grid-row:1;
+  inset:0 3%;
   --bracket:#ffd359;
   animation:roster-brackets 1.9s ease-in-out infinite alternate;
 }
@@ -1199,9 +1208,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 .strategy-transmission[data-voice=complete] .strategy-wave i {transform:scaleY(var(--rest,.14))}
 @media(max-height:750px) {
   #strategy[data-view=briefing] #briefingChassis {margin-top:6px}
-  #strategy[data-view=briefing] #briefingChassis .briefing-chassis-art,
-  #reserveCards.campaign-roster .briefing-chassis-art,
-  .holo-lineup.campaign-roster .briefing-chassis:not(:disabled)[aria-pressed=true]::before {height:clamp(89px,20vh,152px)}
+  #reserveCards.campaign-roster .briefing-art-slot {height:clamp(89px,23vh,166px)}
 }
 
 #resultPanel[data-acquisition] #trainingCampaignNotes {
@@ -1250,6 +1257,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #strategy[data-view=recommission] .recovery-figure {aspect-ratio:420 / 286;max-height:clamp(130px,26vh,220px)}
 #strategy[data-view=recommission] .briefing-chassis-art {height:100%;object-position:center bottom}
 #strategy[data-view=recommission] .briefing-chassis:disabled {cursor:default;opacity:.86}
+.holo-lineup.campaign-roster .briefing-chassis [data-reconstruction-stage] {
+  opacity:.82;
+  filter:brightness(1.12) drop-shadow(0 6px 5px #08132083);
+}
 .reconstruction-segments {display:grid;grid-template-columns:repeat(var(--segments),1fr);gap:2px;width:91%;padding:3px;background:#07121dec;border:1px solid #528092;border-radius:3px;min-height:12px}
 .reconstruction-segments i {background:#182925;border:1px solid #446b66;min-width:0}
 .reconstruction-segments i[data-filled] {background:#7df590;border-color:#a8ffae;box-shadow:inset 0 -2px 3px #286b43}

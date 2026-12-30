@@ -1,7 +1,8 @@
 'use strict';
 
-const CACHE = 'iron-orbit-2231-ipad-v182';
+const CACHE = 'iron-orbit-22311-ipad-v183';
 const PREVIOUS_CACHES = [
+  'iron-orbit-2231-ipad-v182',
   'iron-orbit-22306-ipad-v181',
   'iron-orbit-22305-ipad-v180',
   'iron-orbit-22304-ipad-v179',
@@ -175,8 +176,8 @@ const PREVIOUS_CACHES = [
   'iron-orbit-2120136-ipad-v54',
   'iron-orbit-2120137-ipad-v55',
 ];
-const RELEASE = '2.23.1';
-const BUILD = '0183';
+const RELEASE = '2.23.1.1';
+const BUILD = '0184';
 const CHECKED_FILES = {
   './assets/chassis/recommissioning/behemoth/stage-25.webp': 'sha256-dpbkTNHEVYGfrPQUrSEA8poymNvr8Sevj7YK9PRF7ec=',
   './assets/chassis/recommissioning/behemoth/stage-50.webp': 'sha256-hfk2bUyuCVtDAUULyJelwZhokoDiKcQb0+EqF/g/26Q=',
@@ -590,7 +591,7 @@ const CHECKED_FILES = {
   './assets/environments/volcanic/obsidian-lava-shelf-01/geology-strip.webp': 'sha256-z1B2Y2C53UA9FcZ3T9QpMIEOcmfi/OngTR5QbqYBQcg=',
   './assets/environments/volcanic/obsidian-lava-shelf-01/surface-tile.webp': 'sha256-T4C2KIMXBs0853aH8NnrbdqYpj6bSR20GMxIZT2gObY=',
   './assets/environments/volcanic/obsidian-lava-shelf-01/thumbnail.webp': 'sha256-LDekOP1k/NPj+asH9Ax2gfBY8i9EafHXVAwtm9wVKfE=',
-  './js/environment-catalog.js': 'sha256-LUEf1FAFAhY9kidjcCcL9d5jcaioUB5/KITp4VRVuDY=',
+  './js/environment-catalog.js': 'sha256-TNQRRFp4v85yoJCLJE8eDGCO14QN0FvKZfUNIrx7bh4=',
   './js/asset-loading.js': 'sha256-frx05Btn5TuAY0oiv5YqcuEDpvC5aLTQV0soDUFxenQ=',
   './js/campaign-content.js': 'sha256-qZPFpNooAEvGTAtL+wYr7Ca7a2Ag4n9edsTwEmOReWs=',
   './assets/images/strategic/orbital/highlands-earthlike.webp': 'sha256-KRF42tkiBqIe8Ac/YqRdM8eM2y9hQ5XDTNwBd4sL/M4=',
@@ -692,7 +693,7 @@ const CHECKED_FILES = {
   './assets/campaign/sector-story-library-01.json': 'sha256-HHQLy3xdr4A9F6d1qMcNexdLro8TEGjVB5OG8kLnSU0=',
   './js/strategic-chart.js': 'sha256-hthK5sH7jzDAN9+jRFF+RcIGQo9XbF9Fx59Sdg7tJCQ=',
   './assets/images/strategic/frontier-nebula.jpg': 'sha256-vTLF3pdmPO6cEWv2fMpuMDhzAyoq1x1NAgvHqGiILqU=',
-  './js/sector-campaign.js': 'sha256-d0zMMewD3dLKfzUJg1W2mH0ahEbX+P31LHM8e8uhSM8=',
+  './js/sector-campaign.js': 'sha256-iWUjU8UtDURXOHYzMrKvP7WXIZ47Ge6N0OtqbroitBc=',
   './assets/environments/arctic/research-colony-01/manifest.json': 'sha256-yvzpyyUmSwzEo4eSZd3/4RGi/wvkORV+2Gerjx8V7Bw=',
   './assets/environments/crystal/canyon-mining-settlement-01/manifest.json': 'sha256-lICnpMTRz0q5a1NfGZsWkTz83BgP51aKa1frQfSEciM=',
   './assets/environments/desert/industrial-refinery-01/manifest.json': 'sha256-Y2HxKnD83wmXg4HK0k91nyJkdZDugkEXjU3R4p1mrKM=',
@@ -886,8 +887,8 @@ const CHECKED_FILES = {
   './js/aircraft.js': 'sha256-vqtbFdv6Gn+wU62iyaz/obZilbSlApSOUsktzo7dSeA=',
   './js/aircraft-visuals.js': 'sha256-od03VIjQYVtfFeVz+zPMLGp0gp//9/zhYpiLZbmT9vM=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-0ERzBqUScmJA6eVcKXf40bY94+L/gdpnaM5iYWTG/Qw=',
-  './manifest.webmanifest': 'sha256-bujHNBMSD9Y2e/KvsIOGC+EeQZU1A/FepKzRh1COcQ4=',
+  './index.html': 'sha256-ecjCVMCLJuXJnQrwQj9nNo34OKO2gANJFSLva3tJDE8=',
+  './manifest.webmanifest': 'sha256-0rYDNiW6Si/lUGkNxhcacA46MiGcb82aq/2tAP+wsrw=',
   './assets/audio/kristin/manifest.json': 'sha256-d1gERCE5J5V87tiX4WYvmghmFT/N0FqJ9lyepqHcJMs=',
   './assets/audio/kristin/briefings-01.flac': 'sha256-j0F5pUsu1RoD0mN7+pLYNxOtymS9TDLI7XFVZmOlomI=',
   './assets/audio/kristin/briefings-02.flac': 'sha256-qlrlwoi4fLYG2I5H2Yq/EVEHds+eMMyNBcUU0P9xeE8=',
@@ -1182,8 +1183,8 @@ const CHECKED_FILES = {
   './assets/environments/urban/amber-seawall-07/thumbnail.webp': 'sha256-YSyIVGYIjMeaum5GGBdz8LyZl0Xh+5vy/1vI+8ig4VI=',
   './assets/environments/desert/ochre-crater-fuel-08/background.webp': 'sha256-8eA6C91Kw7rdgGgJCAZ69qntGhbkXGsdqZP79Xt6qtw=',
   './assets/environments/desert/ochre-crater-fuel-08/thumbnail.webp': 'sha256-dXw/5/4BoW0xgwO+KgSOaXp45DYmgnrvlItC/b42M6c=',
-  './assets/environments/desert/ochre-night-pump-09/background.webp': 'sha256-2zeYdTEbCdXZ3uf9yvlxnk7gJrNCI/fFjEPyE+96HG4=',
-  './assets/environments/desert/ochre-night-pump-09/thumbnail.webp': 'sha256-bJYHG0WDoKxkb/f7D4bZMu8iZ0mc1LX1J3cv5VPxD+k=',
+  './assets/environments/desert/ochre-night-pump-09/background.webp': 'sha256-migJEEiyXekYdXgUUgUGZJwIgUVPU1j+SNrZFHuhWcI=',
+  './assets/environments/desert/ochre-night-pump-09/thumbnail.webp': 'sha256-cBY42J4uQfhRXMtB4UZbyglYNe/RFUmjLIGT2waOQTE=',
   './assets/environments/highlands/earthlike-coastal-grain-05/background.webp': 'sha256-N6NPcb1eCOpmKgIhvpkrWcNcL6hdIUrdqKqqnEij9QU=',
   './assets/environments/highlands/earthlike-coastal-grain-05/thumbnail.webp': 'sha256-rbEKvJbAGlE0d3jKaLFZ0cXuUZA683l6lD8zZWb3/RI=',
   './assets/environments/highlands/earthlike-windbreak-farms-06/background.webp': 'sha256-AZ9Uf4h6nsIqvxmm0fMMfYThgfNFyDEmw503uxfG+Nw=',
@@ -1411,7 +1412,7 @@ const CHECKED_FILES = {
   './assets/environments/urban/amber-sunburst-rail-06/manifest.json': 'sha256-z6GTz58ZTELfeR47z1zLJTIZZWwNbxayt8amruxKYnU=',
   './assets/environments/urban/amber-seawall-07/manifest.json': 'sha256-P3p3RRWQPlipEvsNtnvT6zIwwiAd9r16kyYkzG/twzk=',
   './assets/environments/desert/ochre-crater-fuel-08/manifest.json': 'sha256-6dFKgloJG3pZehDvDxD8e4hVCpoo5mb764JZWvglLrE=',
-  './assets/environments/desert/ochre-night-pump-09/manifest.json': 'sha256-sfLpgl10F3hjOxUvawpSXC+kNoWfTzseUcPmfdA+qJs=',
+  './assets/environments/desert/ochre-night-pump-09/manifest.json': 'sha256-LEOqMBQQCHIm43tcEtM8vyjwe0reqLfYgdf1sxTibKE=',
   './assets/environments/highlands/earthlike-coastal-grain-05/manifest.json': 'sha256-U0lJBuDNy5DRtVpoORjv5qcRgmKCAF44WbRtSpQZQsM=',
   './assets/environments/highlands/earthlike-windbreak-farms-06/manifest.json': 'sha256-DSe+c6Oh3hJYTP+4zT+l3seryWkW/FQXfrUEuvzhZ4g=',
   './assets/environments/highlands/crimson-moonlit-vineyard-06/manifest.json': 'sha256-HyfWN8xD9xIDXndACrR+H8u4W0cmLgfggRHYPTAxnDc=',
@@ -1499,7 +1500,7 @@ const CHECKED_FILES = {
   './assets/environments/lunar/metal-black-gorge-10/manifest.json': 'sha256-GdBWciTwJAHE/Ga0AYDrPOAdg2BNFCKU7bvULOogEeI=',
   './assets/environments/crystal/teal-twin-moons-07/manifest.json': 'sha256-FYZ1CnxxuFsM0aOd4EKbhlRDvTS7WiIcd9cx211Gb50=',
   './assets/environments/lunar/metal-blue-giant-11/manifest.json': 'sha256-AY+1h2LxjQN6YIeM4CQLPgUrTDGPRp95FtB+wDBslgY=',
-  './assets/environments/planetary-manifest.json': 'sha256-rVn6d/3vkJWU6PQziDxWDNL3V1gNgAgJuNuh1VxBc2Q=',
+  './assets/environments/planetary-manifest.json': 'sha256-wLu4C2mxLvCi7B1g2nB+xvGbI1orJkijiW0IkIPTmBM=',
   './assets/environments/urban/ash-1.png': 'sha256-4Pn3qz0wXpoENPW4Ib9I80PYlMQJD34jG5x/F5nYjik=',
   './assets/environments/urban/ash-2.png': 'sha256-TVxi4jmGQyv6NF7GK4nqYKKsa1hXwc5rFS0BXHSRpnY=',
   './assets/environments/urban/ash-3.png': 'sha256-z3h/r/DDLN8RWfvFVEONbWMAI9MzeiPsr5x7O1+es0o=',
@@ -1536,10 +1537,10 @@ const CHECKED_FILES = {
   './assets/images/fortress/shield-generator-destroyed.png': 'sha256-gCBdmQtLpn4c15cSo3dhNgJnrZpCFAkqA0ao0+gDdbY=',
   './assets/images/fortress/shield-generator-intact.png': 'sha256-aVP0xX1/0jjvHT6CEQpafz6R7sYvtAqstZTH6DCF3+Y=',
   './css/game.css': 'sha256-MUDG99FV7XdiaoVTKt958iRrUoUK7IhFjCI9DI6Bzm0=',
-  './css/command.css': 'sha256-W2+Oktei9D+z/Gc6wMKP7JBnQi2LE/6I5K03/aNS17A=',
+  './css/command.css': 'sha256-QrPA6Pidqu/ahay/yN3f4c7u38DJbc9aA8PG/p3maq0=',
   './js/combat-balance.js': 'sha256-DduWi7J7nuHKxC/kGG+X6b1k592MtFQesAz+qIE0yWc=',
   './js/balance-lab.js': 'sha256-waVwXC/ET8KtmCwv/H/lCim4bgBo9e97i1vlwf9hLyI=',
-  './js/config.js': 'sha256-5/g3f2SsGK0e7x0Z6HzSnvsMfrFOl3CVQUUscA+k+wI=',
+  './js/config.js': 'sha256-gne0EWqBoBXal5v+gfzGIsfuvdXWCggi/qWaGaf7NMo=',
   './js/story.js': 'sha256-czoyyr+HqyW9nrM3BX8+j7LK64yMrRHcOysMNfxK3+w=',
   './js/storage.js': 'sha256-J0I4RrbHEyessQ+6wUiuqn1hy9K2dEzDH0IQ8bSFK3Y=',
   './js/collision.js': 'sha256-w+DSyo66WWzCA8i++HBNcAHeKyaH8eWUMWYqzLPOspE=',
@@ -1553,7 +1554,7 @@ const CHECKED_FILES = {
   './js/turn-rotation.js': 'sha256-M5AFkB6HgKwNxVifBfsJSFpqoaXjTx6h54XKnxNDjsU=',
   './js/ai.js': 'sha256-NNdyP2QMpvwlC7ePeD0AU4JTzlwvls/mOPppShhMYks=',
   './js/mech-damage.js': 'sha256-CwqG071uW1gXL//BUGaHl8NL6seplspdoFxj7A1MqKo=',
-  './js/rendering.js': 'sha256-SbvHJUjy+LnSxLTxIung04eK7I7r1isVnR3SkIu8Dgg=',
+  './js/rendering.js': 'sha256-T3Q9pjSIHZucvP5Ni85fEVZrb2/kDgUmS0etTBeBgVs=',
   './js/supply.js': 'sha256-WPdN5mpCGDTxiBDvnboZtiClRalyNzWwO9Ot7AoNgyI=',
   './js/ui.js': 'sha256-cigJ5hiT9peP4Q5uiv/LiwanKjnSj8El8ueo+lLW6m0=',
   './js/field-manual.js': 'sha256-SBuGH+hiAu+hHh/P419/V2X2WJ7/fRmpLe8Oirmj92s=',
@@ -1618,7 +1619,7 @@ const CHECKED_FILES = {
   './js/game.js': 'sha256-8M4BZpjs/xY63HfR8ernYZe+0MyHND4qc83Y4TX+uKQ=',
   './js/voice-clips.js': 'sha256-o+mvWvcsNOvXh/ykbS6zPto5xHBL7MuLgUEoUEXizxA=',
   './js/combat-computer.js': 'sha256-ASnHWR6grifZnC2gSGc9zpnmr/sJSxUqXP3QNlyktSc=',
-  './js/audio.js': 'sha256-sRGzWputcf35T9LvqjKZLoxOqgjcJVqhhyz5vDAtn18=',
+  './js/audio.js': 'sha256-iHIItHU19Mz5Zqq3CMpvmEYPlyE77pRK7MnfeHVr+XE=',
   './js/register-sw.js': 'sha256-aVSQbosB5JcPWeEYWfJ65iKHR3TWIXwen08Mcszm6lo=',
 };
 const STATIC_ASSETS = [
