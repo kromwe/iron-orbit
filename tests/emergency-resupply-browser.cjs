@@ -8254,6 +8254,8 @@ async function exerciseRosterPresentation(browser,engine) {
           assert.ok(art.every(item=>item.left>0&&item.right<item.width-1&&item.top>0
             &&item.bottom<item.height-1&&item.groundGap<13),JSON.stringify({width,height,count,art}));
           await assertUnscrolled(page,'#strategyIntel,#briefingChassis,.strategy-footer');
+          if(width===1280&&height===800&&count<=2)
+            assert.ok(art.every(item=>item.share>=.90&&item.share<=.96),JSON.stringify(art));
         }
         metrics.push(art[0].span);
         if(count===2&&width===1280&&height===800||count===4&&width===1280&&height===800||count===6){

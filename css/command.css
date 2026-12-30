@@ -935,7 +935,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 }
 #strategy[data-view=briefing] #briefingChassis {
   box-sizing:border-box;
-  height:clamp(230px,38vh,460px);
+  height:clamp(230px,40vh,470px);
   max-height:100%;
   margin-top:clamp(9px,2.9vh,36px);
   min-height:0;

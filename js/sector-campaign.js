@@ -730,7 +730,9 @@ function observeBriefingArtwork(canvas) {
       briefingArtworkPainters.get(target)?.();
     }
   });
-  briefingArtworkObserver.observe(canvas);
+  queueMicrotask(()=>{
+    if(canvas.isConnected)briefingArtworkObserver.observe(canvas);
+  });
 }
 
 function briefingChassisArtwork(t,level=0,status='operational',fresh=false,format='card') {
@@ -800,7 +802,7 @@ function holographicChassisCard(name,t,max,hp,destroyed,campaignCard=false,condi
   if(armour.value>0&&armour.value<armour.max*.35)gauge.classList.add('armour-critical');
   gauge.append(armour);
   const level=campaignCard&&status==='damaged'?Math.max(1,damageLevel({hp,max})):0;
-  const artSlot=strategyElement('div','','briefing-art-slot');
+  const artSlot=strategyElement('span','','briefing-art-slot');
   artSlot.append(briefingChassisArtwork(t,level,campaignCard?status:'operational'));
   card.append(artSlot,strategyElement('strong',name,'briefing-chassis-name'),strategyElement('small',state,'briefing-chassis-state'),campaignCard?gauge:armour);
   return card;
