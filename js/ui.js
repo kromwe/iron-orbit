@@ -201,9 +201,9 @@ function combatConsoleIdentity(unit, airTurn, airAction) {
     (!airTurn && !unit.ai && (mode !== 'local' || turn === 0) ? ironOrbitFactionId : null);
   const faction = phase3Forces.faction(id);
   const relationship = actor?.ai && battleFactionStatus(actor);
-  const local = mode === 'local' && !airTurn && !fortress && !unit.ai;
+  const local = mode === 'local' && !airTurn && !fortress;
   const label = fortress ? 'FORTRESS TURN' :
-    local ? 'COMMANDER ' + (turn + 1) + ' TURN' :
+    local ? (unit.ai ? 'LOCAL AI ' : 'COMMANDER ') + (turn + 1) + ' TURN' :
     !airTurn && !unit.ai ? 'YOUR TURN' :
     relationship === 'friendly' ? 'FRIENDLY TURN' :
     relationship === 'neutral' ? 'NEUTRAL TURN' : 'HOSTILE TURN';

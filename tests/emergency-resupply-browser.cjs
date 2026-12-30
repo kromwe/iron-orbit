@@ -9504,6 +9504,7 @@ async function exerciseCombatFactionConsole(scenario, engine) {
       try {
         await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
         await page.locator('#titleStart').click();
+        await page.waitForFunction(()=>$('titleScreen').hidden&&!$('menu').hidden);
         const ready=()=>page.waitForFunction(()=>inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
         const layout=()=>page.evaluate(()=>{
           const selectors=['.arena','#factionInstrument','#angleInstrument','#powerInstrument','#combatReadouts',
@@ -9534,12 +9535,14 @@ async function exerciseCombatFactionConsole(scenario, engine) {
           if(await image.count())await image.evaluate(img=>img.decode());
           await page.screenshot({path:path.join(output,'faction-console-'+label+'-'+name+'-'+engine.name()+'.png'),
             animations:'disabled'});
+          if(process.env.IRON_ORBIT_REVIEW_FRAMES==='1'&&name==='1280x800'){
+            const preview=await page.screenshot({type:'jpeg',quality:50,clip:{x:0,y:600,width:1280,height:200}});
+            for(const data of preview.toString('base64').match(/.{1,1400}/g))console.log('HUD_REVIEW '+label+' '+data);
+          }
         };
-        await page.evaluate(()=>{
-          $('chassis').value='0';
-          arcade=createArcadeRun();
-          deploy(false,'arcade');
-        });
+        await page.locator('#newSetup').click();
+        await page.locator('[data-command-mode="arcade"]').click();
+        await page.locator('#new').click();
         await ready();
         await actor('iron-orbit','YOUR TURN');
         const baseline=await layout();
@@ -9550,15 +9553,18 @@ async function exerciseCombatFactionConsole(scenario, engine) {
         for(let index=1;index<7;index++){
           assert.ok(baseline.boxes[index].right<=baseline.boxes[index+1].x+1,'Instruments stay separate');
         }
-        await assertUnscrolled(page,'#combatConsole,#combatReadouts,#turnIdentity');
         if(name==='1280x800'||name==='1920x1080')await shot('iron-orbit');
+        await assertUnscrolled(page,'#combatConsole,#combatReadouts,#turnIdentity').catch(error=>{
+          console.error('Faction console boxes at '+name,baseline.boxes);
+          throw error;
+        });
         if(name==='1280x800') {
           const select=async (id,role='ground')=>page.evaluate(({id,role})=>{
             cancelAI();
             turn=1;
-            units[turn].factionId=id;
-            if(role==='vehicle')units[turn].vehicleId='rampart';
+            if(role==='vehicle')configureGroundOpponent(units[turn],'rampart');
             else delete units[turn].vehicleId;
+            units[turn].factionId=id;
             updateCombatStatus();
             draw();
           },{id,role});
@@ -9607,6 +9613,8 @@ async function exerciseCombatFactionConsole(scenario, engine) {
           });
           assert.equal(await page.locator('#turnLabel').textContent(),'COMMANDER 2 TURN');
           assert.equal(await page.locator('#turnFaction').textContent(),'Local Command');
+          await page.evaluate(()=>{units[turn].ai=true;updateCombatStatus();});
+          assert.equal(await page.locator('#turnLabel').textContent(),'LOCAL AI 2 TURN');
 
           await page.evaluate(()=>{
             leaveMatch();

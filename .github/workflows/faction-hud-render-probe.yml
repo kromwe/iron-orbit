@@ -25,13 +25,15 @@ jobs:
         run: |
           node tools/dev.cjs hashes
           node tools/dev.cjs hashes --write
-          git diff --exit-code -- index.html sw.js
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          git diff --exit-code HEAD -- index.html sw.js
           node tools/dev.cjs integrity
           node tests/combat-profiles.cjs
       - name: Render the faction console at five viewports
         env:
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
           IRON_ORBIT_COMBAT_FACTION_HUD: '1'
+          IRON_ORBIT_REVIEW_FRAMES: '1'
           IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/faction-frames
         run: |
           npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.57.0
