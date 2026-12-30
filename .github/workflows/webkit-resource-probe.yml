@@ -1,35 +1,18 @@
-name: Campaign recovery fixture validation
+name: Stop redundant WebKit diagnostic
 on:
   push:
     branches: [codex/webkit-resource-diagnostics-0186]
 permissions:
-  contents: read
+  actions: write
 jobs:
-  measure:
+  stop-diagnostic:
     runs-on: ubuntu-24.04
-    container: 
-      image: mcr.microsoft.com/playwright:v1.57.0-noble@sha256:3bed4b1a12f2338642f3d8cba28e291deef3c66bd4a964bbeb3e57bbff511dbd
-      options: --ipc=host
-    strategy:
-      fail-fast: false
-      matrix:
-        scenario: [CAMPAIGN_RECOVERY]
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - name: Run targeted isolated WebKit scenarios
+      - name: Stop the older standalone probe
         env:
-          SCENARIO: ${{ matrix.scenario }}
-          IRON_ORBIT_BROWSER: chromium
-          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/probe-frames
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.57.0
-          node tests/webkit-scenarios-test.cjs
-          env "IRON_ORBIT_${SCENARIO}=1" NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tests/emergency-resupply-browser.cjs
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: campaign-recovery
-          path: ${{ runner.temp }}/probe-frames
+          run=52776465456
+          if [ "$(gh run view "$run" --json headBranch --jq .headBranch)" != codex/webkit-resource-diagnostics-0186 ]; then exit 1; fi
+          if [ "$(gh run view "$run" --json status --jq .status)" != completed ]; then gh run cancel "$run"; fi
