@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Latest merged release is **v2.23.0.6 / BUILD 0182** (PR #196). **v2.23.1 / BUILD 0183** is in review for tactical mobility, salvage and recommissioning. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Latest merged release is **v2.23.1 / BUILD 0183** (PR #197). PR #198 added the Campaign welcome for the **v2.23.1.1 / BUILD 0184** review build. That build also polishes unit presentation and updates the desert communications outpost. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -63,7 +63,8 @@ Latest merged release is **v2.23.0.6 / BUILD 0182** (PR #196). **v2.23.1 / BUILD
 | 5c | v2.23.0.4 | Hostile reinforcement arrivals and independent Executor weapon mounts | Merged |
 | 5d | v2.23.0.5 | Clearer interactive training guidance and three-tier validation | Merged (PR #193) |
 | 5e | v2.23.0.6 | Faster CI, stabilization, balance and artwork audits, and advisory force readiness | Merged, PR #196 |
-| 5f | v2.23.1 | Tactical mobility, salvage and recommissioning | In review, BUILD 0183 |
+| 5f | v2.23.1 | Tactical mobility, salvage and recommissioning | Merged, BUILD 0183 |
+| 5g | v2.23.1.1 | Unit presentation and environment artwork polish | In review, BUILD 0184 |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
 

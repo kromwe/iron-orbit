@@ -480,9 +480,12 @@
 
 # Changelog
 
-## Unreleased
+## v2.23.1.1 · BUILD 0184
 
-- The Combat Computer welcomes commanders at the start of a new Campaign, then briefs them on the colony defense. Resuming or retrying starts with the mission briefing.
+- Enlarge and ground Campaign, reserve and recovery roster artwork with adaptive sizing. Use one presentation scale across standing, wreck and reconstruction poses.
+- Replace the Pack 17 Night Communications Outpost panorama and thumbnail with the approved desert relay artwork. Keep its saved environment identity and terrain materials.
+- Ship the Campaign welcome and colony briefing from PR #198. Resuming or retrying starts with the mission briefing.
+- Advance the offline cache to v183.
 
 ## v2.23.1 · BUILD 0183
 

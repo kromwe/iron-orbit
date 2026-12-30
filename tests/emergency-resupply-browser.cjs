@@ -6883,7 +6883,7 @@ async function exerciseExpandedBriefings(page) {
   console.log('All 110 expanded briefings played audible atlas buffers with music, exactly once per visit, then stopped on navigation.');
 }
 
-async function exerciseHolographicArtwork(page) {
+async function exerciseHolographicArtwork(page,logPreview=true) {
   const proof=await page.evaluate(async()=>{
     const statuses=['operational','damaged','destroyed','stage-25','stage-50'];
     const sheet=document.createElement('canvas');
@@ -6923,10 +6923,11 @@ async function exerciseHolographicArtwork(page) {
     assert.ok(row.every(state=>state.height>0&&state.baseline>=2&&state.baseline<=12),JSON.stringify({t,row}));
     assert.ok(row[2].height<row[0].height*.65,'Collapsed height for seat '+t);
     assert.ok(Math.abs(row[1].height-row[0].height)<=6,'Damage preserves standing height for seat '+t);
-    assert.ok([row[3],row[4]].every(stage=>Math.abs(stage.height-row[0].height)<=8),'Reconstruction shares standing scale for seat '+t);
+    assert.ok(row[2].height<row[3].height&&row[3].height<row[4].height&&row[4].height<row[0].height,
+      'Reconstruction rises gradually from the wreck to the standing silhouette for seat '+t);
   }
   fs.writeFileSync(path.join(output,'holographic-chassis-comparison.png'),Buffer.from(proof.png,'base64'));
-  for(const [index,chunk] of proof.preview.match(/.{1,8000}/g).entries())
+  if(logPreview)for(const [index,chunk] of proof.preview.match(/.{1,8000}/g).entries())
     console.log('CHASSIS-SCALE '+index+' '+chunk);
 }
 
@@ -8172,6 +8173,172 @@ async function exerciseTacticalMobility(browser){
   console.log('Three flight profiles, Hover default, cancellation, controller aim, live movement, no extra turn, and four viewports passed.');
 }
 
+async function exerciseRosterPresentation(browser,engine) {
+  const baseline=process.env.IRON_ORBIT_ROSTER_BASELINE==='1';
+  const sizes=[[1280,800],[1280,720],[1112,834],[1920,1080],[2560,1440]];
+  const page=await browser.newPage({viewport:{width:1280,height:800},reducedMotion:'reduce',serviceWorkers:'block'});
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const tag=engine===webkit?'webkit':'chromium';
+  const capture=async(name)=>{
+    const frame=await page.screenshot({path:path.join(output,(baseline?'before-':'after-')+tag+'-'+name+'.png')});
+    if(process.env.IRON_ORBIT_ROSTER_FRAMES==='1'&&['two-1280x800','six-1280x800','recommission-1280x800','relay-battle'].includes(name)){
+      const small=await page.evaluate(async bytes=>{
+        const image=new Image();
+        image.src='data:image/png;base64,'+bytes;
+        await image.decode();
+        const canvas=document.createElement('canvas');
+        canvas.width=400;canvas.height=250;
+        canvas.getContext('2d').drawImage(image,0,0,400,250);
+        return canvas.toDataURL('image/jpeg',.6).split(',')[1];
+      },frame.toString('base64'));
+      for(const part of small.match(/.{1,1300}/g))console.log('REVIEW184 '+name+' '+part);
+    }
+  };
+  const spriteBounds=selector=>page.locator(selector).evaluateAll(art=>art.map(canvas=>{
+    const {width,height}=canvas;
+    const {data}=canvas.getContext('2d').getImageData(0,0,width,height);
+    let left=width,right=-1,top=height,bottom=-1;
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      if(data[(y*width+x)*4+3]<80)continue;
+      left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=y;
+    }
+    const box=canvas.getBoundingClientRect(), scale=Math.min(box.width/width,box.height/height);
+    const name=canvas.closest('button').querySelector('.briefing-chassis-name').getBoundingClientRect();
+    return {left,right,top,bottom,width,height,span:(bottom-top+1)*scale,
+      share:(bottom-top+1)*scale/box.height,groundGap:name.top-(box.bottom-(height-bottom)*scale),
+      boxed:box.bottom<=name.top+1,stage:canvas.dataset.reconstructionStage??null};
+  }));
+  const waitForArt=()=>page.waitForFunction(()=>{
+    const art=[...$('briefingChassis').querySelectorAll('canvas')];
+    return art.length>0&&art.every(canvas=>canvas.dataset.artReady==='true'&&canvas.getBoundingClientRect().width>0);
+  });
+  const showRoster=(count,state='operational')=>page.evaluate(({count,state})=>{
+    campaign.progression.owned=[0,4,1,2,3,5].slice(0,count);
+    campaign.lostChassis=state==='operational'?[]:[4,1,2];
+    campaign.progression.reconstruction=state==='partial'?{4:2,1:5}:{};
+    openSectorMap('briefing');
+  },{count,state});
+  try {
+    await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+    await page.locator('#titleStart').click();
+    await page.locator('#newSetup').waitFor();
+    const encounter=await page.evaluate(async()=>{
+      Math.random=sectorRandom(184);
+      $('combatVoiceEnabled').checked=false;
+      $('combatVoiceEnabled').dispatchEvent(new Event('change'));
+      await loadCampaignSectorLibrary();
+      newCampaign();
+      createCampaignProgression(campaign,true);
+      mode='campaign';
+      selectCampaignSector(campaignGalaxy.sectors[0]);
+      const mission=campaign.sector.missions.find(entry=>!entry.fortress&&sectorMissionAvailable(campaign.sector,entry));
+      const planet=campaign.sector.planets.find(entry=>entry.id===mission.planetId);
+      strategyMission=mission.id;
+      strategySystem=planet.systemId;
+      strategyPlanet=planet.id;
+      return {mission:mission.id,planet:planet.id};
+    });
+    for(const [width,height] of baseline?[sizes[0]]:sizes){
+      await page.setViewportSize({width,height});
+      const metrics=[];
+      for(let count=1;count<=6;count++){
+        await showRoster(count);
+        await waitForArt();
+        await page.waitForFunction(()=>[...$('briefingChassis').querySelectorAll('canvas')].every(c=>
+          !('rosterArtScale' in c)||Math.abs(c.width-c.clientWidth*Math.min(devicePixelRatio,2))<=2));
+        assert.equal(await page.locator('#briefingChassis button').count(),count);
+        const art=await spriteBounds('#briefingChassis canvas');
+        assert.ok(art.every(item=>item.boxed&&item.span>0&&item.groundGap>=0),JSON.stringify({width,height,count,art}));
+        if(!baseline){
+          assert.ok(art.every(item=>item.left>0&&item.right<item.width-1&&item.top>0
+            &&item.bottom<item.height-1&&item.groundGap<13),JSON.stringify({width,height,count,art}));
+          await assertUnscrolled(page,'#strategyIntel,#briefingChassis,.strategy-footer');
+          if(width===1280&&height===800&&count<=2)
+            assert.ok(art.every(item=>item.share>=.90&&item.share<=.96),JSON.stringify(art));
+        }
+        metrics.push(art[0].span);
+        if(count===2&&width===1280&&height===800||count===4&&width===1280&&height===800||count===6){
+          await capture((count===2?'two':count===4?'four':'six')+'-'+width+'x'+height);
+        }
+      }
+      if(!baseline)assert.ok(metrics[1]>=metrics[5],JSON.stringify({width,height,metrics}));
+      console.log('ROSTER184 '+JSON.stringify({width,height,standingHeights:metrics}));
+    }
+    await page.setViewportSize({width:1280,height:800});
+    await showRoster(6,'mixed');
+    await waitForArt();
+    const mixed=await spriteBounds('#briefingChassis canvas');
+    assert.ok(mixed[1].span<mixed[0].span*.75);
+    await capture('mixed-1280x800');
+    await showRoster(6,'partial');
+    await waitForArt();
+    const partial=await spriteBounds('#briefingChassis canvas');
+    assert.deepEqual([partial[1].stage,partial[2].stage],['stage-25','stage-50']);
+    assert.ok(partial[1].span>mixed[1].span&&partial[2].span>mixed[2].span);
+    await capture('partial-1280x800');
+
+    await page.evaluate(()=>{
+      const pad={id:'Roster Gamepad',index:0,mapping:'standard',connected:true,axes:[0,0,0,0],
+        buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+      window.rosterPad=pad;
+      navigator.getGamepads=()=>[pad];
+    });
+    await page.evaluate(async()=>{
+      const frame=()=>new Promise(requestAnimationFrame);
+      for(let i=0;i<8;i++)await frame();
+      rosterPad.buttons[15]={pressed:true,value:1};
+      for(let i=0;i<8;i++)await frame();
+      rosterPad.buttons[15]={pressed:false,value:0};
+    });
+    assert.equal(await page.evaluate(()=>briefingChassisSelection.t),3,'D-pad skips disabled chassis in acquisition order');
+
+    await page.evaluate(({planet})=>{
+      campaign.progression.materials=4;
+      if(!queueCampaignRecovery(campaign,{view:'galaxy'},0,{refit:true,planetId:planet}))throw Error('Cannot open recovery');
+      openSectorMap('recommission');
+    },encounter);
+    await waitForArt();
+    if(!baseline)await assertUnscrolled(page,'#strategyIntel,#briefingChassis,.strategy-footer');
+    await capture('recommission-1280x800');
+    if(!baseline)await exerciseHolographicArtwork(page,false);
+
+    // Apply the exact same saved artwork identifier to an active Desert operation.
+    const relay='desert-ochre-night-pump-09';
+    const textures=await page.evaluate(async({relay,mission,planet})=>{
+      delete campaign.progression.recovery;
+      const entry=campaign.sector.missions.find(item=>item.id===mission);
+      entry.artwork=relay;
+      const world=campaign.sector.planets.find(item=>item.id===planet);
+      world.biome='Desert';
+      const battleIndex=campaign.sector.missions.indexOf(entry);
+      campaign.route[battleIndex]='Desert';
+      campaign.environments[battleIndex]=relay;
+      const definition=environmentArtwork('Desert',relay);
+      strategyMission=entry.id;
+      strategySystem=world.systemId;
+      strategyPlanet=world.id;
+      openSectorMap('briefing');
+      const preview=new Image();
+      preview.src=definition.thumbnail;
+      await preview.decode();
+      return {id:definition.id,thumbnail:[preview.naturalWidth,preview.naturalHeight],
+        surface:definition.materials.surface,geology:definition.materials.geology};
+    },{relay,...encounter});
+    assert.equal(textures.id,relay);
+    assert.deepEqual(textures.thumbnail,[480,270]);
+    assert.match(textures.surface,/industrial-refinery-01\/surface-tile\.webp/);
+    assert.match(textures.geology,/industrial-refinery-01\/geology-strip\.webp/);
+    await page.waitForFunction(()=>$('strategyScene').naturalWidth===1672&&$('strategyScene').src.includes('ochre-night-pump-09'));
+    await page.locator('#strategyAction').click();
+    await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&environmentArt.Desert?.background?.image.naturalWidth===1672);
+    await page.waitForFunction(()=>!windWarning&&!groundDeploymentPending());
+    console.log('BATTLE184 '+JSON.stringify(await page.evaluate(()=>[mechSpriteHeight,...mechSpriteWidths])));
+    await capture('relay-battle');
+    assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+}
+
 async function exerciseCampaignRecovery(browser) {
   for(const [width,height] of [[1280,800],[1280,720],[1112,834],[1920,1080]]){
     const page=await browser.newPage({viewport:{width,height},hasTouch:true});
@@ -9318,6 +9485,10 @@ async function exerciseExpansionSessions(engine,mode) {
     if(process.env.IRON_ORBIT_ORBITAL_ART_ONLY==='1'){
       await exerciseOrbitalArtwork(browser,engine);
       await exerciseStellarActivity(browser);
+      return;
+    }
+    if(process.env.IRON_ORBIT_ROSTER_PRESENTATION==='1'){
+      await exerciseRosterPresentation(browser,engine);
       return;
     }
     if(process.env.IRON_ORBIT_TRAINING_WELCOME==='1'){

@@ -8,17 +8,17 @@
   },
   "files": {
     "background.webp": {
-      "bytes": 266086,
+      "bytes": 277214,
       "width": 1672,
       "height": 941,
-      "sha256": "db379875311b09d5d9dee7fdcaf9719e4ee026b34223f7c58c43f213ef7a1c6e",
+      "sha256": "9a28091048b25de918757814520506649c0881454f5358fe48dad9147ba159c2",
       "alpha": false
     },
     "thumbnail.webp": {
-      "bytes": 19704,
+      "bytes": 23220,
       "width": 480,
       "height": 270,
-      "sha256": "6c96071b4583a0ac646ff7fb0f86d932ef2267499cd4b5f527772fe553f10fe9",
+      "sha256": "701638d89e2e41f8515ccb41e1465bca095835efd11549a32c8193db068e4131",
       "alpha": false
     },
     "geology-strip.webp": {
