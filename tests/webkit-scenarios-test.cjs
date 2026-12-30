@@ -27,8 +27,9 @@ function fixture() {
       const browser=new EventEmitter();
       const context=new EventEmitter();
       const page=Object.assign(new EventEmitter(),{viewportSize:()=>({width:1280,height:800}),url:()=>'/',
-        context:()=>context});
-      Object.assign(context,{pages:()=>[page],newPage:async()=>page});
+        context:()=>context,
+        async close(){if(page.closeError)throw page.closeError;page.emit('close');}});
+      Object.assign(context,{pages:()=>[page],newPage:async()=>page,async close(){context.emit('close');}});
       Object.assign(browser,{newContext:async()=>context,newPage:async()=>page,
         async close(){browser.closed=true;context.emit('close');browser.emit('disconnected');}});
       server.browser=browser;
@@ -62,6 +63,15 @@ function fixture() {
     assert.equal(report.failure.type,'page-crash');
     assert.ok(report.events.some(event=>event.kind==='browser-exit'&&event.closing));
     assert.ok(report.samples.some(sample=>sample.label==='after-close'));
+    const exit=fixture();
+    await runWebKitScenario(exit.engine,output,'browser-exit',async()=>{
+      if(exit.launches.length===1){
+        exit.launches[0].emit('close',null,'SIGKILL');
+        throw closed();
+      }
+    });
+    assert.equal(exit.launches.length,2);
+    assert.ok(exit.launches.every(server=>server.closed&&server.browser.closed));
     const broken=fixture();
     await assert.rejects(runWebKitScenario(broken.engine,output,'persistent-crash',async browser=>{
       const page=await browser.newPage();
@@ -72,8 +82,14 @@ function fixture() {
     assert.ok(broken.launches.every(server=>server.closed));
     const assertion=fixture();
     await assert.rejects(runWebKitScenario(assertion.engine,output,'assertion-failure',async browser=>{
-      (await browser.newPage()).emit('crash');
-      assert.fail('Target page, context or browser has been closed');
+      const page=await browser.newPage();
+      try{
+        page.emit('crash');
+        assert.fail('Target page, context or browser has been closed');
+      }finally{
+        page.closeError=closed();
+        await page.close();
+      }
     }),{code:'ERR_ASSERTION'});
     assert.equal(assertion.launches.length,1);
     assert.equal(assertion.launches[0].closed,true);

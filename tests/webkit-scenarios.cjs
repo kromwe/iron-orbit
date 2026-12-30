@@ -66,7 +66,7 @@ async function runWebKitScenario(engine, output, name, action, {sampleMs=4000}={
   const directory = path.join(output,'webkit-diagnostics',evidenceName(name));
   for (let attempt=1; attempt<=2; attempt++) {
     const started = Date.now();
-    const events = [],samples = [],resources = [],pageErrors = [];
+    const events = [],samples = [],resources = [],pageErrors = [],cleanupErrors = [];
     const before = artifactFiles(output);
     const record = (kind,detail={}) => events.push({ms:Date.now()-started,kind,...detail});
     let server,browser,browserProcess,timer,failure,error,result,closing=false;
@@ -76,10 +76,23 @@ async function runWebKitScenario(engine, output, name, action, {sampleMs=4000}={
       samples.push({ms:Date.now()-started,label,node:process.memoryUsage(),hostFreeBytes:os.freemem(),
         linux:linuxSnapshot(),processes,browserRssKiB:processes.reduce((sum,entry)=>sum+entry.rssKiB,0)});
     };
+    // Scenario finally blocks may close an already-crashed page. Preserve the
+    // original operation error instead of replacing an assertion with a close error.
+    const observeClose = (target,kind) => {
+      const close=target.close.bind(target);
+      target.close=async options=>{
+        try { await close(options); }
+        catch (error) {
+          cleanupErrors.push(error);
+          record(kind+'-close-error',{message:error.message});
+        }
+      };
+    };
     const observedPages = new WeakSet();
     const watchPage = page => {
       if(observedPages.has(page))return;
       observedPages.add(page);
+      observeClose(page,'page');
       record('page-open',{viewport:page.viewportSize()});
       page.on('crash',()=>{
         failure ??= {type:'page-crash',url:page.url(),viewport:page.viewportSize()};
@@ -121,6 +134,7 @@ async function runWebKitScenario(engine, output, name, action, {sampleMs=4000}={
       const watchContext = context => {
         if(contexts.has(context))return;
         contexts.add(context);
+        observeClose(context,'context');
         record('context-open');
         context.on('page',watchPage);
         context.on('close',()=>record('context-close',{closing}));
@@ -142,6 +156,7 @@ async function runWebKitScenario(engine, output, name, action, {sampleMs=4000}={
       timer=setInterval(()=>captureMemory('running'),sampleMs);
       console.log('WebKit scenario '+name+' attempt '+attempt+' started');
       result=await action(browser,snapshot);
+      if(cleanupErrors.length)throw cleanupErrors[0];
     } catch (cause) {
       error=cause;
       // The protocol can report a closed target just before Playwright emits

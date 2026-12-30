@@ -336,13 +336,15 @@ async function exerciseCampaignStartup(scenario, engine) {
   // The released shell exposed Campaign before this dependency executed.
   await scenario('campaign-startup-delayed-script',async browser=>{
     const {ctx,page,enter}=await make(browser,'gamepad','block');
-    let release,seen;
+    let release;
     const hold=new Promise(resolve=>{release=resolve;});
-    const requested=new Promise(resolve=>{seen=resolve;});
+    const dependency='**/js/combat-computer.js?*';
     try{
-      await page.route('**/js/combat-computer.js?*',async route=>{seen();await hold;await route.continue();});
-      await page.goto(url,{waitUntil:'commit'});
-      await requested;
+      await page.route(dependency,async route=>{await hold;await route.continue();});
+      await Promise.all([
+        page.waitForRequest(dependency,{timeout:30000}),
+        page.goto(url,{waitUntil:'commit'})
+      ]);
       await page.waitForFunction(()=>typeof initializeTheme==='function');
       // The old shell enables START after its cinematic timer. A ready-gated
       // shell must keep it disabled until the gated dependency is released.
@@ -4172,7 +4174,7 @@ async function exerciseFactionLiveries(page,size,runGroup=(_name,action)=>action
     for(let start=0;start<allIds.length;start+=batchSize){
       const ids=allIds.slice(start,start+batchSize);
       await runGroup(group+'-'+ids[0],async (page,snapshot)=>{
-    const frames=await page.evaluate(async ({group,ids})=>{
+    const frames=await page.evaluate(async ({group,ids,start})=>{
       const output=[];
       const makeCanvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
       const sample=(canvas,x,y,w,h,xDest,yDest)=>{
@@ -4193,7 +4195,7 @@ async function exerciseFactionLiveries(page,size,runGroup=(_name,action)=>action
       const environments=['Highlands','Ruined city','Desert','Frozen','Lunar frontier'];
       for(const [index,id] of ids.entries()){
         try{
-          $('map').value=environments[index%environments.length];
+          $('map').value=environments[(start+index)%environments.length];
           deploy(false,group==='fortress'?id:group==='mechs'&&id!=='enforcer'?id+'-test':group==='vehicles'?'ground-test':'scorpion-test');
           cancelAI();
           while(battleAssetsPending)await new Promise(requestAnimationFrame);
@@ -4292,27 +4294,18 @@ async function exerciseFactionLiveries(page,size,runGroup=(_name,action)=>action
               }
             }
           }
-          const addSheet=(name,frame,previewWidth)=>{
-            const preview=makeCanvas(previewWidth,Math.ceil(frame.height*previewWidth/frame.width));
-            preview.getContext('2d').drawImage(frame,0,0,preview.width,preview.height);
-            output.push([name,frame.toDataURL('image/jpeg',.88).split(',')[1],
-              preview.toDataURL('image/jpeg',.64).split(',')[1]]);
+          const addSheet=(name,frame)=>{
+            output.push([name,frame.toDataURL('image/jpeg',.88).split(',')[1]]);
             frame.width=0;
-            preview.width=0;
           };
-          addSheet(id,sheet,group==='fortress'?1080:820);
-          for(const [part,detail] of detailSheets)addSheet('fortress-'+part.id,detail,520);
+          addSheet(id,sheet);
+          for(const [part,detail] of detailSheets)addSheet('fortress-'+part.id,detail);
         }catch(error){throw Error('Faction render for '+id+': '+(error.stack??String(error)),{cause:error});}
       }
       return output;
-    },{group,ids});
-    for(const [id,frame,preview] of frames){
+    },{group,ids,start});
+    for(const [id,frame] of frames){
       fs.writeFileSync(path.join(output,'livery-'+id+'.jpg'),Buffer.from(frame,'base64'));
-      if(process.env.CI==='true'){
-        console.log('LIVERY_START '+id);
-        for(let i=0;i<preview.length;i+=1000)console.log(preview.slice(i,i+1000));
-        console.log('LIVERY_END');
-      }
     }
       await snapshot(page,'livery-'+group);
       if(group==='fortress')await exerciseFactionLiveryChecks(page,size);
@@ -4499,11 +4492,7 @@ async function exerciseFactionLiveryChecks(page,size){
         banners:fabric.toDataURL('image/jpeg',.80).split(',')[1]};
     },faction);
     fs.writeFileSync(path.join(output,'livery-banners-'+faction+'.jpg'),Buffer.from(preview.banners,'base64'));
-    if(process.env.CI==='true')for(const [kind,frame] of Object.entries(preview)){
-      console.log('LIVERY_START '+kind+'-'+faction);
-      for(let i=0;i<frame.length;i+=1000)console.log(frame.slice(i,i+1000));
-      console.log('LIVERY_END');
-    }
+    fs.writeFileSync(path.join(output,'livery-hud-'+faction+'.jpg'),Buffer.from(preview.hud,'base64'));
     await page.screenshot({path:path.join(output,'faction-hud-'+faction+'.png')});
   }
   console.log('LIVERY_BENCHMARK '+JSON.stringify({size,...perf}));
@@ -7631,7 +7620,14 @@ async function exerciseOrbitalArtwork(scenario,engine) {
     strategyPlanetGeography(campaign.sector,activeSectorPlanet()??campaign.sector.planets.find(world=>world.id===strategyPlanet),[],
       planetVisual(campaign.sector,campaign.sector.planets.find(world=>world.id===strategyPlanet))).view.assetId));
   const variants=await page.evaluate(()=>Object.keys(strategicOrbitalArt));
-  const shots=[];
+  const contactSheet=await page.evaluateHandle(()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=1056;canvas.height=890;
+    const ctx=canvas.getContext('2d');
+    ctx.fillStyle='#07131e';ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.font='14px monospace';ctx.fillStyle='#e7f2f7';
+    return canvas;
+  });
   for(const [index,portrait] of variants.entries()){
     await page.evaluate(portrait=>{
       const sector=campaign.sector,world=sector.planets.find(planet=>planet.id===strategyPlanet);
@@ -7689,29 +7685,25 @@ async function exerciseOrbitalArtwork(scenario,engine) {
         }
       }
       const recorded=await page.screenshot({path:path.join(output,'orbital-'+portrait+'-'+width+'x'+height+'.png')});
-      if(width===1280&&height===800)shots.push({portrait,jpeg:recorded.toString('base64')});
+      if(width===1280&&height===800)await contactSheet.evaluate(async (canvas,{portrait,index,screenshot})=>{
+        const image=new Image();
+        image.src='data:image/png;base64,'+screenshot;
+        await image.decode();
+        const x=index%4*264,y=Math.floor(index/4)*178;
+        const ctx=canvas.getContext('2d');
+        ctx.drawImage(image,x,y,256,160);
+        ctx.fillText(portrait,x+6,y+173);
+        image.removeAttribute('src');
+      },{portrait,index,screenshot:recorded.toString('base64')});
     }
   }
   assert.equal(new Set(requests).size,20,'Only on-demand orbital sources were requested');
-  const evidence=await page.evaluate(async shots=>{
-    const canvas=document.createElement('canvas');
-    canvas.width=1056;canvas.height=890;
-    const ctx=canvas.getContext('2d');
-    ctx.fillStyle='#07131e';ctx.fillRect(0,0,canvas.width,canvas.height);
-    ctx.font='14px monospace';ctx.fillStyle='#e7f2f7';
-    for(const [index,{portrait,jpeg}] of shots.entries()){
-      const img=new Image();
-      await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=reject;img.src='data:image/png;base64,'+jpeg;});
-      const x=index%4*264,y=Math.floor(index/4)*178;
-      ctx.drawImage(img,x,y,256,160);
-      ctx.fillText(portrait,x+6,y+173);
-      img.removeAttribute('src');
-    }
+  const evidence=await contactSheet.evaluate(canvas=>{
     const encoded=canvas.toDataURL('image/jpeg',.77).split(',')[1];
     canvas.width=0;
     return encoded;
-  },shots);
-  shots.length=0;
+  });
+  await contactSheet.dispose();
   fs.writeFileSync(path.join(output,'orbital-full-catalog-contact.jpg'),Buffer.from(evidence,'base64'));
   for(const chunk of evidence.match(/.{1,1500}/g))console.log('ORBITAL_CONTACT '+chunk);
 
@@ -8399,12 +8391,15 @@ async function exerciseRosterPresentation(browser,engine) {
 async function exerciseCampaignRecovery(scenario) {
   for(const [width,height] of [[1280,800],[1280,720],[1112,834],[1920,1080]]){
     await scenario('campaign-recovery-'+width+'x'+height,async (browser,snapshot)=>{
-    const page=await browser.newPage({viewport:{width,height},hasTouch:true});
+    // This fixture exercises checkpoint storage, while the startup suite tests
+    // service-worker activation and offline resume in its own browser.
+    const page=await browser.newPage({viewport:{width,height},hasTouch:true,serviceWorkers:'block'});
     const errors=[];
     page.on('pageerror',error=>errors.push(error.message));
     try{
       await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
       await page.locator('#titleStart').click();
+      await page.waitForFunction(()=>$('titleScreen').hidden&&!$('menu').hidden);
       await page.locator('#newSetup').waitFor();
       const fixture=await page.evaluate(async()=>{
         await loadCampaignSectorLibrary();
