@@ -1036,3 +1036,5 @@ Keep the cockpit at normal brightness during guided training. Press A once per h
 Announce the colony’s chassis offer once on each new unit report. Lock Orbital Strike through the first four training waves and introduce it fully charged during Orbital Fire Support.
 
 After training, Galactic Operations initially highlights an available Low-threat sector. Ties favor a lower peak threat. Later visits retain the selected sector.
+
+Command Centers open with a gun burst, then fire a staggered pair of missiles on round two. Listen for two launches and look for the bright exhaust trails. Higher-threat installations reload faster and fire guns between salvos.

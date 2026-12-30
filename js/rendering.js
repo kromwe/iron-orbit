@@ -2266,14 +2266,15 @@ function paintOrdnance(slug, width, alpha) {
 
 function drawSwarmMissile(shot) {
   if (!shot.age) return;
+  const command=shot.defenseId==='command-missile';
   g.save();
   if (!windMotionReduced()) {
     const trail = shot.trail ?? [];
     for (const [index,[x,y]] of trail.entries()) {
-      g.globalAlpha = .22 * (index + 1) / trail.length;
-      g.fillStyle = '#aab4be';
+      g.globalAlpha = (command ? .52 : .22) * (index + 1) / trail.length;
+      g.fillStyle = command ? (index>=trail.length-3?'#ffb361':'#e0d7c9') : '#aab4be';
       g.beginPath();
-      g.arc(x,y,(1.5 + (trail.length - index) * .38) * (shot.visualScale ?? 1),0,Math.PI * 2);
+      g.arc(x,y,(command ? 4+(trail.length-index)*.46 : 1.5 + (trail.length - index) * .38) * (shot.visualScale ?? 1),0,Math.PI * 2);
       g.fill();
     }
   }
@@ -2281,10 +2282,11 @@ function drawSwarmMissile(shot) {
   g.translate(shot.x,shot.y);
   g.rotate(Math.atan2(shot.vy,shot.vx));
   if (shot.visualScale) g.scale(shot.visualScale,shot.visualScale);
+  if(command)g.scale(1.35,1.35);
   g.fillStyle = '#ff9641';
   g.beginPath();
   g.moveTo(-8,-2);
-  g.lineTo(-16 - shot.age % 4,0);
+  g.lineTo((command?-25:-16) - shot.age % 4,0);
   g.lineTo(-8,2);
   g.fill();
   g.fillStyle = '#fff2bb';

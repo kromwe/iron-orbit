@@ -44,3 +44,5 @@ Run `node tools/dev.cjs validate auto` to select a tier for the complete diff. S
 When a browser update is ready, return to Mission Control. If another Iron Orbit tab or installed window is open, close it first. The updated shell uses the same saves and preferences.
 
 Vanguard, Shiverveil and Ridgehammer can preview tactical jumps or Hover, then fire during the same turn. At a planetary refit, assign up to two recovery materials per disabled chassis and carry surplus to a later refit. See [BUILD 0184 testing and controls](docs/build-0183-validation.md).
+
+Command Centers open with a gun burst, then fire a staggered pair of missiles on round two. Listen for two launches and look for the bright exhaust trails. Higher-threat installations reload faster and fire guns between salvos.

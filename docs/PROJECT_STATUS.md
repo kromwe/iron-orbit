@@ -1,7 +1,7 @@
 # Project status
 
 - **Merged baseline** is v2.23.1.2 · BUILD 0185 · cache v184 (PR #200).
-- **Review build** is v2.23.1.3 · BUILD 0186 · cache v185. Chassis rewards use the colony announcement on the report. Orbital Strike unlocks in wave five. Physical handheld playtesting remains pending.
+- **Review build** is v2.23.1.3 · BUILD 0186 · cache v185. Chassis rewards use the colony announcement on the report. Orbital Strike unlocks in wave five. Command Centers fire staggered missile pairs. Physical handheld playtesting remains pending.
 - The [standard environment catalogue](campaign-environments.md) remains at 197 scenes. The fortress registry has 24 scenery candidates. Legacy campaigns retain their existing allocations and unvisited-sector policy.
 - **Merged release** is v2.21.2.4 · BUILD 0168 · cache v167. Strategic labels stay anchored during selection and show threat beside destination status.
 - **Merged release** is v2.21.2.3 · BUILD 0167 · cache v166. It adds Campaign threat intelligence and corrects Dustneedle leg seams.

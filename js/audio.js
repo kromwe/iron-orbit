@@ -205,16 +205,17 @@ function makeWeaponNoise() {
 function playWeaponSound(profile, event) {
   if (!profile || !audio || audio.state !== 'running') return;
   const {style, tone} = profile;
+  const boost = event === 'command-boost';
   const impact = event === 'impact';
   const separate = event === 'separate';
   const energy = style === 'energy';
   const heavy = style === 'siege' || style === 'blast';
   const start = audio.currentTime;
-  const length = separate ? .09 : heavy ? (impact ? .46 : .28) : impact ? .24 : .15;
-  const base = (energy ? 420 : heavy ? 68 : style === 'rocket' ? 155 : 107) * (1 + tone * .027);
+  const length = boost ? .36 : separate ? .09 : heavy ? (impact ? .46 : .28) : impact ? .24 : .15;
+  const base = boost ? 118 : (energy ? 420 : heavy ? 68 : style === 'rocket' ? 155 : 107) * (1 + tone * .027);
   const envelope = audio.createGain();
   envelope.gain.setValueAtTime(.0001, start);
-  envelope.gain.exponentialRampToValueAtTime(separate ? .034 : .068, start + .008);
+  envelope.gain.exponentialRampToValueAtTime(boost ? .088 : separate ? .034 : .068, start + .008);
   envelope.gain.exponentialRampToValueAtTime(.0001, start + length);
   envelope.connect(audio.destination);
   let voices = energy ? 2 : 3;
@@ -224,8 +225,8 @@ function playWeaponSound(profile, event) {
     noise.buffer = weaponNoise ??= makeWeaponNoise();
     const filter = audio.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.setValueAtTime(heavy ? 760 : style === 'rocket' ? 1850 : 1260, start);
-    filter.frequency.exponentialRampToValueAtTime(heavy ? 85 : 290, start + length);
+    filter.frequency.setValueAtTime(boost ? 3200 : heavy ? 760 : style === 'rocket' ? 1850 : 1260, start);
+    filter.frequency.exponentialRampToValueAtTime(boost ? 160 : heavy ? 85 : 290, start + length);
     noise.connect(filter);
     filter.connect(envelope);
     noise.start(start);

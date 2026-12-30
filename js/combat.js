@@ -930,8 +930,8 @@ function step(s) {
     return false;
   }
   if (s.installationShot && s.age===0) {
-    const profile=shotVisuals.get(s)?.profile;
-    if (profile && shotVisuals.get(s)?.member) playWeaponSound(profile,'fire');
+    const visual=shotVisuals.get(s);
+    if (visual?.profile && visual.member) playWeaponSound(visual.profile,visual.launchEvent??'fire');
   }
   if (!s.installationShot && (s.w === missileSwarm.category || s.heavyMount!==undefined) && s.age === 0) {
     const visual = shotVisuals.get(s);
@@ -967,7 +967,7 @@ function step(s) {
   if (s.w === missileSwarm.category && s.age % 2 === 0) {
     s.trail ??= [];
     s.trail.push([fromX,fromY]);
-    if (s.trail.length > 10) s.trail.shift();
+    if (s.trail.length > (s.defenseId==='command-missile'?19:10)) s.trail.shift();
   }
   if (s.w === 2 && s.age === 7) {
     const visual = shotVisuals.get(s);

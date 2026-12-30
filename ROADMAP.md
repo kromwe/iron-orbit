@@ -68,7 +68,7 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 5f | v2.23.1 | Tactical mobility, salvage and recommissioning | Merged, BUILD 0183 |
 | 5g | v2.23.1.1 | Unit presentation and environment artwork polish | Merged, BUILD 0184 |
 | 5h | v2.23.1.2 | Guided controls and full cockpit brightness | Merged, BUILD 0185 |
-| 5i | v2.23.1.3 | Chassis reward voice and Orbital Strike training | In review, BUILD 0186 |
+| 5i | v2.23.1.3 | Chassis reward voice, Orbital Strike training and Command Center salvos | In review, BUILD 0186 |
 | 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
 | 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
 

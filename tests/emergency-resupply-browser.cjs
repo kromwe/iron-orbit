@@ -8644,7 +8644,7 @@ async function exerciseFortressFoundations(browser,shieldReview=false) {
               paused=true;
               return {count,rosterOK,loaded,launchOK};
             },weapon);
-            assert.deepEqual(fired,{count:weapon==='gun'?3:1,rosterOK:true,loaded:true,launchOK:true});
+            assert.deepEqual(fired,{count:weapon==='gun'?3:2,rosterOK:true,loaded:true,launchOK:true});
             await page.screenshot({path:path.join(output,'command-defense-'+archetype+'-'+viewport.width+'-'+weapon+'.png')});
             if(viewport.width===1280&&archetype==='power'){
               const image=await page.screenshot({type:'jpeg',quality:44});

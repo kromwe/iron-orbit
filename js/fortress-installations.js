@@ -252,17 +252,17 @@ const fortressCommandWeapons = {
   gun:{id:'command-gun',name:'Command center guns',attack:{standby:180,damage:4,radius:9},
     weapon:'Rail Mortar',burst:3,spacing:6,angles:[118,177],donor:'twin_gun_turret',
     pivot:[.31,.56],length:25,deploy:9,nonExcavating:true},
-  missile:{id:'command-missile',name:'Command center missiles',attack:{standby:180,damage:19,radius:35},
-    weapon:'Phantom Missile',burst:1,spacing:0,angles:[102,157],donor:'missile_launcher',
+  missile:{id:'command-missile',name:'Command center missile salvo',attack:{standby:180,damage:9.5,radius:35},
+    weapon:'Phantom Missile',burst:2,spacing:14,launchEvent:'command-boost',angles:[102,157],donor:'missile_launcher',
     pivot:[.40,.31],length:30,deploy:10}
 };
 
 const fortressCommandThreat = [
   {damage:1,accuracy:.76,missiles:1,gun:2,missile:5},
   {damage:1.12,accuracy:.86,missiles:2,gun:2,missile:5},
-  {damage:1.25,accuracy:.95,missiles:2,gun:2,missile:4},
-  {damage:1.42,accuracy:1.06,missiles:3,gun:1,missile:4},
-  {damage:1.6,accuracy:1.16,missiles:4,gun:1,missile:3}
+  {damage:1.25,accuracy:.95,missiles:2,gun:2,missile:3,legacyDelay:4},
+  {damage:1.42,accuracy:1.06,missiles:3,gun:1,missile:3,legacyDelay:4},
+  {damage:1.6,accuracy:1.16,missiles:4,gun:1,missile:2,legacyDelay:3}
 ];
 
 function fortressCommandBalance(plan) {
@@ -280,7 +280,7 @@ function validCommandDefense(plan,state) {
   const balance=fortressCommandBalance(plan);
   const within=(n,max)=>Number.isSafeInteger(n)&&n>=0&&n<=max;
   return !!defense && !!balance && within(defense.missiles,balance.missiles) &&
-    within(defense.missileReady,state.tick+balance.missile) &&
+    within(defense.missileReady,state.tick+(balance.legacyDelay??balance.missile)) &&
     Object.hasOwn(fortressCommandWeapons,defense.next) &&
     (defense.selected===null||Object.hasOwn(fortressCommandWeapons,defense.selected)) &&
     (defense.firedRound===null||Number.isSafeInteger(defense.firedRound)&&defense.firedRound>0);
@@ -306,7 +306,7 @@ function validFortressModuleState(plan, state) {
         !Object.hasOwn(fortressCommandWeapons,defense.next) ||
         defense.selected!==null&&!Object.hasOwn(fortressCommandWeapons,defense.selected) ||
         !within(defense.ready?.gun,state.tick+balance.gun) ||
-        !within(defense.ready?.missile,state.tick+balance.missile)) return false;
+        !within(defense.ready?.missile,state.tick+(balance.legacyDelay??balance.missile))) return false;
   }
   return state.orbital === null || !!(plan.types.includes('orbital_uplink') &&
     within(state.orbital.due,state.tick+1) && within(state.orbital.x,1100));
