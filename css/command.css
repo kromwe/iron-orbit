@@ -883,7 +883,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
     calc(100% - var(--corner) - var(--frame-edge)) var(--frame-edge),calc(var(--corner) + var(--frame-edge)) var(--frame-edge));
 }
 #strategy[data-view=briefing]:not([hidden]) {
-  grid-template-rows:auto auto auto minmax(0,1fr) auto;
+  grid-template-rows:auto minmax(0,max-content) auto minmax(0,1fr) auto;
   row-gap:8px;
 }
 #strategy[data-view=briefing] .strategy-header {align-items:start}
@@ -934,16 +934,22 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background:linear-gradient(180deg,#101c2d8c,#0a192ac4);
 }
 #strategy[data-view=briefing] #briefingChassis {
+  box-sizing:border-box;
+  height:clamp(230px,38vh,460px);
+  max-height:100%;
   margin-top:clamp(9px,2.9vh,36px);
   min-height:0;
-  max-height:none;
 }
 .campaign-roster .briefing-chassis {grid-template-rows:minmax(0,1fr) auto auto auto;gap:5px}
 #strategy[data-view=briefing] #briefingChassis .briefing-chassis {
-  grid-template-rows:auto auto auto auto 23px;
+  grid-template-rows:minmax(0,1fr) auto auto auto 23px;
 }
-.briefing-art-slot {width:100%;min-width:0}
-#strategy[data-view=briefing] #briefingChassis .briefing-art-slot {height:clamp(115px,24vh,330px)}
+.briefing-art-slot {width:100%;min-width:0;min-height:0}
+#strategy[data-view=briefing] #briefingChassis .briefing-art-slot {
+  position:relative;
+  height:100%;
+}
+#strategy[data-view=briefing] #briefingChassis .briefing-art-slot canvas {position:absolute;inset:0}
 #reserveCards.campaign-roster .briefing-art-slot {height:clamp(92px,25vh,235px)}
 .briefing-stores:not([hidden]) {
   display:flex;

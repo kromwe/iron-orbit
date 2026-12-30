@@ -887,7 +887,7 @@ const CHECKED_FILES = {
   './js/aircraft.js': 'sha256-vqtbFdv6Gn+wU62iyaz/obZilbSlApSOUsktzo7dSeA=',
   './js/aircraft-visuals.js': 'sha256-od03VIjQYVtfFeVz+zPMLGp0gp//9/zhYpiLZbmT9vM=',
   // SHA-256 of the deployed bytes. See ARCHITECTURE.md.
-  './index.html': 'sha256-on/zgrDK1wCd77DKe69GXs0KyXHFtsHAIT3hCxeLcJ4=',
+  './index.html': 'sha256-kNl2rX6ekPQfvE66b28+oRyt/pVxp+XxjhCxZL0oHlc=',
   './manifest.webmanifest': 'sha256-0rYDNiW6Si/lUGkNxhcacA46MiGcb82aq/2tAP+wsrw=',
   './assets/audio/kristin/manifest.json': 'sha256-d1gERCE5J5V87tiX4WYvmghmFT/N0FqJ9lyepqHcJMs=',
   './assets/audio/kristin/briefings-01.flac': 'sha256-j0F5pUsu1RoD0mN7+pLYNxOtymS9TDLI7XFVZmOlomI=',
@@ -1537,7 +1537,7 @@ const CHECKED_FILES = {
   './assets/images/fortress/shield-generator-destroyed.png': 'sha256-gCBdmQtLpn4c15cSo3dhNgJnrZpCFAkqA0ao0+gDdbY=',
   './assets/images/fortress/shield-generator-intact.png': 'sha256-aVP0xX1/0jjvHT6CEQpafz6R7sYvtAqstZTH6DCF3+Y=',
   './css/game.css': 'sha256-MUDG99FV7XdiaoVTKt958iRrUoUK7IhFjCI9DI6Bzm0=',
-  './css/command.css': 'sha256-RtTm1X18c7Mw2S57XqoMrXZ9Rv9d8jkNPLP28MPozfM=',
+  './css/command.css': 'sha256-yjM9ph6i+jE28l+NXtRJKXiIwwj8KYfo0yOp2KkxmRo=',
   './js/combat-balance.js': 'sha256-DduWi7J7nuHKxC/kGG+X6b1k592MtFQesAz+qIE0yWc=',
   './js/balance-lab.js': 'sha256-waVwXC/ET8KtmCwv/H/lCim4bgBo9e97i1vlwf9hLyI=',
   './js/config.js': 'sha256-gne0EWqBoBXal5v+gfzGIsfuvdXWCggi/qWaGaf7NMo=',
