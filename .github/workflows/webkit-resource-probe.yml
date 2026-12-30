@@ -1,4 +1,4 @@
-name: WebKit process resource probe
+name: WebKit isolated browser validation
 on:
   push:
     branches: [codex/webkit-resource-diagnostics-0186]
@@ -13,35 +13,24 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scenario: [CAMPAIGN_STARTUP, TACTICAL_MOBILITY, LIVERY_ONLY, MODULAR_FORTRESSES]
+        scenario: [CAMPAIGN_STARTUP, TACTICAL_MOBILITY, LIVERY_ONLY, MODULAR_FORTRESSES, ORBITAL_ART_ONLY, SECTOR_ONLY]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 24
-      - name: Measure baseline process lifetimes and memory
+      - name: Run targeted isolated WebKit scenarios
         env:
           SCENARIO: ${{ matrix.scenario }}
           IRON_ORBIT_BROWSER: webkit
           IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/probe-frames
         run: |
           npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.57.0
-          mkdir -p "$RUNNER_TEMP/probe"
-          (
-            while :; do
-              date -Is
-              cat /sys/fs/cgroup/memory.current /sys/fs/cgroup/memory.max /sys/fs/cgroup/memory.events
-              awk '/MemAvailable|Shmem/ {print}' /proc/meminfo
-              df -k /dev/shm
-              ps -eo pid,ppid,rss,comm | awk '/WPE|WebKit|MiniBrowser|pw_run|node/ {print}'
-              sleep 2
-            done
-          ) > "$RUNNER_TEMP/probe/memory.log" 2>&1 &
-          monitor=$!
-          trap 'kill "$monitor" 2>/dev/null || true; tail -150 "$RUNNER_TEMP/probe/memory.log"; tail -65 "$RUNNER_TEMP/probe/browser.log"' EXIT
-          env "IRON_ORBIT_${SCENARIO}=1" DEBUG=pw:browser NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tests/emergency-resupply-browser.cjs > "$RUNNER_TEMP/probe/browser.log" 2>&1
+          node tests/webkit-scenarios-test.cjs
+          if [ "$SCENARIO" = SECTOR_ONLY ]; then export IRON_ORBIT_ENVIRONMENT_PACK=1; fi
+          env "IRON_ORBIT_${SCENARIO}=1" NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:
-          name: process-evidence-${{ matrix.scenario }}
-          path: ${{ runner.temp }}/probe/*.log
+          name: isolated-webkit-${{ matrix.scenario }}
+          path: ${{ runner.temp }}/probe-frames
