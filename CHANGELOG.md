@@ -1038,3 +1038,7 @@ Announce the colony’s chassis offer once on each new unit report. Lock Orbital
 After training, Galactic Operations initially highlights an available Low-threat sector. Ties favor a lower peak threat. Later visits retain the selected sector.
 
 Command Centers open with a gun burst, then fire a staggered pair of missiles on round two. Listen for two launches and look for the bright exhaust trails. Higher-threat installations reload faster and fire guns between salvos.
+
+## v2.23.1.4 · BUILD 0187
+
+The combat console displays the acting faction’s insignia in a dedicated square instrument and uses that faction’s colours across the lower console. Turn Status names the acting faction, distinguishes hostile, friendly, neutral and fortress turns, and identifies local commanders by seat. A single brief glow marks faction changes when reduced motion is off. Fire authorization, warnings and tutorial highlights retain their gameplay colours.

@@ -1,6 +1,6 @@
 # Architecture
 
-Current implementation: v2.23.1.3 / BUILD 0186. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
+Current implementation: v2.23.1.4 / BUILD 0187. Iron Orbit uses static HTML and CSS, classic scripts sharing browser state, Canvas 2D for battles, DOM and SVG for strategic charts, and Web Audio for music, effects and Kristin speech.
 
 ## Systems
 
@@ -427,3 +427,7 @@ Training resolves the current lesson selector on each fresh combat confirmation.
 ## v2.23.1.3 · BUILD 0186
 
 The first four training definitions set orbitalLocked. Combat checks the active wave before awarding charge, using orbital equipment or testing readiness. The HUD uses the same rule even for older checkpoints with saved charge.
+
+## Combat console faction identity
+
+The lower console reads the current ground seat, active aircraft action or fortress installation through the existing HUD refresh. The faction registry provides the name, palette and official insignia. The console caches each rendered insignia and sets the CSS accent only on a faction change. The separately styled functional states still own authorization, faults, objective status, tutorial guidance and charge. A faction change affects presentation only. It writes no campaign or checkpoint state.
