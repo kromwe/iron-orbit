@@ -34,6 +34,10 @@ and the active tactical formation.
 
 The Combat Computer welcomes you when you start a new Campaign, then explains how to reopen the colony’s supply route. Deploy becomes available when both recordings finish. Resuming a saved Campaign or retrying the first wave plays only the mission orders. With voice muted or audio unavailable, the written briefing provides the objective. Skip Training remains available throughout the introduction.
 
+## Roster artwork
+
+Unit cards fit the assembled weapon and chassis to the available card space. A wider lineup reduces the presentation scale. Wrecks and partial reconstruction share the standing unit’s ground line and show successive stages of the same unit.
+
 ## Guided controls
 
 A pulsing gold outline marks the current training control. In Tactical Stores it moves from the inventory card to the item required by the lesson. Guidance follows completed actions even with Combat Computer audio muted. Reduced motion uses a static gold outline and glow. The Vanguard mobility exercise highlights a landing beyond an obstacle, then teaches firing after touchdown, recharge and Hover.

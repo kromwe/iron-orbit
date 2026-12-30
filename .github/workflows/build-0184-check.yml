@@ -1,0 +1,56 @@
+name: BUILD 0184 roster and relay playtest
+on:
+  push:
+    branches: [codex/build-0184-art-validation]
+    paths: ['.github/workflows/build-0184-check.yml', 'tests/emergency-resupply-browser.cjs']
+permissions:
+  contents: read
+jobs:
+  presentation:
+    runs-on: ubuntu-24.04
+    container: mcr.microsoft.com/playwright:v1.57.0-noble
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Verify BUILD 0184 release metadata and presentation
+        env:
+          IRON_ORBIT_ROSTER_PRESENTATION: 1
+          IRON_ORBIT_ROSTER_FRAMES: 1
+          IRON_ORBIT_BROWSER: ${{ matrix.browser }}
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/0184
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node tools/dev.cjs hashes --write
+          git diff --exit-code -- index.html sw.js
+          node tools/dev.cjs integrity
+          node tests/command-interface.cjs
+          node tests/adaptive-soundtrack.cjs
+          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.57.0
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tests/emergency-resupply-browser.cjs
+      - uses: actions/checkout@v5
+        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
+        with:
+          ref: eface1573852a7ce29459bfc948b3856c88adead
+          path: preceding
+      - name: Capture the same presentation before BUILD 0184
+        if: ${{ !cancelled() && matrix.browser == 'chromium' }}
+        env:
+          IRON_ORBIT_ROSTER_PRESENTATION: 1
+          IRON_ORBIT_ROSTER_BASELINE: 1
+          IRON_ORBIT_SCREENSHOT_DIR: ${{ runner.temp }}/0184
+        run: |
+          cp tests/emergency-resupply-browser.cjs preceding/tests/emergency-resupply-browser.cjs
+          cd preceding
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node tests/emergency-resupply-browser.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: build-0184-${{ matrix.browser }}-screenshots
+          path: ${{ runner.temp }}/0184/*.png

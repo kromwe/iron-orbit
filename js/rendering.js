@@ -189,44 +189,44 @@ const chassisAssets=[];
 // Mount position and projectile distance still come from combat's existing mount().
 const chassisArt = [
   {
-    body: './assets/images/vanguard-body.png?v=2.23.1',
-    weapon: './assets/images/vanguard-weapon.png?v=2.23.1',
-    wreck: './assets/images/vanguard-wreck-clean.png?v=2.23.1',
+    body: './assets/images/vanguard-body.png?v=2.23.1.1',
+    weapon: './assets/images/vanguard-weapon.png?v=2.23.1.1',
+    wreck: './assets/images/vanguard-wreck-clean.png?v=2.23.1.1',
     pivot: [68 / 327, 60.5 / 116], muzzle: [326.5 / 327, 60.5 / 116],
     bodyAnchor: [.5, 1], wear: [[.64,.34],[.38,.27]], wreckOrigin: [.51,.47], intensity: 1,
   },
   {
-    body: './assets/images/chassis/marauder-body.png?v=2.23.1',
-    weapon: './assets/images/chassis/marauder-weapon.png?v=2.23.1',
-    wreck: './assets/images/chassis/marauder-wreck.png?v=2.23.1',
+    body: './assets/images/chassis/marauder-body.png?v=2.23.1.1',
+    weapon: './assets/images/chassis/marauder-weapon.png?v=2.23.1.1',
+    wreck: './assets/images/chassis/marauder-wreck.png?v=2.23.1.1',
     pivot: [.29,.53], muzzle: [.99,.53],
     bodyAnchor: [.50,1], wear: [[.51,.37],[.30,.25]], wreckOrigin: [.49,.46], intensity: 1.05,
   },
   {
-    body: './assets/images/chassis/titan-body.png?v=2.23.1',
-    weapon: './assets/images/chassis/titan-weapon.png?v=2.23.1',
-    wreck: './assets/images/chassis/titan-wreck.png?v=2.23.1',
+    body: './assets/images/chassis/titan-body.png?v=2.23.1.1',
+    weapon: './assets/images/chassis/titan-weapon.png?v=2.23.1.1',
+    wreck: './assets/images/chassis/titan-wreck.png?v=2.23.1.1',
     pivot: [.33,.49], muzzle: [.99,.49],
     bodyAnchor: [.50,1], wear: [[.52,.39],[.28,.24]], wreckOrigin: [.56,.48], intensity: 1.24,
   },
   {
-    body: './assets/images/chassis/longbow-body.png?v=2.23.1',
-    weapon: './assets/images/chassis/longbow-weapon.png?v=2.23.1',
-    wreck: './assets/images/chassis/longbow-wreck.png?v=2.23.1',
+    body: './assets/images/chassis/longbow-body.png?v=2.23.1.1',
+    weapon: './assets/images/chassis/longbow-weapon.png?v=2.23.1.1',
+    wreck: './assets/images/chassis/longbow-wreck.png?v=2.23.1.1',
     pivot: [69/2132,111/235], muzzle: [2099/2132,114/235],
     bodyAnchor: [.50,1], wear: [[.45,.35],[.57,.52]], wreckOrigin: [.48,.56], intensity: 1,
   },
   {
-    body: './assets/images/chassis/phantom-body.png?v=2.23.1',
-    weapon: './assets/images/chassis/phantom-weapon.png?v=2.23.1',
-    wreck: './assets/images/chassis/phantom-wreck.png?v=2.23.1',
+    body: './assets/images/chassis/phantom-body.png?v=2.23.1.1',
+    weapon: './assets/images/chassis/phantom-weapon.png?v=2.23.1.1',
+    wreck: './assets/images/chassis/phantom-wreck.png?v=2.23.1.1',
     pivot: shiverveilAttachment.bore, muzzle: shiverveilAttachment.muzzle,
     bodyAnchor: [.50,1], wear: [[.58,.32],[.42,.52]], wreckOrigin: [.49,.51], intensity: .84,
   },
   {
-    body: './assets/images/chassis/behemoth-body.png?v=2.23.1',
-    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.23.1',
-    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.23.1',
+    body: './assets/images/chassis/behemoth-body.png?v=2.23.1.1',
+    weapon: './assets/images/chassis/behemoth-weapon.png?v=2.23.1.1',
+    wreck: './assets/images/chassis/behemoth-wreck.png?v=2.23.1.1',
     pivot: [.33,.50], muzzle: [.99,.50],
     bodyAnchor: [.50,1], wear: [[.54,.36],[.32,.53]], wreckOrigin: [.55,.50], intensity: 1.35,
   },
@@ -270,9 +270,14 @@ function chassisArtworkBounds(image) {
   return result;
 }
 
-function chassisPreviewScale(canvas) {
-  const recovery=canvas.dataset?.artFormat==='recovery';
-  return Math.min((canvas.width-10)/(recovery?160:164),(canvas.height-12)/(recovery?110:120));
+const rosterArtworkScales=Object.freeze([1,1,.95,.90,.85,.80]);
+
+function chassisPreviewScale(canvas,width,height,rosterScale) {
+  if(rosterScale===undefined)return Math.min((canvas.width-10)/164,(canvas.height-12)/120);
+  // Share a reference frame across poses. Wrecks use the same scale as their
+  // standing chassis and wide cannons still fit in narrow roster slots.
+  return Math.min((canvas.width-8)/Math.max(151,width),
+    canvas.height*.94*rosterScale/Math.max(mechSpriteHeight,height));
 }
 
 function drawShiverveilGrip(context,body,left,top,width,height) {
@@ -288,7 +293,7 @@ function drawShiverveilGrip(context,body,left,top,width,height) {
   context.restore();
 }
 
-function drawBriefingChassis(canvas,t,body,weapon,angle=0) {
+function drawBriefingChassis(canvas,t,body,weapon,angle=0,rosterScale) {
   const context=canvas.getContext('2d');
   const bounds=chassisArtworkBounds(body);
   const bodyScale=mechSpriteHeight/bounds.height;
@@ -300,11 +305,29 @@ function drawBriefingChassis(canvas,t,body,weapon,angle=0) {
   const bore=t===4?shiverveilBoreOffset(radians,1):{x:0,y:0};
   const x=t===4?left+width*shiverveilAttachment.hand[0]+bore.x:dx;
   const y=t===4?top+height*shiverveilAttachment.hand[1]+bore.y:-dy;
-  const artworkLeft=left+bounds.x*bodyScale;
-  const right=Math.max(artworkLeft+bounds.width*bodyScale,x+frame.left+frame.width);
-  const scale=chassisPreviewScale(canvas);
+  let artworkLeft=left+bounds.x*bodyScale;
+  let artworkRight=Math.max(artworkLeft+bounds.width*bodyScale,x+frame.left+frame.width);
+  let artworkTop=-mechSpriteHeight, artworkBottom=0;
+  if(rosterScale!==undefined){
+    const rotation=-radians-frame.rotation,cos=Math.cos(rotation),sin=Math.sin(rotation);
+    const barrel=chassisArtworkBounds(weapon);
+    artworkRight=artworkLeft+bounds.width*bodyScale;
+    for(const u of [barrel.x,barrel.x+barrel.width]){
+      for(const v of [barrel.y,barrel.y+barrel.height]){
+        const px=frame.left+u*frame.width/weapon.naturalWidth;
+        const py=frame.top+v*frame.height/weapon.naturalHeight;
+        const pointX=x+px*cos-py*sin,pointY=y+px*sin+py*cos;
+        artworkLeft=Math.min(artworkLeft,pointX);
+        artworkRight=Math.max(artworkRight,pointX);
+        artworkTop=Math.min(artworkTop,pointY);
+        artworkBottom=Math.max(artworkBottom,pointY);
+      }
+    }
+  }
+  const scale=chassisPreviewScale(canvas,artworkRight-artworkLeft,artworkBottom-artworkTop,rosterScale);
   context.save();
-  context.translate(canvas.width/2-(artworkLeft+right)*scale/2,canvas.height-6);
+  context.translate(canvas.width/2-(artworkLeft+artworkRight)*scale/2,
+    canvas.height-(rosterScale===undefined?6:2)-artworkBottom*scale);
   context.scale(scale,scale);
   context.drawImage(body,left,top,width,height);
   context.save();
@@ -316,17 +339,15 @@ function drawBriefingChassis(canvas,t,body,weapon,angle=0) {
   context.restore();
 }
 
-function drawBriefingStaticChassis(canvas,t,image,status,format='card') {
+function drawBriefingStaticChassis(canvas,t,image,status,rosterScale) {
   const context=canvas.getContext('2d'),bounds=chassisArtworkBounds(image);
-  const collapsedHeight=status==='destroyed'?wreckSpriteSize({t},image).height:
-    wreckSpriteSize({t},image).height;
-  const reconstruction=status==='stage-25'?.25:status==='stage-50'?.5:1;
-  const height=status==='destroyed'?collapsedHeight:format==='recovery'?
-    collapsedHeight+(mechSpriteHeight-collapsedHeight)*reconstruction:mechSpriteHeight;
+  const collapsedHeight=wreckSpriteSize({t},image).height;
+  const completion=status==='stage-25'?.25:status==='stage-50'?.5:0;
+  const height=collapsedHeight+(mechSpriteHeight-collapsedHeight)*completion;
   const width=height*bounds.width/bounds.height;
-  const size=chassisPreviewScale(canvas);
+  const scale=chassisPreviewScale(canvas,width,height,rosterScale);
   context.drawImage(image,bounds.x,bounds.y,bounds.width,bounds.height,
-    (canvas.width-width*size)/2,canvas.height-6-height*size,width*size,height*size);
+    (canvas.width-width*scale)/2,canvas.height-2-height*scale,width*scale,height*scale);
 }
 
 function drawChassisWeapon(image, m, frame) {
@@ -340,10 +361,10 @@ function drawChassisWeapon(image, m, frame) {
 }
 
 const scavengerArt = {
-  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.23.1', anchor:[234,154]},
-  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.23.1', anchor:[211,135]},
-  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.23.1', anchor:[216,140]},
-  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.23.1', anchor:[222,155]}
+  flight: {src:'./assets/images/scavenger/r7-flight.webp?v=2.23.1.1', anchor:[234,154]},
+  scan: {src:'./assets/images/scavenger/r7-scan.webp?v=2.23.1.1', anchor:[211,135]},
+  loaded: {src:'./assets/images/scavenger/r7-loaded.webp?v=2.23.1.1', anchor:[216,140]},
+  empty: {src:'./assets/images/scavenger/r7-empty.webp?v=2.23.1.1', anchor:[222,155]}
 };
 
 function loadScavengerArt(priority=0) {
