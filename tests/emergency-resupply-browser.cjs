@@ -383,6 +383,10 @@ async function exerciseCampaignStartup(scenario, engine) {
         await page.locator('#strategy[data-view="briefing"] #strategyAux').waitFor({timeout:30000});
         assert.deepEqual(await page.evaluate(()=>[strategyView,campaign.progression.training.stage,
           readCheckpoint('campaign').state.campaign.progression.training.stage]),['tutorial',resumeStage,resumeStage]);
+        // The original walkthrough had already opened Galactic Operations.
+        // Warm the same sector catalog before checking the full-campaign totals.
+        await page.evaluate(()=>loadCampaignSectorLibrary());
+        await page.waitForFunction(()=>campaignLibraryLoaded&&campaignGalaxy.sectors.length===20,null,{timeout:30000});
       }else{
         assert.equal(await page.locator('#resume').isVisible(),false);
         await enter();
