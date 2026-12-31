@@ -96,7 +96,7 @@ function campaignTerritorialForces(stage,territory,available,index,seed,sectorId
     [occupier,rival]:[occupier]};
 }
 
-const campaignVehicleVersion = 1;
+const campaignVehicleVersion = 2;
 const campaignVehicleChance = [.55,.70,.85,.95,1];
 
 function campaignVehicleCandidates(mission,battle,plan,sectorId,world){
@@ -118,7 +118,9 @@ function campaignVehicleCandidates(mission,battle,plan,sectorId,world){
   return {cap,options,readiness};
 }
 
-function planCampaignVehicles(mission,battle,plan,seed,world,minimum=false){
+// Preserve the original seeded slot count and owning factions. Vehicle types
+// are rolled separately so a wider pool cannot change subsequent slot rolls.
+function planCampaignVehicleSlots(mission,battle,plan,seed,world,minimum){
   const sectorId=mission.id.split('/')[0];
   const {cap,options,readiness}=campaignVehicleCandidates(mission,battle,plan,sectorId,world);
   if(!cap||!options.length)return [];
@@ -141,19 +143,49 @@ function planCampaignVehicles(mission,battle,plan,seed,world,minimum=false){
   return vehicles;
 }
 
+function selectCampaignVehicleTypes(mission,battle,plan,seed,world,slots){
+  if(!slots.length)return slots;
+  const sectorId=mission.id.split('/')[0];
+  const {options,readiness}=campaignVehicleCandidates(mission,battle,plan,sectorId,world);
+  const slotRandom=sectorRandom((seed^strategySeed('vehicle-v1:'+mission.id))>>>0);
+  const patrol=battle<=(readiness.patrolBattles??1)&&readiness.entryPatrol&&slotRandom()<readiness.entryPatrol;
+  const random=sectorRandom((seed^strategySeed('vehicle-types-v2:'+mission.id))>>>0);
+  const selected=new Set();
+  return slots.map(({id,faction},index)=>{
+    const eligible=groundVehicleIds.filter(candidate=>candidate===id||
+      options.some(option=>option.faction===faction&&option.id===candidate)||
+      Object.hasOwn(groundEncounterPolicy.campaignWeights,candidate)&&phase3Forces.canField(faction,candidate));
+    const doctrine=factionCombatDoctrine(faction,officialCombatBalance);
+    const choice=patrol&&index===0&&id===readiness.patrolVehicle?id:
+      selectEncounterGroundVehicle(eligible,selected,random,candidate=>
+        (doctrine.support[candidate]??1)*(groundEncounterPolicy.campaignWeights[candidate]?.[plan.tier]??1));
+    selected.add(choice);
+    return {id:choice,faction};
+  });
+}
+
+function planCampaignVehicles(mission,battle,plan,seed,world,minimum=false){
+  const slots=planCampaignVehicleSlots(mission,battle,plan,seed,world,minimum);
+  return selectCampaignVehicleTypes(mission,battle,plan,seed,world,slots);
+}
+
 function reviseCampaignVehiclePlans(missions,seed,excluded=new Set(),worldFor=mission=>mission.biome){
   const eligible=missions.flatMap((mission,index)=>{
     if(!mission.regional||excluded.has(mission.id))return [];
     return [{mission,battle:index+1}];
   });
   const revised=eligible.filter(({mission})=>mission.regional.vehicleVersion!==campaignVehicleVersion);
+  const needsMinimum=revised.length?revised.some(({mission})=>mission.regional.vehicleVersion===undefined):
+    eligible.length===missions.length;
   for(const {mission,battle} of revised){
     const plan=mission.regional;
     plan.threatVehicles??=plan.vehicles;
-    plan.vehicles=planCampaignVehicles(mission,battle,plan,seed,worldFor(mission));
+    plan.vehicles=plan.vehicleVersion===1?
+      selectCampaignVehicleTypes(mission,battle,plan,seed,worldFor(mission),plan.vehicles):
+      planCampaignVehicles(mission,battle,plan,seed,worldFor(mission));
     plan.vehicleVersion=campaignVehicleVersion;
   }
-  if((revised.length||eligible.length===missions.length)&&!eligible.some(({mission})=>mission.regional.vehicles.length)){
+  if(needsMinimum&&!eligible.some(({mission})=>mission.regional.vehicles.length)){
     for(const {mission,battle} of eligible){
       const plan=mission.regional;
       const vehicles=planCampaignVehicles(mission,battle,plan,seed,worldFor(mission),true);
@@ -290,7 +322,7 @@ function validCampaignRegionalPlan(mission){
     (plan.accuracy!==undefined&&(!Number.isFinite(plan.accuracy)||plan.accuracy<.49||plan.accuracy>1.82))||
     (plan.armour!==undefined&&(!Number.isFinite(plan.armour)||plan.armour<.70||plan.armour>1.35))||
     !Array.isArray(plan.roster)||plan.roster.length!==(mission.fortress?0:mission.mechs)||
-    (plan.vehicleVersion!==undefined&&plan.vehicleVersion!==campaignVehicleVersion)||
+    (plan.vehicleVersion!==undefined&&plan.vehicleVersion!==1&&plan.vehicleVersion!==campaignVehicleVersion)||
     (plan.threatVehicles!==undefined&&(!Array.isArray(plan.threatVehicles)||plan.threatVehicles.length>4))||
     !Array.isArray(plan.vehicles)||plan.vehicles.length>(mission.fortress?0:4)||
     !Array.isArray(plan.reinforcements)||!plan.air||Array.isArray(plan.air)||typeof plan.air!=='object')return false;

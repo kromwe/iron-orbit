@@ -23,12 +23,18 @@ Choose unfinished systems, planets and ordinary missions in any order. Threat is
 
 Scheduled ground vehicles use a separate deterministic draw from enemy chassis,
 air support and reinforcement timing. Low-threat operations can receive a
-single Scouter. Moderate operations can introduce Ramparts and occasionally a
-second vehicle. Higher tiers draw from the equipment available to the owning
-faction within the mission’s entity limit. The authored threat profile retains
-its baseline vehicle allowance for map ratings. Upgrading a saved campaign
-refreshes unplayed regional vehicle plans while retaining historical outcomes
-and the active tactical formation.
+single Scouter or occasional Barrage. Moderate operations can introduce Ramparts and
+occasionally a second vehicle. Among vehicle formations from factions that can field it,
+Barrage is occasional at Low and Moderate threat, common at High and Severe threat,
+and very common at Extreme threat. A separate type draw preserves the existing
+formation counts and owning factions. Faction doctrine still affects type weights,
+and formations avoid repeat Barrages when another vehicle is available. The threat
+estimator uses its original allowance. Save migration updates unplayed type plans
+without changing completed missions, the active tactical formation or existing slot counts.
+
+Arcade can deploy Barrage starting in battle two. Its selection weight is 50% higher
+than its prior doctrine weight in eligible encounters. Encounter counts and fortress
+composition use the existing rules.
 
 ## Opening training briefing
 

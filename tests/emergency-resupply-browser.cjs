@@ -2363,7 +2363,7 @@ async function exerciseCombinedCampaign(page) {
   assert.equal(await page.evaluate(()=>battleProfile),'standard');
   const opening=await page.evaluate(()=>units.slice(1).map(unit=>unit.vehicleId??'mech'));
   assert.equal(opening[0],'mech');
-  assert.ok([2,3].includes(opening.length)&&opening.slice(1).every(id=>['scouter','rampart'].includes(id)));
+  assert.ok([2,3].includes(opening.length)&&opening.slice(1).every(id=>['scouter','rampart','barrage'].includes(id)));
   const arrivalStart=await page.evaluate(()=>groundArrival);
   await page.waitForFunction(start=>groundArrival>start&&groundDeploymentPending()&&!!windWarning,arrivalStart);
   await page.waitForFunction(()=>!groundDeploymentPending()&&!windWarning);

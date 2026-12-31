@@ -1055,3 +1055,4 @@ The combat console displays the acting faction’s insignia in a dedicated squar
 - Anchor portable energy shields and their impact ripples to the supported or airborne chassis. The Leviathan dome covers its articulated weapons after terrain deformation.
 - Give the final Arcade report Play Again and Main Menu actions. Preserve the latest completed run statistics and personal bests when restarting or returning to Mission Control.
 - Update the proposed Steam release roadmap and advance the offline shell to cache v188.
+- Make Barrage an occasional Low and Moderate Campaign encounter and more frequent at higher threat. Unlock it in Arcade battle two with a 50% selection-weight increase while preserving vehicle counts and combat stats.
