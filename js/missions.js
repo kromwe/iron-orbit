@@ -275,7 +275,7 @@ function showArmorBlock(part, x, y) {
   effects.push({x:clamp(x, frame.x + 6, frame.x + frame.width - 6),
     y:clamp(y, frame.y + 6, frame.y + frame.height - 6),
     w:3, profile:fortressEffect, r:31, age:0, life:24});
-  playWeaponSound(fortressEffect, 'impact');
+  playWeaponSound(fortressEffect, 'fortress-block',x);
 }
 
 function resetMission(type = 'skirmish', saved = null, randomize = false, fortification = saved?.fortification??1,
@@ -574,12 +574,17 @@ function damageFortress(attacker, x, y, amountFor, disruption = false, secondary
     if (destroyed) {
       destroyedIds.push(part.id);
       recordFortressBurst(part);
+      if(part.id!=='command'&&typeof emitSound==='function')
+        emitSound(part.rule?.role==='ammo'?'fortress.ammunition_cook_off':'fortress.building_collapse',part.x,{cooldown:150});
       markFoundation(part.x, fortressDeck + 16, 40);
     }
   }
   if (shieldContact) recordShieldRipple(x, y);
   const shieldLost = wasShielded && !fortressShielded();
-  if (shieldLost) fortressShieldCollapse = mechVisualTime();
+  if (shieldLost) {
+    fortressShieldCollapse = mechVisualTime();
+    if(typeof emitSound==='function')emitSound('fortress.shield_collapse',x);
+  }
   recordFortressDestruction(destroyedIds,shieldLost);
   if(destroyedIds.includes('command')&&typeof cancelFortressAircraftAttacks==='function')
     cancelFortressAircraftAttacks();
@@ -1022,7 +1027,7 @@ function launchFortressAttack() {
       return shot;
     });
     fortressWeaponPoses.set(part.id,{angle:target,fired:mechVisualTime(),members});
-    playWeaponSound(profile,part.launchEvent??'fire');
+    playWeaponSound(profile,part.launchEvent??'fortress-fire',part.x);
     notice=part.name+' · Incoming fire';
     updateCombatStatus();
     $('log').textContent=notice;
@@ -1050,7 +1055,7 @@ function launchFortressAttack() {
       return projectile;
     });
     fortressWeaponPoses.set(part.id,{angle:target,fired:mechVisualTime(),members});
-    playWeaponSound(profile,'fire');
+    playWeaponSound(profile,'fortress-fire',part.x);
     notice = part.name+' · Incoming fire';
     updateCombatStatus();
     $('log').textContent = notice;
@@ -1061,7 +1066,7 @@ function launchFortressAttack() {
   const shot = fortressLaunch(part,target,power);
   shotVisuals.set(shot, {profile, member:0});
   shots = [shot];
-  playWeaponSound(profile, 'fire');
+  playWeaponSound(profile, 'fortress-fire',part.x);
   notice = part.name + ' · Incoming fire';
   updateCombatStatus();
   $('log').textContent = notice;

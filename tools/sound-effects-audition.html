@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<base href="../">
+<title>Iron Orbit Sound Effects Audition</title>
+<h1>Sound Effects Audition</h1>
+<label>Cue <select id="cue"></select></label>
+<label>Take <select id="take"></select></label>
+<button id="play" disabled>Play</button>
+<button id="stop">Stop</button>
+<label>Category volume <input id="volume" type="range" min="0" max="100" value="100"></label>
+<p id="status" role="status">Loading cue catalogue…</p>
+<script src="js/config.js"></script>
+<script src="js/sound-effects.js"></script>
+<script>
+let audio;
+const find=id=>document.getElementById(id);
+const cue=find('cue'),take=find('take'),play=find('play'),status=find('status'),volume=find('volume');
+let catalogue;
+function selectCue(){
+  soundEffects.stopAudition();
+  const definition=catalogue[cue.value];
+  take.replaceChildren(...definition.takes.map((entry,i)=>new Option(entry.file.split('/').at(-1),i)));
+  take.disabled=definition.loop;
+  volume.value=soundEffects.value(definition.group);
+}
+soundEffects.catalogue().then(data=>{
+  if(!data){status.textContent='Cue catalogue unavailable.';return;}
+  catalogue=data;
+  cue.replaceChildren(...Object.entries(data).map(([id,entry])=>new Option(entry.label,id)));
+  selectCue();
+  play.disabled=false;
+  status.textContent='Choose a cue and press Play.';
+});
+cue.onchange=selectCue;
+volume.oninput=()=>soundEffects.volume(catalogue[cue.value].group,Number(volume.value));
+play.onclick=async()=>{
+  audio??=new (window.AudioContext||window.webkitAudioContext)();
+  await audio.resume();
+  const definition=catalogue[cue.value];
+  if(definition.loop)soundEffects.auditionLoop(cue.value);
+  else soundEffects.play(cue.value,{variation:Number(take.value),fallback:()=>{status.textContent='The take is still loading or unavailable. Try Play again.';}});
+  status.textContent=definition.label;
+};
+find('stop').onclick=()=>soundEffects.clear();
+</script>
+</html>

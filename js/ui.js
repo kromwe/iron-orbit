@@ -133,7 +133,7 @@ function tickBattleEnding() {
   }
   if (battleEnding.defeated.length) {
     kickCombatShake(5 - wave);
-    playWeaponSound(profile, 'impact');
+    playWeaponSound(profile,'end-blast',battleEnding.defeated[0].x);
   }
 }
 
@@ -528,7 +528,7 @@ function finish(resumeHazards = false, settledAttack = null) {
   schedule();
 }
 
-function showMatch(restored = false){if(typeof closeSectorMap==='function')closeSectorMap();if(restored)selectBattleSoundtrack(biome,Boolean(missionState));try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();if(typeof refreshInputDiagnostics==='function')refreshInputDiagnostics();}function showMenu() {
+function showMatch(restored = false){if(typeof closeSectorMap==='function')closeSectorMap();if(restored)selectBattleSoundtrack(biome,Boolean(missionState));try{audio??=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}inMatch=true;if(restored&&typeof warmBattleSounds==='function')warmBattleSounds();$('menu').hidden=true;$('match').hidden=false;document.activeElement.blur();if(typeof refreshInputDiagnostics==='function')refreshInputDiagnostics();}function showMenu() {
   if (inMatch && (!over || battlePresentationActive()) && hasUnsavedProgress()) {
     confirmBattleAction('RETURN TO MISSION CONTROL', 'Unsaved progress will be lost.', 'MAIN MENU', leaveMatch);
   } else leaveMatch();
@@ -596,6 +596,7 @@ function leaveArcadeResults(restart){
 }
 
 function leaveMatch() {
+  if(typeof resetBattleSounds==='function')resetBattleSounds();
   if(typeof jumpTargeting!=='undefined'&&jumpTargeting)cancelJumpTargeting();
   if(typeof tutorialBattle!=='undefined'){
     tutorialBattle=false;
@@ -652,6 +653,7 @@ function openPause() {
   pauseFocus = document.activeElement;
   $('pauseMain').hidden=mode==='campaign'&&!!campaign?.sector&&over;
   paused = true;
+  if(typeof suspendBattleLoops==='function')suspendBattleLoops();
   if(typeof combatComputer!=='undefined')combatComputer.tick();
   pauseAI();
   const movingAircraft=typeof aircraftEvasion!=='undefined'&&aircraftEvasion;

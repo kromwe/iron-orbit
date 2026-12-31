@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Latest merged release is **v2.23.1.5 / BUILD 0188** (PR #204). Energy shield positioning and Arcade navigation are in development for **v2.23.1.6 / BUILD 0189**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
+Latest merged release is **v2.23.1.6 / BUILD 0189** (PR #205). The cinematic sound effects update is in development for **v2.23.2 / BUILD 0190**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](../CHANGELOG.md). The original December 14, 2026 printed roadmap and Phase 3 design archive remain historical references. The [root roadmap](../ROADMAP.md) summarizes these milestones.
 
 ## Current and remaining milestones
 
@@ -69,8 +69,8 @@ Latest merged release is **v2.23.1.5 / BUILD 0188** (PR #204). Energy shield pos
 | 5i | v2.23.1.3 | Chassis reward voice, Orbital Strike training and Command Center salvos | Merged, BUILD 0186 |
 | 5j | v2.23.1.4 | Combat HUD and faction identity | Merged through PR #203, BUILD 0187 |
 | 5k | v2.23.1.5 | Campaign outcomes and strategic navigation | Merged through PR #204, BUILD 0188 |
-| 5l | v2.23.1.6 | Energy shield positioning and Arcade navigation | In development, BUILD 0189 |
-| 5 | v2.23.2 | Final Gameplay and Audio Polish | Proposed |
+| 5l | v2.23.1.6 | Energy shield positioning and Arcade navigation | Merged, BUILD 0189 |
+| 5 | v2.23.2 | Final Gameplay and Audio Polish | Cinematic audio in development, BUILD 0190 |
 | 5 | v2.23.3 | Lifetime Statistics and Achievements | Proposed |
 | 5 | v2.23.4 | Arcade Scoring and Leaderboards | Proposed |
 | 5 | v2.23.5 | Platform Services and Save Migration | Proposed |
@@ -263,7 +263,7 @@ Dedicated fortress and boss balancing, expanded Arcade replayability and achieve
 
 The milestones below are planning targets. BUILD 0189 does not include Steam platform development.
 
-- **v2.23.2 — Final Gameplay and Audio Polish.** Audit all sound effects, produce and integrate missing effects, and normalize mixing and volume. Review campaign difficulty and progression, fortress and boss balance, long-session performance and memory, remaining artwork diversity, commercial licensing and asset provenance.
+- **v2.23.2 — Final Gameplay and Audio Polish.** BUILD 0190 integrates the approved cinematic sound effects and centralized mix. Remaining roadmap work includes a review of campaign difficulty and progression, fortress and boss balance, long-session performance and memory, remaining artwork diversity, commercial licensing and asset provenance.
 - **v2.23.3 — Lifetime Statistics and Achievements.** Build a data-driven framework for approximately 35 launch achievements with artwork, descriptions and persistent lifetime combat statistics. Cover Campaign, Arcade, fortress and recovery milestones. Track achievements offline and prepare for Steamworks compatibility.
 - **v2.23.4 — Arcade Scoring and Leaderboards.** Define data-driven scores and personal records, with a framework for global and friends leaderboards. Rank survival, high scores, fortress destruction and hostile chassis destruction. Exclude developer and test sessions and review competitive score integrity.
 - **v2.23.5 — Platform Services and Save Migration.** Abstract platform services while preserving browser functionality. Move packaged editions to file-based saves with safe migration, Steam Cloud-compatible structure, corruption protection and recovery. Separate device preferences from portable data.

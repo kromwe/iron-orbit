@@ -720,7 +720,11 @@ function spendCampaignRecovery(){
     $('strategySaveStatus').textContent='Campaign save unavailable. Try again.';
     return;
   }
-  if(audio?.state==='running')beep(205,.06);
+  if(typeof emitSound==='function'){
+    emitSound('interface.recovery_material_allocation');
+    if(!applied.completed)emitSound('recommission.welding',undefined,{cooldown:450});
+    else playRecommissionSequence();
+  }else if(audio?.state==='running')beep(205,.06);
   if(firstPartial)combatComputer.announce(recovery.refitId+':progress',sectorVoiceCallouts.refitProgress,2);
   const after=applied.completed?1:campaignRecoveryInvestment(campaign,selected)/campaignRecoveryCost(selected);
   recoveryLock=applied.completed;

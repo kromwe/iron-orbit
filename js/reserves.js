@@ -187,13 +187,13 @@ function tickReserveDeployment() {
   const age = ++state.age;
   const {fade,enter,land,unlock,done} = state.timing;
   if (age === fade) $('reserveOverlay').hidden = true;
-  if (age === enter && typeof playReservePodCue === 'function') playReservePodCue('thrusters',(land-enter+8)/60);
+  if (age === enter && typeof playReservePodCue === 'function') playReservePodCue('thrusters',(land-enter+8)/60,state.next.x);
   if (age === land) {
     if (!state.reduced) kickCombatShake(3);
-    if (typeof playReservePodCue === 'function') playReservePodCue('touchdown');
+    if (typeof playReservePodCue === 'function') playReservePodCue('touchdown',1,state.next.x);
   }
   if (age === unlock) {
-    if (typeof playReservePodCue === 'function') playReservePodCue('doors');
+    if (typeof playReservePodCue === 'function') playReservePodCue('doors',1,state.next.x);
     const wreck={t:state.dead.t,x:state.dead.x,facing:aimFacing(state.dead,state.dead.angle)};
     const collapse=typeof mechanicalWrecks!=='undefined'&&mechanicalWrecks.get(state.dead);
     if(collapse)mechanicalWrecks.set(wreck,collapse);

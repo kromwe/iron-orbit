@@ -64,7 +64,8 @@ function authorizeEmergencyResupply() {
   emergencyResupply = {...emergencyResupply,state:'en-route',authorized:true,travelRounds,
     remainingRounds:travelRounds,transportTicks:0,serviceTicks:0,cancelled:false,recovered:null};
   updateEmergencyResupplyControl();
-  beep(520,.18);
+  if(typeof effectWithFallback==='function')effectWithFallback('resupply.authorization',units[0]?.x,()=>beep(520,.18));
+  else beep(520,.18);
   if(typeof campaignGuideAction==='function')campaignGuideAction(units[0],'resupply');
   return true;
 }
@@ -102,7 +103,8 @@ function tickEmergencyResupply() {
     if (ticks>=duration) {
       emergencyResupply={...state,state:'refit-in-progress',remainingRounds:1,serviceTicks:0};
       stabilizeRefitArmour(emergencyResupply);
-      beep(730,.24);
+      if(typeof effectWithFallback==='function')effectWithFallback('resupply.armour_stabilization',units[0]?.x,()=>beep(730,.24));
+  else beep(730,.24);
     }
     updateEmergencyResupplyControl();
   } else if (emergencyResupply.state === 'refit-in-progress') {
@@ -153,7 +155,9 @@ function deliverEmergencyResupply() {
       (systems.length?combatVoiceQuantity(systems.length,'system restored','systems restored'):''),3);
   }
   queueTacticalInfo('REFIT COMPLETE',detail,'#91e9a1','▣',true,null,'info',player);
-  beep(660,.35);
+  if(typeof effectWithFallback==='function')effectWithFallback('resupply.refit_completion',units[0]?.x,()=>beep(660,.35));
+  else beep(660,.35);
+  if(ammunition.length&&typeof scheduleSoundEffect==='function')scheduleSoundEffect('equipment.ammunition_loading',player.x,240);
   if(typeof campaignGuideAction==='function')campaignGuideAction(player,'refit');
   updateEmergencyResupplyControl();
   if(typeof resetCombatWeaponSelection==='function'&&!equipmentSelected&&!vanguardJumpSelected&&!orbitalAim)

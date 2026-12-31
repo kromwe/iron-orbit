@@ -177,7 +177,7 @@ const fieldManualSections = [
     'Open the web game online and use Settings → Download for Offline Play to cache optional art and audio. Keep browser or Home Screen website data to preserve the manual checkpoint. To pick up a downloaded update, close all open game pages and reopen.'
   ])],
   ['Settings and Development Mode', () => manualParagraphs([
-    'Default music volume is 30% and Combat Computer voice volume is 50%. Your saved preferences take precedence. Music Volume controls the soundtrack in the menu and pause screen. Setting it to zero still leaves weapon and warning sounds audible. Lunar Frontier, Ruined City and Volcanic have their own battle tracks.',
+    'Master Volume adjusts all audio. In Settings, Music, Sound Effects and Combat Computer Voice can be adjusted independently. The pause screen also has a Music Volume control. The game remembers your preferences. Lunar Frontier, Ruined City and Volcanic have their own battle tracks.',
     'In setup, use B or Escape to go back. On a touchscreen, tap the operation or chassis heading to return to the previous screen.',
     'DEV MODE is optional and uses original armour for rapid combat testing. Standard is the default and gives every chassis three times its base armour while keeping weapon damage and ammunition intact.',
     'Nine factions use distinct military doctrines. ▰ CD Crimson Dominion favors heavy armor and siege fire. ◆ OS Obsidian Syndicate favors precision, electronic warfare and repositioning. ▲ IM Iron Marauders pursue aggressive retaliation. ✚ HC Helix Coalition fields balanced support. These preferences preserve campaign unlocks.',

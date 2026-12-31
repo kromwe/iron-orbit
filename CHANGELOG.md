@@ -1050,6 +1050,12 @@ The combat console displays the acting faction’s insignia in a dedicated squar
 - Inspect locked destinations for authored requirements. Use the same availability rules for routing, all input methods and deployment. Make strategic markers and labels directly clickable.
 - Advance the offline shell to cache v187 and retire the BUILD 0187 shell during activation.
 
+## v2.23.2 · BUILD 0190
+
+- Integrated the approved cinematic sound library, with dedicated firing and impact audio for all 25 weapons and event cues for combat, recovery, aircraft, fortresses and strategic navigation.
+- Added master and sound effects volume controls. The shared mixer uses bounded audio loading, spatial playback and battle-scoped loops. Existing music and Combat Computer recordings carry over.
+- Registered the new runtime audio for offline preparation. See the [cinematic sound effects inventory](docs/audio/sound-effects.md) for cue assignments and the development audition page.
+
 ## v2.23.1.6 · BUILD 0189
 
 - Anchor portable energy shields and their impact ripples to the supported or airborne chassis. The Leviathan dome covers its articulated weapons after terrain deformation.
