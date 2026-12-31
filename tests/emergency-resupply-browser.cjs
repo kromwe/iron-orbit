@@ -9797,6 +9797,13 @@ async function exerciseShieldAndArcadeResults(scenario,engine){
           assert.equal(shield.flat.base,shield.flat.center);
           assert.ok(shield.crater.center-shield.crater.base>8,JSON.stringify(shield.crater));
           assert.ok(shield.crater.impact&&shield.leviathanAlive&&shield.shield===.20);
+          await page.evaluate(()=>{
+            // Capture the deformed terrain after the beam and impact glow.
+            orbitalBeam.age=orbital.finish-1;
+            tickOrbital();
+            effects=effects.filter(effect=>effect.profile!==orbitalEffect);
+            draw();
+          });
           await capture('leviathan-orbital-crater');
           const eroded=await page.evaluate(()=>{
             const unit=units[1];
