@@ -221,7 +221,7 @@ assert.ok(Object.values(voice.factions).every(({lead,end})=>voice.clips[lead]&&v
 assert.ok(kristinPaths.every(file=>checked.has(file)));
 const audio = [...read('js/audio.js').toString().matchAll(/'(\.\/assets\/audio\/[^'?]+)\?v=([^']+)'/g)];
 assert.deepEqual(audio.map(([,file]) => file).sort(),
-  ['highlands','lunar','main-theme','urban','volcanic'].map(name => './assets/audio/'+name+'.wav'));
+  ['highlands','ice','lunar','main-theme','urban','volcanic'].map(name => './assets/audio/'+name+'.wav'));
 const groundAssets=read('docs/design/phase-3/GROUND-SHA256SUMS').toString().trim().split('\n');
 assert.equal(groundAssets.length,50);
 const aircraftAssets=read('docs/design/phase-3/AIRCRAFT-SHA256SUMS').toString().trim().split('\n');
