@@ -1598,7 +1598,6 @@ function deploySectorMission(mission) {
   $('map').value=campaign.route[round-1];
   closeSectorMap();
   deploy(true,'campaign');
-  if(typeof emitSound==='function')emitSound('interface.deployment_confirmation');
   return true;
 }
 

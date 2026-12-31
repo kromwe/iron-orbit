@@ -22,6 +22,7 @@ const soundtrackUrls = {
 };
 const mainTheme = 'main-theme';
 const biomeThemes = {highlands:'highlands', frozen:'ice', lunar:'lunar', urban:'urban', volcanic:'volcanic'};
+const soundtrackTrimDb = {ice: 4};
 const musicFadeSeconds = .45;
 const soundtrackRetryDelays = [350, 1200];
 const musicVolumeKey = 'ironOrbitMusicVolume';
@@ -113,9 +114,10 @@ function startTheme(context, name, buffer) {
   source.loop = true;
   source.connect(gain);
   gain.connect(themeGain);
-  gain.gain.setValueAtTime(themeSource ? 0 : 1, now);
+  const level = 10 ** ((soundtrackTrimDb[name] ?? 0) / 20);
+  gain.gain.setValueAtTime(themeSource ? 0 : level, now);
   if (themeSource) {
-    gain.gain.linearRampToValueAtTime(1, now + musicFadeSeconds);
+    gain.gain.linearRampToValueAtTime(level, now + musicFadeSeconds);
     if (trackGain.gain.cancelAndHoldAtTime) trackGain.gain.cancelAndHoldAtTime(now);
     else trackGain.gain.setValueAtTime(trackGain.gain.value, now);
     trackGain.gain.linearRampToValueAtTime(0, now + musicFadeSeconds);

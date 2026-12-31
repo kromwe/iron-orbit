@@ -207,7 +207,7 @@ function bindCommandInterface() {
     },windMotionReduced() ? 0 : 240);
     if (typeof initializeTheme === 'function') initializeTheme();
     if(typeof soundEffects!=='undefined')soundEffects.warm([
-      'interface.menu_button_activation','interface.mech_selection','interface.deployment_confirmation',
+      'interface.menu_button_activation','interface.mech_selection',
       'maps.map_transition','maps.star_selection','maps.navigation','maps.locked_destination']);
   };
   document.addEventListener('keydown',event => {
@@ -287,8 +287,6 @@ function bindCommandInterface() {
       deployButton.disabled = true;
       hangar.inert = true;
       hangar.classList.add('deploying');
-      if(typeof effectWithFallback==='function')effectWithFallback('interface.deployment_confirmation',undefined,()=>beep(175,.34));
-      else if(audio?.state==='running')beep(175,.34);
       deploymentTimer = setTimeout(finishDeployment,windMotionReduced() ? 350 : 1050);
     };
   }

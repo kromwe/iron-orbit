@@ -1,5 +1,7 @@
 # Cinematic sound effects
 
+Sound effects default to 19% unless a saved preference exists. Ice uses a +4 dB track adjustment before the shared music volume and ducking controls.
+
 BUILD 0190 uses the approved Iron Orbit SFX 01 library. The source archive is retained in the designated authoring location at `Documents/Codex/Iron Orbit SFX 01/Iron-Orbit-SFX-01.zip`. Its SHA-256 is `5a6fb39cf6a8cd7a52f0ef1275f98cd71d919f8065fe07326ccf9ebb3dedf7e0`. The original [audition reference](sfx-source/Audition.html) works beside the original `wav/` directory after extracting that archive. The production audition page under `tools/` uses the shipped assets.
 
 The release ships 168 mono, 16-bit, 32 kHz PCM WAV takes totaling 19,735,728 bytes (18.82 MiB), plus the JSON index. The original 48 kHz masters remain in the source archive. The game schedules no full-library preload. Menu activation warms common interface cues and a deployment warms the currently armed weapons and common battlefield cues. Other cues are loaded when used. On first use, a slow load can invoke the prior synthetic cue where available or stay silent for a cinematic-only cue. Audio loading never gates the battlefield.
@@ -92,7 +94,7 @@ To add a cue, keep a stable manifest ID and list its category, loop flag, and ru
 | `tactical.orbital_notification` | 1 | Orbital guidance or recovery notice |
 | `interface.mech_selection` | 1 | Chassis selection changes |
 | `interface.menu_button_activation` | 1 | Command menu option accepted |
-| `interface.deployment_confirmation` | 1 | Deployment selected |
+| `interface.deployment_confirmation` | 1 | Audition only. Deploy is silent. |
 | `interface.recovery_material_allocation` | 1 | Recovery materials allocated |
 | `jump.ignition` | 1 | Jump thrust begins |
 | `jump.directional_thrust` | 1 | Loop during launch, relocation, hover and landing |
