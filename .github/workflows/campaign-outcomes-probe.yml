@@ -20,10 +20,12 @@ jobs:
             fi
             sleep 15
           done
+          python3 -m venv "$RUNNER_TEMP/preview-python"
+          "$RUNNER_TEMP/preview-python/bin/pip" -q install Pillow==12.0.0
           cd review
           for name in available locked-fortress closed-and-playable secured; do
             path=$(find . -name "campaign-outcomes-$name-1280x800-chromium.png" -print -quit)
             test -s "$path"
-            convert "$path" -resize 800x500 -quality 78 "$name.jpg"
+            "$RUNNER_TEMP/preview-python/bin/python" -c 'import sys; from PIL import Image; Image.open(sys.argv[1]).convert("RGB").resize((800,500),Image.Resampling.LANCZOS).save(sys.argv[2], quality=78)' "$path" "$name.jpg"
             base64 -w 1400 "$name.jpg" | sed "s/^/PREVIEW $name /"
           done
