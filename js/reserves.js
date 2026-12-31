@@ -108,6 +108,7 @@ function showReserveSelection() {
 function selectReserveChassis(t, focus = true) {
   const state = reserveDeployment;
   if (state?.phase !== 'selection' || !state.available.includes(t)) return;
+  if(t!==state.selected&&typeof emitSound==='function')emitSound('interface.mech_selection',undefined,{cooldown:80});
   state.selected = t;
   const stores=$('reserveEquipment');
   if(stores&&mode==='campaign'&&typeof campaignEquipmentSummary==='function'){
@@ -199,6 +200,7 @@ function tickReserveDeployment() {
     if(collapse)mechanicalWrecks.set(wreck,collapse);
     reserveWrecks.push(wreck);
     units[0] = state.next;
+    if(typeof warmBattleSounds==='function')warmBattleSounds();
     if(mode==='arcade'&&Number.isSafeInteger(arcade.deployments))arcade.deployments++;
     $('chassis').value = String(state.next.t);
     notice = 'RESERVE DEPLOYING';

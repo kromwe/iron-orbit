@@ -6,7 +6,7 @@ const fortressCommandUnlockPercent = 60;
 const gameBuild = Object.freeze({
   version: '2.23.2',
   build: '0190',
-  commit: '82e6358db6269854d118d4288e46c5f174b66305',
+  commit: '48efbcfc8bbe0924f7bafb3c49e35f855d834674',
   cache: 'v189',
 });
 // These dimensions change the world extent, never the movement or projectile units.

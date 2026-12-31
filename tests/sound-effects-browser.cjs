@@ -56,14 +56,21 @@ async function verifyMode(browser,url,mode){
       if(await page.locator('#confirmDialog').isVisible())await page.locator('#confirmAccept').click();
       await page.locator('#strategyAction').click({timeout:45000});
     }else await page.locator('#new').click();
-    await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&!busy&&canFireWeapon(units[0],0),{},{timeout:45000});
+    await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&!busy&&!windWarning&&!$('angle').disabled,{}, {timeout:45000});
+    if(mode==='campaign'){
+      await page.evaluate(()=>{
+        adjustAim('angle',units[0].angle+10);
+        adjustAim('power',units[0].power+12);
+      });
+    }
+    await page.waitForFunction(()=>canFireWeapon(units[0],0),{}, {timeout:10000});
     await page.evaluate(async()=>{
       await soundEffects.warm(['weapons.rail_mortar_fire','weapons.rail_mortar_impact']);
       const mixProbe=audio.createAnalyser();
       soundEffects.output(audio).connect(mixProbe);
       window.mixProbe=mixProbe;
     });
-    await page.evaluate(()=>fire(0));
+    await page.locator('#fire').click();
     await page.waitForFunction(()=>playedEffects.some(url=>url.includes('rail_mortar_fire')),{}, {timeout:12000});
     await page.waitForFunction(()=>{
       const samples=new Float32Array(mixProbe.fftSize);

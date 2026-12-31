@@ -223,8 +223,14 @@ function bindCommandInterface() {
       returnCommandScreen();
     }
   });
-  $('newSetup').onclick = () => showCommandScreen('commandMode');
-  $('settingsSetup').onclick = () => showCommandScreen('commandSettings','menuMusicVolume');
+  $('newSetup').onclick = () => {
+    if(typeof emitSound==='function')emitSound('interface.menu_button_activation');
+    showCommandScreen('commandMode');
+  };
+  $('settingsSetup').onclick = () => {
+    if(typeof emitSound==='function')emitSound('interface.menu_button_activation');
+    showCommandScreen('commandSettings','menuMusicVolume');
+  };
   $('previousChassis').onclick = () => cycleCommandChassis(-1);
   $('nextChassis').onclick = () => cycleCommandChassis(1);
   const choose = (buttons, attr, input, next) => {
