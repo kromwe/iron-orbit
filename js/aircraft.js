@@ -690,7 +690,7 @@ function tickAircraftWrecks() {
     }
     if(wreck.ticks===landing) {
       effects.push({x:wreck.x,y:ground(wreck.x)-8,w:1,r:spec.width*.20,age:0,life:46,profile:weaponProfiles[spec.profile]});
-      playWeaponSound(weaponProfiles[spec.profile],'impact');
+      playWeaponSound(weaponProfiles[spec.profile],'air-crash',wreck.x);
     }
     if(wreck.ticks>=landing&&wreck.salvagePilot!==undefined){
       const pilot=units[wreck.salvagePilot];
@@ -800,7 +800,7 @@ function applyAircraftImpact(shot, contact) {
     }
   }
   effects.push({x,y,w:1,r:radius,age:0,life:34,profile});
-  playWeaponSound(profile,'impact');
+  playWeaponSound(profile,'air-impact',x);
 }
 
 function startAircraftAttack(action,spec) {
@@ -810,7 +810,7 @@ function startAircraftAttack(action,spec) {
   action.tick=0;
   notice=phase3Forces.enemyUnit(action.unit.aircraftId).name+' · Attack run';
   if(typeof updateCombatStatus==='function')updateCombatStatus();
-  playWeaponSound(weaponProfiles[spec.profile],'fire');
+  playWeaponSound(weaponProfiles[spec.profile],'air-fire',action.unit.x);
 }
 
 function tickAircraftAction() {

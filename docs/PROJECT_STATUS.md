@@ -1,7 +1,7 @@
 # Project status
 
 - **Merged baseline** is v2.23.1.5 · BUILD 0188 · cache v187 (PR #204). PR #203 delivered the combat HUD and acting faction identity in BUILD 0187.
-- **Current development release** is v2.23.1.6 · BUILD 0189 · cache v188. Energy shields follow the supported or airborne chassis pose. Arcade’s final report offers Play Again and Main Menu. Barrage appears from Arcade battle two and in more regional Campaign encounters. Steam platform milestones remain proposed.
+- **Current development release** is v2.23.2 · BUILD 0190 · cache v189. Cinematic audio adds authored weapon, combat and interface cues with independently adjustable master and effects volume. Steam platform milestones remain proposed.
 - The [standard environment catalogue](campaign-environments.md) remains at 197 scenes. The fortress registry has 24 scenery candidates. Legacy campaigns retain their existing allocations and unvisited-sector policy.
 - **Merged release** is v2.21.2.4 · BUILD 0168 · cache v167. Strategic labels stay anchored during selection and show threat beside destination status.
 - **Merged release** is v2.21.2.3 · BUILD 0167 · cache v166. It adds Campaign threat intelligence and corrects Dustneedle leg seams.

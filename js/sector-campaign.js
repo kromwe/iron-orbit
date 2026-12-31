@@ -1176,6 +1176,7 @@ function openSectorMap(view='galaxy',{welcomeTraining=false}={}) {
   const cards=$('strategyCards');
   const objects=$('strategyObjects');
   const previous=strategyView;
+  if(typeof emitSound==='function'&&previous!==view)emitSound('maps.map_transition',undefined,{cooldown:180});
   strategyView=view;
   panel.hidden=false;
   panel.dataset.view=view==='tutorial'?'briefing':view;
@@ -1450,11 +1451,15 @@ function openSectorMap(view='galaxy',{welcomeTraining=false}={}) {
   }
   strategyChart(view,nodes,systemLayout,geography.routes);
   const selectionKey=[view,view==='galaxy'?'':sector.id,view==='system'?strategySystem:view==='missions'?strategyPlanet:''].join(':');
+  let selectedDestination;
   for(const node of nodes){
     const element=strategyNode(node,visit);
     element.dataset.destination=node.id;
     if(node.activate){
       const select=()=>{
+        if(typeof emitSound==='function'&&selectedDestination&&selectedDestination!==node.id)
+          emitSound(view==='galaxy'||view==='sector'?'maps.star_selection':'maps.navigation',undefined,{cooldown:75});
+        selectedDestination=node.id;
         strategySelections.set(selectionKey,node.id);
         (campaign.strategyFocus??={})[selectionKey]=node.id;
         strategyReadout(node.intel);
@@ -1468,6 +1473,7 @@ function openSectorMap(view='galaxy',{welcomeTraining=false}={}) {
         if(visit!==strategyVisit||!element.isConnected)return;
         if(document.activeElement!==element)element.focus({preventScroll:true});
         if(node.locked){
+          if(typeof emitSound==='function')emitSound('maps.locked_destination',undefined,{cooldown:250});
           select();
           hint.textContent='Prerequisites required';
           hint.setAttribute('data-prerequisites','');
@@ -1560,6 +1566,8 @@ function renderBriefingChassis(mission) {
     selectedState(card,t===selected);
     const select=()=>{
       if(card.disabled)return;
+      if(briefingChassisSelection?.t!==t&&typeof emitSound==='function')
+        emitSound('interface.mech_selection',undefined,{cooldown:80});
       briefingChassisSelection={missionId:mission.id,t};
       if(mission.id!=='tutorial')refreshStrategyReadiness(campaignForceReadiness(operation,operation.sector,mission,t));
       for(const sibling of lineup.children)selectedState(sibling,sibling===card);
@@ -1590,6 +1598,7 @@ function deploySectorMission(mission) {
   $('map').value=campaign.route[round-1];
   closeSectorMap();
   deploy(true,'campaign');
+  if(typeof emitSound==='function')emitSound('interface.deployment_confirmation');
   return true;
 }
 

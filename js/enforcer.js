@@ -50,8 +50,10 @@ function enforcerShieldDamage(unit,damage,x,y) {
     const x=clamp(unit.x+dir*52,0,W-1);
     unit.enforcerDebris={x,dir,y:ground(x-dir*30)-66};
     enforcerFalls.set(unit,typeof mechVisualTick==='number'?mechVisualTick:0);
-    if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('offline');
-  }else if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('impact');
+    if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('offline',unit.x);
+    if(typeof emitSound==='function')emitSound('damage.limb_separation',x);
+    if(typeof scheduleSoundEffect==='function')scheduleSoundEffect('damage.falling_debris',x,450);
+  }else if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('impact',x);
   return damage-absorbed;
 }
 

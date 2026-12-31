@@ -8,7 +8,7 @@ const {writeTimings}=require('./validation-timings.cjs');
 const full=['regression','browser','campaign-artwork','viewport-layout','orbital-ui','modular-fortresses','linux-electron-smoke'];
 const lanes={fast:[],standard:['standard'],full};
 const standardTests=['asset-loading','tactical-ai','ground-vehicles','campaign-objectives',
-  'sector-campaign','turn-rotation','adaptive-soundtrack'];
+  'sector-campaign','turn-rotation','adaptive-soundtrack','sound-effects'];
 const coverage={
   fast:'Syntax, release integrity, asset references, controller, reserve, Field Manual and focused Chromium training.',
   standard:'Fast plus gameplay, campaign, collisions, audio and Campaign save/resume in Chromium and WebKit.',

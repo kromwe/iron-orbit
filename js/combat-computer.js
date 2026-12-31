@@ -317,7 +317,7 @@ const combatComputer=(()=>{
     }
     if(!gain){
       gain=audio.createGain();
-      gain.connect(audio.destination);
+      gain.connect(typeof masterAudioOutput==='function'?masterAudioOutput(audio):audio.destination);
       refreshSettings();
     }
     const playing=audio.createBufferSource();

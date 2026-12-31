@@ -157,7 +157,7 @@ function startFortressVictory() {
   systemsFailures.clear();
   missionWarning = false;
   resetAtmosphere(true);
-  playWeaponSound(weaponProfiles['Rail Mortar'], 'impact');
+  playWeaponSound(weaponProfiles['Rail Mortar'], 'fortress-victory',fortressStructures().find(part=>part.id==='command')?.x);
 }
 
 function fortressVictoryAnimating() {
@@ -178,10 +178,11 @@ function tickFortressVisuals() {
   const age = tick - fortressVictoryStart;
   if (age === fortressVictoryTicks) resultScreen();
   const blast = activeFortressVictoryBlasts.find(([time]) => time === age);
-  if (blast && age > 0) playWeaponSound(weaponProfiles['Rail Mortar'], 'impact');
+  if (blast && age > 0&&typeof emitSound==='function')emitSound('destruction.secondary_explosions',undefined,{cooldown:850});
 }
 
 function recordShieldRipple(x, y, contact = false) {
+  if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('impact',x);
   if (shieldRipples.length === 8) shieldRipples.shift();
   shieldRipples.push({x,y,contact,tick:mechVisualTime()});
 }
