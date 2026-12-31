@@ -10,7 +10,7 @@ const lanes={fast:[],standard:['standard'],full};
 const standardTests=['asset-loading','tactical-ai','ground-vehicles','campaign-objectives',
   'sector-campaign','turn-rotation','adaptive-soundtrack','sound-effects'];
 const coverage={
-  fast:'Syntax, release integrity, asset references, controller, reserve, Field Manual and focused Chromium training.',
+  fast:'Syntax, release integrity, asset references, soundtrack and effects, controller, reserve, Field Manual and focused Chromium training.',
   standard:'Fast plus gameplay, campaign, collisions, audio and Campaign save/resume in Chromium and WebKit.',
   full:'Complete configured unit and campaign suite, voice bank validation, Chromium and WebKit browser and viewport matrices, fortress scenarios and Linux Electron.'
 };

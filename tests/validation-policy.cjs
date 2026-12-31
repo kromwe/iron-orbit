@@ -25,6 +25,35 @@ const CHECKED_FILES = {
 };
 fetch(event.request);
 `;
+const effects='js/sound-effects.js';
+const defaults="  const preferences={master:read('master',100),effects:read('effects',50)};";
+const balance=change(effects,defaults,defaults.replace('50','19'));
+const ice=change('js/audio.js','const soundtrackTrimDb = {ice: 4};','const soundtrackTrimDb = {ice: 6.5};');
+const slider='<span id="soundEffectsPercent">50%</span>\n<input id="soundEffectsVolume" type="range" min="0" max="100" value="50">';
+const levels='  const levels={\n    weapons:[.75,5,3]\n  };';
+const cues="  const cueGains={'damage.metal_impact':.48};";
+const music="function readMusicVolume() {\n  try {\n    read();\n  } catch {}\n  return 30;\n}";
+for(const edit of [
+  balance,ice,change('index.html',slider,slider.replaceAll('50','19')),
+  change(effects,levels,levels.replace('.75','0')),
+  change(effects,cues,cues.replace('.48','1.2')),
+  change('js/audio.js',music,music.replace('30','40'))
+])assert.equal(decide([edit],stamps).tier,'fast',edit.after);
+for(const edit of [
+  {...balance,after:defaults.replace('50','101')},
+  {...balance,after:balance.after+'\nstartPlayback();'},
+  {...balance,status:'D'}, {...ice,after:ice.after.replace('6.5','13')},
+  change('index.html',slider,slider.replace('max="100"','max="90"')),
+  change(effects,levels,levels.replace('5,3','6,4')),
+  change(effects,cues,cues.replace('metal_impact','new_sound')),
+  change(effects,cues,cues.replace('.48','2.1')),
+  change('js/audio.js','source.loop=true;','source.loop=false;'),
+  change('js/command.js',"emitSound('interface.deployment_confirmation');",'')
+])assert.equal(decide([balance,edit],stamps).tier,'full',edit.after);
+assert.equal(decide([balance,ai],stamps).tier,'standard');
+assert.equal(decide([balance],stamps,['full']).tier,'full');
+assert.equal(decide([change('assets/audio/ice.wav','a','b')],stamps).tier,'standard');
+
 assert.equal(decide([tutorial],stamps).tier,'fast');
 assert.equal(decide([ai],stamps).tier,'standard');
 assert.equal(decide([tutorial,ai],stamps,['fast']).tier,'standard');

@@ -65,11 +65,40 @@ function omitFunctions(body,names){
   return body;
 }
 
+// Compare the whole source after masking only bounded numeric mix values.
+// Preserve cue names, routing, voice priorities, concurrency and all handlers.
+const mixFiles=new Set(['js/audio.js','js/sound-effects.js','index.html']);
+function normalizeMix(file,source){
+  const mask=(pattern,min,max)=>source=source.replace(pattern,(match,prefix,value)=>
+    Number(value)>=min&&Number(value)<=max ? prefix+'<mix>' : match);
+  if(file==='index.html'){
+    mask(/(<span id="(?:masterAudio|soundEffects|menuMusic|pauseMusic)Percent">)(0|[1-9]\d{0,2})(?=%<\/span>)/g,0,100);
+    mask(/(<input id="(?:masterAudio|soundEffects|menuMusic|pauseMusic)Volume" type="range" min="0" max="100" value=")(0|[1-9]\d{0,2})(?=">)/g,0,100);
+  }else if(file==='js/audio.js'){
+    mask(/^(const soundtrackTrimDb = \{ice: )(-?(?:0|[1-9]\d?)(?:\.\d+)?)(?=\};$)/m,-12,12);
+    mask(/(^function readMusicVolume\(\) \{\n(?:  .*\n)*?  return )(0|[1-9]\d{0,2})(?=;\n\})/m,0,100);
+  }else if(file==='js/sound-effects.js'){
+    mask(/(\b(?:master|effects):read\('(?:master|effects)',)(0|[1-9]\d{0,2})(?=\))/g,0,100);
+    source=source.replace(/^  const levels=\{[^{}]*\};/m,block=>
+      block.replace(/(:\[)(\d*\.\d+|\d+)(?=,\d+,\d+\])/g,
+        (match,prefix,value)=>Number(value)<=2?prefix+'<gain>':match));
+    source=source.replace(/^  const cueGains=\{[^{}]*\};/m,block=>
+      block.replace(/('[a-z_]+\.[a-z0-9_]+':)(\d*\.\d+|\d+)(?=[,}])/g,
+        (match,prefix,value)=>Number(value)<=2?prefix+'<gain>':match));
+  }
+  return source;
+}
+
 function compareFile(file,before,after,{base,head}){
   if(workflow.test(file))return ['full','validation or test infrastructure'];
   if(/\.md$/.test(file))return ['fast','documentation'];
   if(metadata.has(file)&&normalizeStamp(file,before,base)===normalizeStamp(file,after,head,base))
     return ['fast','routine version or integrity metadata'];
+  if(mixFiles.has(file)&&before&&after){
+    const left=normalizeStamp(file,before,base),right=normalizeStamp(file,after,head,base);
+    if(left!==right&&normalizeMix(file,left)===normalizeMix(file,right))
+      return ['fast','audio mix values only'];
+  }
   if(file==='js/training-guidance.js')return ['fast','dedicated tutorial presentation'];
   if(file==='js/field-manual.js'){
     const prose=value=>value.replace(/(['"])(?:(?!\1)[^\\\n]|\\.)*\1/g,'<text>');
@@ -107,7 +136,7 @@ function decide(changes,stamps,requested=[]){
 // A sparse CI checkout still inventories every changed path. Only load blobs
 // when the policy actually compares source or generated release metadata.
 function comparesSource(file,status){
-  return status==='M'&&(metadata.has(file)||Object.hasOwn(presentation,file)||
+  return status==='M'&&(metadata.has(file)||mixFiles.has(file)||Object.hasOwn(presentation,file)||
     Object.hasOwn(gameplay,file)||file==='css/game.css');
 }
 
