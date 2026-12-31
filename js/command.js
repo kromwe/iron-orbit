@@ -94,7 +94,8 @@ function selectCommandChassis(index) {
   if (deploymentTimer !== null || index === +$('chassis').value) return;
   $('chassis').value = index;
   refreshHangar();
-  if (audio?.state === 'running') beep(245,.075);
+  if(typeof effectWithFallback==='function')effectWithFallback('interface.mech_selection',undefined,()=>beep(245,.075));
+  else if(audio?.state==='running')beep(245,.075);
 }
 
 function cycleCommandChassis(offset) {
@@ -205,6 +206,9 @@ function bindCommandInterface() {
       showCommandScreen('commandHome','newSetup');
     },windMotionReduced() ? 0 : 240);
     if (typeof initializeTheme === 'function') initializeTheme();
+    if(typeof soundEffects!=='undefined')soundEffects.warm([
+      'interface.menu_button_activation','interface.mech_selection','interface.deployment_confirmation',
+      'maps.map_transition','maps.star_selection','maps.navigation','maps.locked_destination']);
   };
   document.addEventListener('keydown',event => {
     if (deploymentTimer !== null) {
@@ -219,8 +223,14 @@ function bindCommandInterface() {
       returnCommandScreen();
     }
   });
-  $('newSetup').onclick = () => showCommandScreen('commandMode');
-  $('settingsSetup').onclick = () => showCommandScreen('commandSettings','menuMusicVolume');
+  $('newSetup').onclick = () => {
+    if(typeof emitSound==='function')emitSound('interface.menu_button_activation');
+    showCommandScreen('commandMode');
+  };
+  $('settingsSetup').onclick = () => {
+    if(typeof emitSound==='function')emitSound('interface.menu_button_activation');
+    showCommandScreen('commandSettings','menuMusicVolume');
+  };
   $('previousChassis').onclick = () => cycleCommandChassis(-1);
   $('nextChassis').onclick = () => cycleCommandChassis(1);
   const choose = (buttons, attr, input, next) => {
@@ -230,7 +240,8 @@ function bindCommandInterface() {
         if (button.hidden) return;
         $(input).value = button.dataset[attr];
         for (const choice of buttons) choice.setAttribute('aria-pressed',String(choice === button));
-        if (audio?.state === 'running') beep(420,.09);
+        if(typeof effectWithFallback==='function')effectWithFallback('interface.menu_button_activation',undefined,()=>beep(420,.09));
+        else if(audio?.state==='running')beep(420,.09);
         next();
       };
     }
@@ -276,7 +287,8 @@ function bindCommandInterface() {
       deployButton.disabled = true;
       hangar.inert = true;
       hangar.classList.add('deploying');
-      if (audio?.state === 'running') beep(175,.34);
+      if(typeof effectWithFallback==='function')effectWithFallback('interface.deployment_confirmation',undefined,()=>beep(175,.34));
+      else if(audio?.state==='running')beep(175,.34);
       deploymentTimer = setTimeout(finishDeployment,windMotionReduced() ? 350 : 1050);
     };
   }

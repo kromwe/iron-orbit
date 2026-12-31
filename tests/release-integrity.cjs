@@ -222,6 +222,15 @@ assert.ok(kristinPaths.every(file=>checked.has(file)));
 const audio = [...read('js/audio.js').toString().matchAll(/'(\.\/assets\/audio\/[^'?]+)\?v=([^']+)'/g)];
 assert.deepEqual(audio.map(([,file]) => file).sort(),
   ['highlands','ice','lunar','main-theme','urban','volcanic'].map(name => './assets/audio/'+name+'.wav'));
+const sfxRoot='./assets/audio/sfx/';
+const sfxManifest=sfxRoot+'manifest.json';
+assert.ok(checked.has(sfxManifest));
+const sfx=Object.values(JSON.parse(read(sfxManifest)));
+assert.equal(sfx.length,118);
+const sfxFiles=new Set(sfx.flatMap(({takes})=>takes.map(({file})=>sfxRoot+file)));
+assert.equal(sfxFiles.size,168);
+assert.deepEqual([...checked.keys()].filter(file=>file.startsWith(sfxRoot)).sort(),
+  [sfxManifest,...sfxFiles].sort());
 const groundAssets=read('docs/design/phase-3/GROUND-SHA256SUMS').toString().trim().split('\n');
 assert.equal(groundAssets.length,50);
 const aircraftAssets=read('docs/design/phase-3/AIRCRAFT-SHA256SUMS').toString().trim().split('\n');
@@ -267,7 +276,7 @@ for(const [index,file] of commandEmblems.entries()){
   assert.equal(image.readUInt32BE(16),index?480:96,file);
   assert.equal(image[25],6,'Faction emblem must carry alpha');
 }
-assert.equal(checked.size,1 + commandEmblems.length + strategicAssets.length + orbitalAssets.length + siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + kristinPaths.length + environments.length + planetary.length + fortressArt.length + modularFortressPaths.length + 1 + 5 + 1 + packManifests.length + campaignLibraries.length + missionArt.length + sharedStructureFiles + turretPaths.size + 1 + Object.keys(foundation.modules).length + 1 + recoveryFiles.length + 1);
+assert.equal(checked.size,1 + commandEmblems.length + strategicAssets.length + orbitalAssets.length + siegeAssets.length + quadAssets.length +heavyAssets.length +enforcerAssets.length + groundAssets.length + aircraftAssets.length + stalkerAssets.length + jackalAssets.length + podAssets.length + dependencies.length + commandPaths.size + art.length + audio.length + sfxFiles.size + 1 + kristinPaths.length + environments.length + planetary.length + fortressArt.length + modularFortressPaths.length + 1 + 5 + 1 + packManifests.length + campaignLibraries.length + missionArt.length + sharedStructureFiles + turretPaths.size + 1 + Object.keys(foundation.modules).length + 1 + recoveryFiles.length + 1);
 for (const [, file, version] of [...art, ...audio]) {
   assert.equal(version, release, file);
   assert.ok(checked.has(file), file);

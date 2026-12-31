@@ -1,16 +1,24 @@
 'use strict';
 
 let audio;
+if(typeof initSoundEffectsControls==='function')initSoundEffectsControls();
+const masterAudioOutput=context=>typeof soundEffects==='undefined'?context.destination:soundEffects.output(context);
+const fallbackEffectsOutput=context=>typeof soundEffects==='undefined'?context.destination:soundEffects.fallbackOutput(context);
 
-function beep(f,d){try{audio??=new (window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),v=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(30,f/4),audio.currentTime+d);v.gain.setValueAtTime(.09,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v);v.connect(audio.destination);o.start();o.stop(audio.currentTime+d)}catch(e){}}
+function effectWithFallback(id,x,fallback,options={}){
+  if(typeof soundEffects==='undefined')fallback?.();
+  else soundEffects.play(id,{x,fallback,...options});
+}
+
+function beep(f,d){try{audio??=new (window.AudioContext||window.webkitAudioContext)();let o=audio.createOscillator(),v=audio.createGain();o.type='triangle';o.frequency.setValueAtTime(f,audio.currentTime);o.frequency.exponentialRampToValueAtTime(Math.max(30,f/4),audio.currentTime+d);v.gain.setValueAtTime(.09,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d);o.connect(v);v.connect(fallbackEffectsOutput(audio));o.start();o.stop(audio.currentTime+d)}catch(e){}}
 
 const soundtrackUrls = {
-  'main-theme':'./assets/audio/main-theme.wav?v=2.23.1.6',
-  highlands:'./assets/audio/highlands.wav?v=2.23.1.6',
-  ice:'./assets/audio/ice.wav?v=2.23.1.6',
-  lunar:'./assets/audio/lunar.wav?v=2.23.1.6',
-  urban:'./assets/audio/urban.wav?v=2.23.1.6',
-  volcanic:'./assets/audio/volcanic.wav?v=2.23.1.6',
+  'main-theme':'./assets/audio/main-theme.wav?v=2.23.2',
+  highlands:'./assets/audio/highlands.wav?v=2.23.2',
+  ice:'./assets/audio/ice.wav?v=2.23.2',
+  lunar:'./assets/audio/lunar.wav?v=2.23.2',
+  urban:'./assets/audio/urban.wav?v=2.23.2',
+  volcanic:'./assets/audio/volcanic.wav?v=2.23.2',
 };
 const mainTheme = 'main-theme';
 const biomeThemes = {highlands:'highlands', frozen:'ice', lunar:'lunar', urban:'urban', volcanic:'volcanic'};
@@ -23,7 +31,8 @@ const musicControls = ['menu', 'pause'].map(prefix => ({
 }));
 let musicVolume = readMusicVolume();
 let themeGain, themeSource, trackGain, themeLoading, mainThemeBuffer;
-let combatMusicDucked = false;
+let combatMusicDucked = false, orbitalMusicDucked=false;
+const currentMusicGain=()=>musicVolume/100*(combatMusicDucked ? .60 : 1)*(orbitalMusicDucked ? .76 : 1);
 let requestedTheme = mainTheme, playingTheme;
 let soundtrackRetry = null, soundtrackFailures = 0;
 
@@ -45,19 +54,31 @@ function setMusicVolume(volume) {
   }
   if (themeGain) {
     themeGain.gain.cancelScheduledValues(audio.currentTime);
-    themeGain.gain.value=volume/100*(combatMusicDucked ? .60 : 1);
+    themeGain.gain.value=currentMusicGain();
   }
 }
 
 function setCombatMusicDuck(ducked) {
   if (combatMusicDucked===ducked) return;
   combatMusicDucked=ducked;
+  if(typeof soundEffects!=='undefined')soundEffects.speech(ducked);
+  updateMusicDucking(ducked);
+}
+
+function setOrbitalAudioDuck(ducked){
+  if(orbitalMusicDucked===ducked)return;
+  orbitalMusicDucked=ducked;
+  if(typeof soundEffects!=='undefined')soundEffects.orbital(ducked);
+  updateMusicDucking(ducked);
+}
+
+function updateMusicDucking(ducked){
   if (themeGain) {
     const gain=themeGain.gain;
     const now=audio.currentTime;
     if(gain.cancelAndHoldAtTime)gain.cancelAndHoldAtTime(now);
     else gain.cancelScheduledValues(now);
-    gain.setTargetAtTime(musicVolume/100*(ducked ? .60 : 1),now,ducked ? .055 : .14);
+    gain.setTargetAtTime(currentMusicGain(),now,ducked ? .055 : .14);
   }
 }
 
@@ -82,8 +103,8 @@ async function decodeTheme(context, name) {
 function startTheme(context, name, buffer) {
   if (!themeGain) {
     themeGain = context.createGain();
-    themeGain.gain.value = musicVolume / 100 * (combatMusicDucked ? .60 : 1);
-    themeGain.connect(context.destination);
+    themeGain.gain.value = currentMusicGain();
+    themeGain.connect(masterAudioOutput(context));
   }
   const now = context.currentTime;
   const gain = context.createGain();
@@ -203,7 +224,27 @@ function makeWeaponNoise() {
 }
 
 // Original synthesized effects share the combat audio context and bypass music gain.
-function playWeaponSound(profile, event) {
+const specialWeaponCues={
+  'command-boost':'battle.command_center_missile_booster_ignition',
+  separate:'battle.projectile_separation',member:'battle.multiple_projectile_launches',
+  'air-fire':'battle.aircraft_weapon_firing','air-impact':'battle.aircraft_weapon_impact',
+  'air-crash':'aircraft.aircraft_crash','fortress-fire':'battle.fortress_weapon_firing',
+  'fortress-impact':'fortress.building_collapse','fortress-block':'battle.fortress_armour_block',
+  'fortress-victory':'battle.fortress_destruction','end-blast':'battle.end_of_battle_explosions'
+};
+
+function playWeaponSound(profile,event,x){
+  if(typeof soundEffects==='undefined'){synthesizeWeaponSound(profile,event);return;}
+  const id=specialWeaponCues[event]??weaponSoundCue(profile,event);
+  const firing=event==='fire';
+  const heavy=['Titan Breaker','Earthshaker','Twin Siege Cannons','Apocalypse Cannon',
+    'Bunker Buster','Seismic Bomb'].includes(profile?.name);
+  effectWithFallback(id,x,()=>synthesizeWeaponSound(profile,
+    event.includes('impact')||event.includes('crash')||event.includes('blast')?'impact':event),
+    {cooldown:firing?0:event==='member'?155:85,gain:heavy?1.2:1,priority:heavy?6:undefined});
+}
+
+function synthesizeWeaponSound(profile, event) {
   if (!profile || !audio || audio.state !== 'running') return;
   const {style, tone} = profile;
   const boost = event === 'command-boost';
@@ -218,7 +259,7 @@ function playWeaponSound(profile, event) {
   envelope.gain.setValueAtTime(.0001, start);
   envelope.gain.exponentialRampToValueAtTime(boost ? .088 : separate ? .034 : .068, start + .008);
   envelope.gain.exponentialRampToValueAtTime(.0001, start + length);
-  envelope.connect(audio.destination);
+  envelope.connect(fallbackEffectsOutput(audio));
   let voices = energy ? 2 : 3;
   const disconnectVoice = () => { if (--voices === 0) envelope.disconnect(); };
   if (!energy) {
@@ -278,10 +319,16 @@ const tacticalCuePitches = {
   enemy:[620,490], orbital:[440,580,760,1050]
 };
 
+const tacticalCues={atmospheric:'atmospheric_wind_warning',warning:'general_warning',
+  info:'information',enemy:'enemy_notification',orbital:'orbital_notification'};
 function playTacticalCue(kind) {
-  if (!audio || audio.state !== 'running' || audio.currentTime < tacticalSoundUntil) return;
-  const pitches = tacticalCuePitches[kind];
-  tacticalSoundUntil = audio.currentTime + pitches.length * .085 + .12;
+  if(!audio||audio.state!=='running'||audio.currentTime<tacticalSoundUntil)return;
+  tacticalSoundUntil=audio.currentTime+(kind==='atmospheric' ? .70 : .34);
+  effectWithFallback('tactical.'+(tacticalCues[kind]??tacticalCues.info),undefined,()=>synthesizeTacticalCue(kind));
+}
+function synthesizeTacticalCue(kind) {
+  if (!audio || audio.state !== 'running') return;
+  const pitches = tacticalCuePitches[kind]??tacticalCuePitches.info;
   for (const [i, pitch] of pitches.entries()) {
     const start = audio.currentTime + i * .085;
     const oscillator = audio.createOscillator();
@@ -293,7 +340,7 @@ function playTacticalCue(kind) {
     gain.gain.exponentialRampToValueAtTime(.047, start + .012);
     gain.gain.exponentialRampToValueAtTime(.0001, start + .12);
     oscillator.connect(gain);
-    gain.connect(audio.destination);
+    gain.connect(fallbackEffectsOutput(audio));
     oscillator.start(start);
     oscillator.stop(start + .12);
     oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
@@ -301,7 +348,11 @@ function playTacticalCue(kind) {
 }
 
 const shieldCuePitches={activate:[330,495,740],impact:[510,245],offline:[360,240,115]};
-function playEnergyShieldCue(event) {
+function playEnergyShieldCue(event,x) {
+  const key=event==='activate'?'activation':event;
+  effectWithFallback('shields.'+key,x,()=>synthesizeEnergyShieldCue(event),{cooldown:event==='impact'?75:0});
+}
+function synthesizeEnergyShieldCue(event) {
   const pitches=shieldCuePitches[event];
   if(!audio||audio.state!=='running')return;
   for(const [i,pitch] of pitches.entries()){
@@ -313,14 +364,19 @@ function playEnergyShieldCue(event) {
     level.gain.exponentialRampToValueAtTime(.034,at+.014);
     level.gain.exponentialRampToValueAtTime(.0001,at+.14);
     osc.connect(level);
-    level.connect(audio.destination);
+    level.connect(fallbackEffectsOutput(audio));
     osc.start(at);
     osc.stop(at+.14);
     osc.onended=()=>{osc.disconnect();level.disconnect();};
   }
 }
 
-function playOrbitalSound(beam) {
+function playOrbitalSound(beam,x) {
+  if(beam===false)setOrbitalAudioDuck(true);
+  const cue=beam==='impact'?'impact_explosion':beam?'beam_activation':'authorization_confirmation';
+  effectWithFallback('orbital.'+cue,x,()=>synthesizeOrbitalSound(beam));
+}
+function synthesizeOrbitalSound(beam) {
   if (!audio || audio.state !== 'running') return;
   const now = audio.currentTime;
   for (const [i, frequency] of (beam === 'impact' ? [42,70,105] : beam ? [68, 137, 336] : [440, 660]).entries()) {
@@ -335,7 +391,7 @@ function playOrbitalSound(beam) {
     gain.gain.exponentialRampToValueAtTime(beam ? .052 : .032, start + .025);
     gain.gain.exponentialRampToValueAtTime(.0001, end);
     oscillator.connect(gain);
-    gain.connect(audio.destination);
+    gain.connect(fallbackEffectsOutput(audio));
     oscillator.start(start);
     oscillator.stop(end);
     oscillator.onended = () => { oscillator.disconnect(); gain.disconnect(); };
@@ -344,7 +400,10 @@ function playOrbitalSound(beam) {
 
 
 // Reserve effects share the existing combat noise buffer and audio output.
-function playReservePodCue(cue, flightTime = 1) {
+function playReservePodCue(cue,flightTime=1,x){
+  effectWithFallback('pod.'+(cue==='doors'?'doors_opening':cue),x,()=>synthesizeReservePodCue(cue,flightTime));
+}
+function synthesizeReservePodCue(cue, flightTime = 1) {
   if (!audio || audio.state !== 'running') return;
   const settings = cue === 'thrusters' ? [flightTime,.055,770,170,105,57] :
     cue === 'touchdown' ? [.38,.085,920,95,92,35] : [.54,.041,2400,460,315,126];
@@ -373,7 +432,7 @@ function playReservePodCue(cue, flightTime = 1) {
   noise.connect(filter);
   filter.connect(mix);
   motor.connect(mix);
-  mix.connect(audio.destination);
+  mix.connect(fallbackEffectsOutput(audio));
   noise.start(start);
   motor.start(start);
   noise.stop(end);

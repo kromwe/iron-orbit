@@ -367,7 +367,7 @@ function fire(w = +$('weapon').value) {
   if(typeof planAircraftEvasion==='function')planAircraftEvasion(u,shots);
   const muzzle = (vehicleSalvo||heavyRounds) ? {...muzzleVector(u, u.angle, u.facing),x:shots[0].x,y:shots[0].y} : muzzleVector(u, u.angle, u.facing);
   firingVisual = {unit: u, age: 0, muzzle, profile, mechanic: shots[0].mechanic, member: 0, heavyMount:shots[0].heavyMount};
-  playWeaponSound(profile, 'fire');
+  playWeaponSound(profile, 'fire', muzzle.x);
   notice = 'Projectile away';
   if(typeof campaignGuideAction==='function')campaignGuideAction(u,'fire',w);
   sync();
@@ -704,13 +704,15 @@ function activateEquipment(unit, id) {
       unit.orbitalCharge=Math.min(100,(unit.orbitalCharge||0)+25);
       line='Orbital power restored.';
     }
+    if(typeof emitSound==='function')emitSound(id==='armour'?'equipment.armour_repair':
+      id==='systems'?'equipment.electronic_systems_repair':'tactical.orbital_notification',unit.x);
     if(line && typeof combatComputer!=='undefined')combatComputer.equipment?.(id,line);
     if(typeof campaignGuideAction==='function')campaignGuideAction(unit,'equipment',id);
     return true;
   }
   unit.energyShield = {step:0,version:2};
   shieldVisuals.set(unit,{ripples:[]});
-  if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('activate');
+  if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('activate',unit.x);
   if(typeof combatComputer!=='undefined')combatComputer.shield('Energy shield active.',false,0);
   if(typeof campaignGuideAction==='function')campaignGuideAction(unit,'equipment',id);
   return true;
@@ -735,7 +737,7 @@ function advanceEnergyShield(unit) {
   }
   delete unit.energyShield;
   shieldVisuals.set(unit,{offline:hazardVisualTick,ripples:shieldVisuals.get(unit)?.ripples ?? []});
-  if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('offline');
+  if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('offline',unit.x);
   if(typeof combatComputer!=='undefined')combatComputer.shield('Shield offline.',true,step);
 }
 
@@ -752,7 +754,7 @@ function shieldAdjustedDamage(unit, damage, x, y, attacker) {
     // The impact direction belongs to the shield, even if the chassis moves
     // or loses its footing while the ripple is still visible.
     state.ripples.push({x,y,offsetX:x-unit.x,offsetY:y-mechBaseY(unit),tick:hazardVisualTick});
-    if(newTick&&typeof playEnergyShieldCue==='function')playEnergyShieldCue('impact');
+    if(newTick&&typeof playEnergyShieldCue==='function')playEnergyShieldCue('impact',x);
   }
   shieldVisuals.set(unit,state);
   return blocked?0:damageAfterShield(damage,absorption,attacker);
@@ -771,6 +773,10 @@ function applyMechHitPoints(unit, damage) {
   if (!Number.isInteger(unit.hp) && typeof roundVehicleDamage==='function') unit.hp=roundVehicleDamage(unit.hp);
   if(typeof combatComputer!=='undefined')combatComputer.hit(unit,wasAlive?unit.hp+damage:0);
   if (wasAlive && unit.hp <= 0){
+    if(typeof emitSound==='function'){
+      if(unit.objectiveObject)emitSound('fortress.building_collapse',unit.x,{cooldown:180});
+      else emitSound(unit.vehicleId?'destruction.reactor_explosion':'destruction.mech_collapse',unit.x,{cooldown:120});
+    }
     if(!unit.objectiveObject&&typeof rememberMechDestruction==='function')rememberMechDestruction(unit);
     if(typeof invalidateTacticalTarget==='function')invalidateTacticalTarget(unit);
     if(typeof destroyJackal==='function')destroyJackal(unit);
@@ -851,7 +857,7 @@ function impact(shot, directHit = null, structure = null) {
       smoke: (w === 0 || w === 1 || w === 4) && i % 4 === 0
     });
   }
-  playWeaponSound(profile, 'impact');
+  playWeaponSound(profile, 'impact', x);
   if (typeof flushSystemsWarning === 'function') flushSystemsWarning();
 }
 
@@ -933,12 +939,12 @@ function step(s) {
   }
   if (s.installationShot && s.age===0) {
     const visual=shotVisuals.get(s);
-    if (visual?.profile && visual.member) playWeaponSound(visual.profile,visual.launchEvent??'fire');
+    if (visual?.profile && visual.member) playWeaponSound(visual.profile,visual.launchEvent??'member',s.x);
   }
   if (!s.installationShot && (s.w === missileSwarm.category || s.heavyMount!==undefined) && s.age === 0) {
     const visual = shotVisuals.get(s);
     if (visual?.member) {
-      playWeaponSound(visual.profile, 'fire');
+      playWeaponSound(visual.profile, 'member', s.x);
       const unit=units[turn];
       noteMechWeaponLaunch(unit);
       if(unit.vehicleId==='barrage'||s.heavyMount!==undefined){
@@ -973,7 +979,7 @@ function step(s) {
   }
   if (s.w === 2 && s.age === 7) {
     const visual = shotVisuals.get(s);
-    if (visual?.member === 1) playWeaponSound(visual.profile, 'separate');
+    if (visual?.member === 1) playWeaponSound(visual.profile, 'separate', s.x);
   }
   const bodies = collisionBodies();
   const hit = traceProjectile(s, fromX, fromY, units[turn], bodies, -Infinity, interceptableSupply());
@@ -988,7 +994,6 @@ function step(s) {
     if (contact) {
       s.shieldContact=true;
       recordShieldRipple(contact.x,contact.y,true);
-      if(typeof playEnergyShieldCue==='function')playEnergyShieldCue('impact');
     }
   }
   if (!hit) {
@@ -1062,6 +1067,7 @@ function kickCombatShake(strength) {
 const orbitalReadinessPending=new Set();
 
 function resetOrbital() {
+  if(typeof setOrbitalAudioDuck==='function')setOrbitalAudioDuck(false);
   orbitalReadinessPending.clear();
   combatShake = null;
   defeatedThisAttack.clear();
@@ -1148,7 +1154,7 @@ function launchOrbital(x) {
   orbitalBeam = {x, y: ground(x), age: 0};
   busy = true;
   notice = 'ORBITAL STRIKE · AUTHORIZATION CONFIRMED';
-  playOrbitalSound(false);
+  playOrbitalSound(false,x);
   sync();
   return true;
 }
@@ -1208,7 +1214,7 @@ function tickOrbital() {
   const beam = orbitalBeam;
   if (!beam || paused) return;
   beam.age++;
-  if (beam.age === orbital.authorization) playOrbitalSound(true);
+  if (beam.age === orbital.authorization) playOrbitalSound(true,beam.x);
   if (beam.age === orbital.impactVisual) {
     const attacker = units[turn];
     const fortress = typeof missionState !== 'undefined' && missionState;
@@ -1240,10 +1246,11 @@ function tickOrbital() {
     sync();
     effects.push({x:beam.x,y:beam.y,w:3,r:66,profile:orbitalEffect,age:0,life:64,groundImpact:beam.groundImpact});
     kickCombatShake(8);
-    playOrbitalSound('impact');
+    playOrbitalSound('impact',beam.x);
     if (typeof flushSystemsWarning === 'function') flushSystemsWarning();
   }
   if (beam.age >= orbital.finish) {
+    if(typeof setOrbitalAudioDuck==='function')setOrbitalAudioDuck(false);
     orbitalBeam = null;
     const attacker=units[turn];
     if(typeof activeCampaignGuide==='function'&&activeCampaignGuide()?.id==='orbital'&&attacker===units[0]){
@@ -1398,6 +1405,7 @@ function validPlayerPowerRecovery(unit,index,mode,round) {
 
 function applyComponentDamage(unit, previousHP, x, y, direct) {
   if (unit.vehicleId || unit.objectiveObject || unit.hp <= 0 || unit.hp >= previousHP) return;
+  const parts=[unit.quadLost,unit.heavyLost,Object.keys(unit.jackalArms??{}).length,unit.stalkerArmDetached].join('/');
   if(typeof quadMech==='function'&&quadMech(unit))damageQuadComponent(unit,previousHP,x,y,direct);
   if(typeof heavyMech==='function'&&heavyMech(unit))damageHeavyMounts(unit,previousHP,x,y,direct);
   if(unit.hp<=0)return;
@@ -1427,6 +1435,13 @@ function applyComponentDamage(unit, previousHP, x, y, direct) {
   }
   if(typeof updateJackalDamage==='function')updateJackalDamage(unit);
   if(typeof updateStalkerDamage==='function')updateStalkerDamage(unit);
+  if(typeof emitSound==='function'){
+    const detached=parts!==[unit.quadLost,unit.heavyLost,Object.keys(unit.jackalArms??{}).length,unit.stalkerArmDetached].join('/');
+    const electronic=systemsFailures.get(unit)?.length>0;
+    if(detached&&typeof scheduleSoundEffect==='function')scheduleSoundEffect('damage.falling_debris',x,450);
+    if(detached||electronic||direct)emitSound(detached?'damage.limb_separation':electronic?'damage.electrical_arcing':
+      previousHP-unit.hp>unit.max*.18?'damage.armour_penetration':'damage.metal_impact',x,{cooldown:140});
+  }
 }
 
 function systemRepairDetail(unit,id,pending=false) {
@@ -1630,6 +1645,7 @@ function deliverScavengerRecovery(expedition) {
     unit.failedSystems?.some(id=>componentName(unit,id)===name));
   if(remaining?.length)systemsFailures.set(unit,remaining);
   else systemsFailures.delete(unit);
+  if(recovered.ammo>0&&typeof emitSound==='function')emitSound('equipment.ammunition_loading',unit.x);
   if(typeof combatComputer!=='undefined')combatComputer.cargo(unit,recovered);
   if(typeof campaignGuideAction==='function')campaignGuideAction(unit,'salvage',recovered);
   if(!over&&(unit===units[turn]||unit===orbitalDisplayPilot()))sync();
@@ -1693,14 +1709,25 @@ function tickScavenger() {
     return;
   }
   expedition.age++;
+  if(typeof emitSound==='function'){
+    if(expedition.age===1)emitSound('salvage.drone_launch',units[expedition.pilot].x);
+    const scan=expedition.age-scavengerTiming.launch;
+    if(scan>=0&&scan%scavengerLegTicks===0&&scan/scavengerLegTicks<expedition.route.length)
+      emitSound('salvage.scanning',scavengerWreck(expedition.route[scan/scavengerLegTicks])?.x);
+  }
   const elapsed=expedition.age-scavengerTiming.launch;
   if(elapsed>0 && elapsed%scavengerLegTicks===0){
     const index=elapsed/scavengerLegTicks-1;
-    if(index<expedition.route.length)discoverScavengerCargo(expedition,index);
+    if(index<expedition.route.length){
+      discoverScavengerCargo(expedition,index);
+      if(typeof emitSound==='function'&&expedition.route[index].outcome!=='none')
+        emitSound('salvage.collection',scavengerWreck(expedition.route[index])?.x);
+    }
   }
   if (expedition.age >= scavengerExpeditionDuration(expedition.route)) {
     scavengerQueue.shift();
     deliverScavengerRecovery(expedition);
+    if(typeof emitSound==='function')emitSound('salvage.docking',units[expedition.pilot].x);
   }
 }
 
