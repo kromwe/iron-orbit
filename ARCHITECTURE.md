@@ -442,4 +442,4 @@ The lower console reads the current ground seat, active aircraft action or fortr
 
 Portable shield rendering reads the chassis base position used by the battlefield renderer. The player sprite frames and posed Leviathan layers supply coverage bounds. Impact offsets remain relative to the shield as the chassis moves or loses terrain support. Collision and absorption rules are independent of these visual bounds.
 
-Arcade records a settled battle before the result actions are shown and ignores repeat recording for the same battle of a run. The final report invalidates both actions before leaving the battle. Play Again starts a fresh run through the same entry point as setup, while Mission Control retains existing stored records.
+Arcade records a settled battle before the result actions are shown and ignores repeat recording for the same battle of a run. The latest completed run and existing personal best are stored per combat profile and excluded for Balance Lab. The final report invalidates both actions before leaving the battle. Play Again starts a fresh run through the same entry point as setup, while Mission Control retains existing stored records.

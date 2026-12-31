@@ -1053,5 +1053,5 @@ The combat console displays the acting faction’s insignia in a dedicated squar
 ## v2.23.1.6 · BUILD 0189
 
 - Anchor portable energy shields and their impact ripples to the supported or airborne chassis. The Leviathan dome covers its articulated weapons after terrain deformation.
-- Give the final Arcade report Play Again and Main Menu actions. Preserve recorded scores and personal bests when restarting or returning to Mission Control.
+- Give the final Arcade report Play Again and Main Menu actions. Preserve the latest completed run statistics and personal bests when restarting or returning to Mission Control.
 - Update the proposed Steam release roadmap and advance the offline shell to cache v188.
