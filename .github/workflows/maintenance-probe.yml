@@ -1,0 +1,69 @@
+name: Shield and Arcade focused verification
+on:
+  push:
+    branches: [codex/shield-arcade-probe-0189]
+permissions:
+  contents: read
+jobs:
+  gameplay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    container:
+      image: mcr.microsoft.com/playwright:v1.57.0-noble@sha256:3bed4b1a12f2338642f3d8cba28e291deef3c66bd4a964bbeb3e57bbff511dbd
+      options: --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Verify release integrity
+        if: matrix.browser == 'chromium'
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          node tools/dev.cjs hashes --write
+          git diff --exit-code HEAD -- index.html sw.js
+          node tools/dev.cjs integrity
+          node tests/command-interface.cjs
+      - run: |
+          npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.57.0
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+          echo "IRON_ORBIT_SCREENSHOT_DIR=$RUNNER_TEMP/maintenance" >> "$GITHUB_ENV"
+      - name: Verify live shield rendering and Arcade controls
+        env:
+          IRON_ORBIT_BROWSER: ${{ matrix.browser }}
+          IRON_ORBIT_SHIELD_ARCADE: '1'
+        run: node tests/emergency-resupply-browser.cjs
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: maintenance-${{ matrix.browser }}
+          path: ${{ runner.temp }}/maintenance/
+      - name: Prepare handheld previews
+        if: always() && matrix.browser == 'chromium'
+        run: |
+          node - <<'NODE'
+          const fs=require('node:fs'),path=require('node:path'),{chromium}=require('playwright');
+          (async()=>{
+            const dir=process.env.IRON_ORBIT_SCREENSHOT_DIR;
+            const images=fs.existsSync(dir)?fs.readdirSync(dir).filter(name=>/^build0189-.*-1280x800-chromium\.png$/.test(name)):[];
+            if(!images.length)return;
+            const browser=await chromium.launch();
+            try{
+              const page=await browser.newPage();
+              for(const image of images){
+                const preview=await page.evaluate(async data=>{
+                  const img=new Image();img.src='data:image/png;base64,'+data;await img.decode();
+                  const canvas=document.createElement('canvas');
+                  canvas.width=800;canvas.height=500;
+                  canvas.getContext('2d').drawImage(img,0,0,800,500);
+                  return canvas.toDataURL('image/jpeg',.79).split(',')[1];
+                },fs.readFileSync(path.join(dir,image),'base64'));
+                for(const chunk of preview.match(/.{1,1300}/g))console.log('PREVIEW '+image+' '+chunk);
+              }
+            }finally{await browser.close();}
+          })().catch(error=>{console.error(error);process.exitCode=1;});
+          NODE
