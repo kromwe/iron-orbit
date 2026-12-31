@@ -1,43 +1,29 @@
-name: Campaign outcome probe
+name: Review Campaign map screenshots
 on:
   push:
     branches: [codex/campaign-outcomes-probe-0188]
 permissions:
-  contents: read
+  actions: read
 jobs:
-  maps:
+  preview:
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
-    container:
-      image: mcr.microsoft.com/playwright:v1.57.0-noble@sha256:3bed4b1a12f2338642f3d8cba28e291deef3c66bd4a964bbeb3e57bbff511dbd
-      options: --ipc=host
-    strategy:
-      fail-fast: false
-      matrix:
-        browser: [chromium, webkit]
+    timeout-minutes: 9
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 24
-      - run: npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.57.0
-      - name: Check release digests
-        if: matrix.browser == 'chromium'
-        run: |
-          git config --global --add safe.directory "$GITHUB_WORKSPACE"
-          node tools/dev.cjs hashes --write
-          git diff --exit-code HEAD -- index.html sw.js
-          node tools/dev.cjs integrity
-      - name: Check maps and capture screenshots
+      - name: Locate rendered Chromium screenshots
         env:
-          IRON_ORBIT_BROWSER: ${{ matrix.browser }}
-          IRON_ORBIT_CAMPAIGN_OUTCOMES: '1'
+          GH_TOKEN: ${{ github.token }}
         run: |
-          export NODE_PATH="$RUNNER_TEMP/pw/node_modules"
-          export IRON_ORBIT_SCREENSHOT_DIR="$RUNNER_TEMP/campaign-outcomes"
-          node tests/emergency-resupply-browser.cjs
-      - uses: actions/upload-artifact@v6
-        if: always()
-        with:
-          name: campaign-outcomes-${{ matrix.browser }}
-          path: ${{ runner.temp }}/campaign-outcomes/
+          cd "$RUNNER_TEMP"
+          for attempt in $(seq 1 22); do
+            if gh run download 52897275197 -R kromwe/iron-orbit -n viewport-layout-chromium -D review; then
+              break
+            fi
+            sleep 15
+          done
+          cd review
+          for name in available locked-fortress closed-and-playable secured; do
+            path="campaign-outcomes-$name-1280x800-chromium.png"
+            test -s "$path"
+            convert "$path" -resize 800x500 -quality 78 "$name.jpg"
+            base64 -w 1400 "$name.jpg" | sed "s/^/PREVIEW $name /"
+          done
