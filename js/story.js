@@ -434,7 +434,14 @@ function recordArcadeOutcome(won, fortress) {
     arcade.wins++;
     if (fortress) arcade.fortresses++;
   }
-  arcadeRecord(arcade.wins);
+  const best=arcadeRecord(arcade.wins,arcade.combatProfile);
+  if(!won&&!arcade.lab){
+    const {wins,fortresses,enemies,deployments,previousBest}=arcade;
+    try{
+      localStorage.setItem('ironOrbitArcadeLast.'+arcade.combatProfile,
+        JSON.stringify({wins,fortresses,enemies,deployments,previousBest,best}));
+    }catch{}
+  }
 }
 
 function validArcadeCheckpoint(state) {

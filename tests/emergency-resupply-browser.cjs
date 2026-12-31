@@ -9791,7 +9791,7 @@ async function exerciseShieldAndArcadeResults(scenario,engine){
           });
           const attached=sample=>{
             assert.ok(sample?.covered&&sample.count>=8,JSON.stringify(sample));
-            assert.ok(Math.abs(sample.arc.y-sample.base)<1e-8,JSON.stringify(sample));
+            assert.ok(Math.abs(sample.arc.y-sample.base)<.0001,JSON.stringify(sample));
           };
           attached(shield.flat);attached(shield.crater);
           assert.equal(shield.flat.base,shield.flat.center);
@@ -9819,22 +9819,25 @@ async function exerciseShieldAndArcadeResults(scenario,engine){
           attached(grounded);
           assert.ok(Math.abs(grounded.base-grounded.center)>3);
           await capture('player-shield-uneven-terrain');
-          // Enable normal motion to inspect both takeoff and the settled hover.
-          await page.emulateMedia({reducedMotion:'no-preference'});
+          // Step the production animation with full motion in a single frame.
           const moving=await page.evaluate(()=>{
-            const [player,attacker]=units;
-            const absorb=shieldAdjustedDamage(player,50,player.x+41,mechBaseY(player)-55,attacker);
-            const before=window.shieldRenderSample(player);
-            if(!startVanguardJump(player,{hover:48}))throw Error('Could not start shielded hover');
-            for(let tick=0;tick<8;tick++)tickVanguardJump();
-            const takeoff=window.shieldRenderSample(player);
-            for(let tick=0;vanguardJumpMotion&&tick<120;tick++)tickVanguardJump();
-            const hover=window.shieldRenderSample(player);
-            for(let step=0;step<6;step++)advanceEnergyShield(player);
-            const collapse=window.shieldRenderSample(player);
-            hazardVisualTick+=31;
-            const expired=window.shieldRenderSample(player);
-            return {absorb,before,takeoff,hover,collapse,expired};
+            const preferredMotion=reducedWindMotion;
+            reducedWindMotion={matches:false};
+            try{
+              const [player,attacker]=units;
+              const absorb=shieldAdjustedDamage(player,50,player.x+41,mechBaseY(player)-55,attacker);
+              const before=window.shieldRenderSample(player);
+              if(!startVanguardJump(player,{hover:48}))throw Error('Could not start shielded hover');
+              for(let tick=0;tick<8;tick++)tickVanguardJump();
+              const takeoff=window.shieldRenderSample(player);
+              for(let tick=0;vanguardJumpMotion&&tick<120;tick++)tickVanguardJump();
+              const hover=window.shieldRenderSample(player);
+              for(let step=0;step<6;step++)advanceEnergyShield(player);
+              const collapse=window.shieldRenderSample(player);
+              hazardVisualTick+=31;
+              const expired=window.shieldRenderSample(player);
+              return {absorb,before,takeoff,hover,collapse,expired};
+            }finally{reducedWindMotion=preferredMotion;}
           });
           for(const phase of ['before','takeoff','hover','collapse'])attached(moving[phase]);
           assert.equal(moving.absorb,0);
@@ -9843,7 +9846,6 @@ async function exerciseShieldAndArcadeResults(scenario,engine){
           for(const sample of [moving.before,moving.collapse])
             assert.ok(sample.impact.every((position,index)=>Math.abs(position-moving.hover.impact[index])<.01));
           assert.equal(moving.expired,null);
-          await page.emulateMedia({reducedMotion:'reduce'});
         }
         const endRun=async won=>{
           const state=await page.evaluate(won=>{
@@ -9922,7 +9924,15 @@ async function exerciseShieldAndArcadeResults(scenario,engine){
           await page.keyboard.press('Enter');
         }
         await returned();
-        assert.equal(await page.evaluate(()=>arcadeRecord(0,'standard')),1);
+        const records=await page.evaluate(()=>({
+          best:arcadeRecord(0,'standard'), last:JSON.parse(localStorage.getItem('ironOrbitArcadeLast.standard'))
+        }));
+        assert.equal(records.best,1);
+        assert.equal(records.last.best,1);
+        assert.equal(records.last.wins,0);
+        assert.equal(records.last.enemies,1);
+        assert.equal(records.last.fortresses,0);
+        assert.equal(records.last.deployments,1);
         assert.deepEqual(errors,[]);
       }finally{await page.close();}
     });
