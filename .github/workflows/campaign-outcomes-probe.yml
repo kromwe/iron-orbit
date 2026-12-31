@@ -22,7 +22,7 @@ jobs:
           done
           cd review
           for name in available locked-fortress closed-and-playable secured; do
-            path="campaign-outcomes-$name-1280x800-chromium.png"
+            path=$(find . -name "campaign-outcomes-$name-1280x800-chromium.png" -print -quit)
             test -s "$path"
             convert "$path" -resize 800x500 -quality 78 "$name.jpg"
             base64 -w 1400 "$name.jpg" | sed "s/^/PREVIEW $name /"
