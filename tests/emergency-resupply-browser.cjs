@@ -5669,7 +5669,7 @@ async function exerciseRegionalCampaignCombat(page){
   }
   const low=await deployRegion('breadbasket',false);
   assert.equal(low.roster.length,1);
-  assert.deepEqual(low.vehicles.map(vehicle=>vehicle.id),['scouter']);
+  assert.deepEqual(low.vehicles.map(vehicle=>vehicle.id),['barrage']);
   let shotsFired=0;
   while(shotsFired<6&&!await page.evaluate(()=>over)){
     await playerAttack();

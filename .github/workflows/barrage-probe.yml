@@ -1,0 +1,31 @@
+name: Barrage regional combat verification
+on:
+  push:
+    branches: [codex/barrage-probe-0189]
+permissions:
+  contents: read
+jobs:
+  regional:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    container:
+      image: mcr.microsoft.com/playwright:v1.57.0-noble@sha256:3bed4b1a12f2338642f3d8cba28e291deef3c66bd4a964bbeb3e57bbff511dbd
+      options: --ipc=host
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.57.0
+      - name: Verify a live low-threat Barrage encounter
+        env:
+          IRON_ORBIT_BROWSER: ${{ matrix.browser }}
+          IRON_ORBIT_REGIONAL_COMBAT_ONLY: '1'
+        run: |
+          export NODE_PATH="$RUNNER_TEMP/pw/node_modules"
+          export IRON_ORBIT_SCREENSHOT_DIR="$RUNNER_TEMP/barrage"
+          node tests/emergency-resupply-browser.cjs
