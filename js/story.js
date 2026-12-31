@@ -395,7 +395,7 @@ function startArcade() {
   campaign = null;
   arcade = createArcadeRun();
   arcade.previousBest=arcadeRecord(0,arcade.combatProfile);
-  deploy();
+  deploy(false,'arcade');
 }
 
 function advanceArcade() {
@@ -424,7 +424,10 @@ function arcadeRecord(wins,profile=battleProfile) {
   }
 }
 
+const recordedArcadeBattle=new WeakMap();
 function recordArcadeOutcome(won, fortress) {
+  if(!arcade||recordedArcadeBattle.get(arcade)===round)return;
+  recordedArcadeBattle.set(arcade,round);
   arcade.enemies += typeof campaignBattleEliminations==='function'?campaignBattleEliminations():
     !fortress?units.slice(1).filter(unit=>unit.hp<=0).length:0;
   if (won) {

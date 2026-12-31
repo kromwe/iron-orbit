@@ -33,6 +33,7 @@ for(round=1;round<=21;round++){
   assert.ok(validArcadeCheckpoint(state));
   assert.equal(new Set(arcade.recent).size,Math.min(4,phase));
   recordArcadeOutcome(round<21,phase===5);
+  recordArcadeOutcome(round<21,phase===5);
 }
 assert.equal(arcade.wins,20);
 assert.equal(arcade.fortresses,4);

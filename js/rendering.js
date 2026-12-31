@@ -405,7 +405,7 @@ function mech(unit,index,battle=false,shieldPoints){
 function drawMechArt(unit, index, battle, shieldPoints) {
   if(battle&&typeof groundVehicle==='function'&&groundVehicle(unit)){drawGroundVehicle(g,unit);return;}
   if(battle&&typeof quadMech==='function'&&quadMech(unit)&&drawQuadMech(unit))return;
-  if(battle&&typeof heavyMech==='function'&&heavyMech(unit)&&drawHeavyMech(unit))return;
+  if(battle&&typeof heavyMech==='function'&&heavyMech(unit)&&drawHeavyMech(unit,shieldPoints))return;
   if(battle&&typeof isEnforcer==='function'&&isEnforcer(unit)&&drawEnforcer(unit))return;
   if(battle&&typeof isJackal==='function'&&isJackal(unit)&&drawJackal(unit))return;
   if(battle&&typeof isStalker==='function'&&isStalker(unit)&&drawStalker(unit))return;
@@ -1471,6 +1471,11 @@ function playerShieldRadii(points,x,floor){
   return [width*fit,height*fit];
 }
 
+function mechEnergyShieldVisible(unit){
+  return unit.hp>0&&(shieldAbsorption(unit)||
+    !windMotionReduced()&&hazardVisualTick-(shieldVisuals.get(unit)?.offline??-Infinity)<30);
+}
+
 function drawPlayerEnergyShield(unit,points) {
   if(!unit||unit.hp<=0)return;
   const strength=shieldAbsorption(unit), state=shieldVisuals.get(unit);
@@ -1478,7 +1483,7 @@ function drawPlayerEnergyShield(unit,points) {
   if(!strength&&(age>=30||reduced))return;
   const time=reduced?0:hazardVisualTick;
   const spec=typeof siegeMech==='function'&&siegeMech(unit);
-  const floor=ground(unit.x)+2;
+  const floor=mechBaseY(unit);
   const [radiusX,radiusY]=points?.length?playerShieldRadii(points,unit.x,floor):
     spec?[spec.width*.53,spec.height+8]:[57*mechScale(unit),105*mechScale(unit)];
   const rate=strength || .35*(1-age/30);
@@ -1525,7 +1530,7 @@ function drawPlayerEnergyShield(unit,points) {
   for(const ripple of state?.ripples??[]){
     const elapsed=hazardVisualTick-ripple.tick;
     if(elapsed>=30)continue;
-    const bearing=Math.atan2((ripple.y-floor)/radiusY,(ripple.x-unit.x)/radiusX);
+    const bearing=Math.atan2(ripple.offsetY/radiusY,ripple.offsetX/radiusX);
     const x=Math.cos(bearing)*radiusX*.93,y=Math.min(-2,Math.sin(bearing)*radiusY*.93);
     const width=reduced?17:5+elapsed*1.45;
     if(elapsed<10){
@@ -1647,13 +1652,17 @@ if(typeof drawCombatAircraft==='function')drawCombatAircraft();
 if (typeof drawReserveWrecks === 'function') drawReserveWrecks();
 const visibleUnits=units.filter((unit,index)=>(!fortress||index!==1)&&
   !(typeof reservePodOwnsMech==='function'&&reservePodOwnsMech(unit)));
-const player=units[0];
-const shieldPoints=player?.hp>0&&(shieldAbsorption(player)||
-  hazardVisualTick-(shieldVisuals.get(player)?.offline??-Infinity)<30)?[]:undefined;
+const shields=[];
 // Wrecks are scenery. Draw them behind operational units even if their roster entry is later.
 visibleUnits.forEach((u,i)=>{if(u.hp<=0)mech(u,i,true);});
-visibleUnits.forEach((u,i)=>{if(u.hp>0)mech(u,i,true,u===player?shieldPoints:undefined);});
-drawPlayerEnergyShield(player,shieldPoints);for(const u of visibleUnits)if(u.enemyUnitId==='leviathan')drawPlayerEnergyShield(u);drawMechHitEffects();drawImpactSparks();effects.forEach(impactFX);if (typeof drawReservePod === 'function') drawReservePod();if(typeof drawCampaignReinforcements==='function')drawCampaignReinforcements();g.restore();
+visibleUnits.forEach((u,i)=>{
+  if(u.hp<=0)return;
+  const points=(u===units[0]||u.enemyUnitId==='leviathan')&&mechEnergyShieldVisible(u)?[]:undefined;
+  mech(u,i,true,points);
+  if(points)shields.push({unit:u,points});
+});
+for(const {unit,points} of shields)drawPlayerEnergyShield(unit,points);
+drawMechHitEffects();drawImpactSparks();effects.forEach(impactFX);if (typeof drawReservePod === 'function') drawReservePod();if(typeof drawCampaignReinforcements==='function')drawCampaignReinforcements();g.restore();
 let vignette=g.createRadialGradient(W/2,H/2,H*.35,W/2,H/2,W*.65);vignette.addColorStop(0,'#0000');vignette.addColorStop(1,'#02081188');g.fillStyle=vignette;g.fillRect(0,0,W,H);drawOrbital();if(fortress)drawFortressVictory();
 if (scavengerQueue.length) {
   g.save();

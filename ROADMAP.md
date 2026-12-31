@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](docs/galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Latest merged release is **v2.23.1.4 / BUILD 0187** (PR #203). Campaign outcomes and strategic navigation are in review for BUILD 0188. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
+Latest merged release is **v2.23.1.5 / BUILD 0188** (PR #204). Energy shield positioning and Arcade navigation are in development for **v2.23.1.6 / BUILD 0189**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
 
 The [master development roadmap](docs/ROADMAP.md) is the authoritative source for scope and acceptance criteria.
 
@@ -69,10 +69,18 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 5g | v2.23.1.1 | Unit presentation and environment artwork polish | Merged, BUILD 0184 |
 | 5h | v2.23.1.2 | Guided controls and full cockpit brightness | Merged, BUILD 0185 |
 | 5i | v2.23.1.3 | Chassis reward voice, Orbital Strike training and Command Center salvos | Merged, BUILD 0186 |
-| 5j | v2.23.1.4 | Combat HUD and acting faction identity | Merged, BUILD 0187 |
-| 5k | v2.23.1.5 | Campaign outcomes and strategic navigation | In review, BUILD 0188 |
-| 5 | v2.24.0 | Release candidate and final launch readiness | Planned |
-| 5 | v3.0.0 | Steam release — 20 launch sectors | Planned |
+| 5j | v2.23.1.4 | Combat HUD and faction identity | Merged through PR #203, BUILD 0187 |
+| 5k | v2.23.1.5 | Campaign outcomes and strategic navigation | Merged through PR #204, BUILD 0188 |
+| 5l | v2.23.1.6 | Energy shield positioning and Arcade navigation | In development, BUILD 0189 |
+| 5 | v2.23.2 | Final Gameplay and Audio Polish | Proposed |
+| 5 | v2.23.3 | Lifetime Statistics and Achievements | Proposed |
+| 5 | v2.23.4 | Arcade Scoring and Leaderboards | Proposed |
+| 5 | v2.23.5 | Platform Services and Save Migration | Proposed |
+| 5 | v2.23.6 | Steamworks SDK Integration | Proposed |
+| 5 | v2.23.7 | Steam Services | Proposed |
+| 5 | v2.23.8 | Steam Platform Polish | Proposed |
+| 5 | v2.24.0 | Release Candidate | Proposed |
+| 5 | v3.0.0 | Commercial Steam Release | Proposed |
 
 v2.21.3 uses the new threat estimates to support the Campaign Progression and Faction Identity. Modular military installations, fortress and boss redesign follows in v2.21.4, using the established combat and logistics rules as the balance baseline. See the [detailed v2.21.4 scope](docs/ROADMAP.md#v2214--modular-military-installations-fortress-and-boss-redesign).
 
@@ -186,3 +194,19 @@ Holographic title, Mission Control, setup and settings are implemented in the de
 - See the [combat balance and validation report](docs/combat-balance-v2.19.7.md) for the formation tuning, paired simulation results and remaining hardware acceptance.
 
 Dedicated fortress and boss balance, Arcade scoring and achievements remain future work.
+
+## Proposed Steam release preparation
+
+The milestones below are planning targets. BUILD 0189 does not include Steam platform development.
+
+- **v2.23.2 — Final Gameplay and Audio Polish.** Audit all sound effects, produce and integrate missing effects, and normalize mixing and volume. Review campaign difficulty and progression, fortress and boss balance, long-session performance and memory, remaining artwork diversity, commercial licensing and asset provenance.
+- **v2.23.3 — Lifetime Statistics and Achievements.** Build a data-driven framework for approximately 35 launch achievements with artwork, descriptions and persistent lifetime combat statistics. Cover Campaign, Arcade, fortress and recovery milestones. Track achievements offline and prepare for Steamworks compatibility.
+- **v2.23.4 — Arcade Scoring and Leaderboards.** Define data-driven scores and personal records, with a framework for global and friends leaderboards. Rank survival, high scores, fortress destruction and hostile chassis destruction. Exclude developer and test sessions and review competitive score integrity.
+- **v2.23.5 — Platform Services and Save Migration.** Abstract platform services while preserving browser functionality. Move packaged editions to file-based saves with safe migration, Steam Cloud-compatible structure, corruption protection and recovery. Separate device preferences from portable data.
+- **v2.23.6 — Steamworks SDK Integration.** Evaluate maintained native bindings. Integrate through Electron’s main process and a secure preload interface. Preserve renderer sandboxing and context isolation. Initialize and shut down Steam on Windows and Linux, with graceful offline and non-Steam operation.
+- **v2.23.7 — Steam Services.** Integrate Steam Cloud, Steam Achievements, Steam Statistics and global and friends leaderboards. Reconcile offline changes and validate saves across devices.
+- **v2.23.8 — Steam Platform Polish.** Validate Rich Presence, the Steam Overlay, Steam Input, controller glyphs, suspend and resume, and physical Steam Deck behavior. Prepare for Steam Deck Verified and evaluate Remote Play Together for Local multiplayer.
+- **v2.24.0 — Release Candidate.** Complete the 20-sector, 115-mission playthrough and full regression validation. Complete final balance and accessibility review, commercial licensing verification, Steam AI content disclosure preparation, Windows and Steam Deck packaging validation, critical defect closure, and store and promotional asset readiness.
+- **v3.0.0 — Commercial Steam Release.** Publish the Steam store release and production Windows and Steam Deck-compatible distributions. Deliver the launch trailer and promotional screenshots, and complete final release acceptance.
+
+Post-launch possibilities include Steam Trading Cards, five collectible badge levels and a foil badge, profile backgrounds, emoticons, Steam Workshop support, additional campaign sectors, and additional chassis and battlefield environments.

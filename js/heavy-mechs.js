@@ -233,8 +233,8 @@ function drawHellfireWreck(unit,spec,facing){
   });
 }
 
-function drawHeavyMech(unit) {
-  if(typeof siegeMech==='function'&&siegeMech(unit))return drawSiegeMech(unit);
+function drawHeavyMech(unit,shieldPoints) {
+  if(typeof siegeMech==='function'&&siegeMech(unit))return drawSiegeMech(unit,shieldPoints);
   if(!heavyImages.size)return false;
   const spec=heavyMech(unit), reduced=windMotionReduced(), facing=aimFacing(unit,unit.angle);
   drawHeavyDebris(unit,spec,reduced);

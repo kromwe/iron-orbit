@@ -453,6 +453,11 @@ jobs:
           IRON_ORBIT_BATTLEFIELD_LAYOUTS: 1
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
         run: node tests/emergency-resupply-browser.cjs
+      - name: Verify shield terrain support and Arcade results
+        env:
+          IRON_ORBIT_SHIELD_ARCADE: 1
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+        run: node tests/emergency-resupply-browser.cjs
       - uses: actions/upload-artifact@v6
         if: always()
         with:

@@ -9723,6 +9723,213 @@ async function exerciseCombatFactionConsole(scenario, engine) {
   }
 }
 
+async function exerciseShieldAndArcadeResults(scenario,engine){
+  const sizes=[{width:1280,height:800},{width:1280,height:720},{width:1112,height:834},
+    {width:1920,height:1080},{width:2560,height:1440}];
+  for(const viewport of sizes){
+    const tag=viewport.width+'x'+viewport.height;
+    await scenario('shield-and-results-'+tag,async browser=>{
+      const page=await browser.newPage({viewport,hasTouch:true,reducedMotion:'reduce'});
+      const errors=[];
+      page.on('pageerror',error=>errors.push(error.message));
+      const capture=label=>page.screenshot({path:path.join(output,'build0189-'+label+'-'+tag+'-'+engine.name()+'.png')});
+      const ready=()=>page.waitForFunction(()=>inMatch&&mode==='arcade'&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending());
+      const reports=page.locator('#result');
+      const play=page.locator('#resultAction');
+      const menu=page.locator('#resultMenu');
+      const focus=()=>page.evaluate(()=>document.activeElement.id);
+      try{
+        await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+        await page.locator('#titleStart').click();
+        await page.locator('#newSetup').click();
+        await page.locator('[data-command-mode="arcade"]').click();
+        await page.locator('#new').click();
+        await ready();
+        if(viewport.height===800){
+          const shield=await page.evaluate(async()=>{
+            cancelAI();
+            const [player,unit]=units;
+            Object.assign(unit,{enemyUnitId:'leviathan',t:2,max:1500,hp:1500,x:Math.round(W*.69),angle:156});
+            player.t=0;player.x=Math.round(W*.24);
+            await preloadSiegeMechs('leviathan');
+            turn=0;busy=false;
+            terrain.fill(Math.round(H*.76));terrainRevision++;
+            window.shieldRenderSample=unit=>{
+              const paint=drawPlayerEnergyShield, ellipse=g.ellipse;
+              let frame,result;
+              drawPlayerEnergyShield=(candidate,points)=>{
+                if(candidate!==unit)return paint(candidate,points);
+                frame={candidate,points,arcs:[],impacts:[]};
+                result=frame;
+                try{return paint(candidate,points);}
+                finally{frame=null;}
+              };
+              g.ellipse=function(x,y,rx,ry,angle,start,end){
+                if(frame){
+                  const {a,d,e,f}=this.getTransform();
+                  if(start===Math.PI&&end===2*Math.PI)frame.arcs.push({x:e/a+x,y:f/d+y,rx,ry});
+                  else if(start===0&&end===2*Math.PI)frame.impacts.push([x,y]);
+                }
+                return ellipse.apply(this,arguments);
+              };
+              try{combatShake=null;draw();}
+              finally{g.ellipse=ellipse;drawPlayerEnergyShield=paint;}
+              if(!result)return null;
+              const {points,arcs:[arc],impacts}=result;
+              const base=mechBaseY(unit);
+              const covered=points.every(([px,py])=>Math.hypot(
+                (Math.abs(px-unit.x)+5)/arc.rx,Math.max(0,base-py+5)/arc.ry)<=1+1e-8);
+              return {base,center:ground(unit.x),arc,covered,count:points.length,impact:impacts[0]};
+            };
+            const flat=window.shieldRenderSample(unit);
+            player.orbitalCharge=100;player.orbitalUsed=false;player.hasFired=false;
+            if(!launchOrbital(unit.x))throw Error('Could not launch orbital terrain fixture');
+            orbitalBeam.age=orbital.impactVisual-1;
+            tickOrbital();
+            const crater=window.shieldRenderSample(unit);
+            return {flat,crater,leviathanAlive:unit.hp>0,shield:shieldAbsorption(unit)};
+          });
+          const attached=sample=>{
+            assert.ok(sample?.covered&&sample.count>=8,JSON.stringify(sample));
+            assert.ok(Math.abs(sample.arc.y-sample.base)<1e-8,JSON.stringify(sample));
+          };
+          attached(shield.flat);attached(shield.crater);
+          assert.equal(shield.flat.base,shield.flat.center);
+          assert.ok(shield.crater.center-shield.crater.base>8,JSON.stringify(shield.crater));
+          assert.ok(shield.crater.impact&&shield.leviathanAlive&&shield.shield===.20);
+          await capture('leviathan-orbital-crater');
+          const eroded=await page.evaluate(()=>{
+            const unit=units[1];
+            orbitalBeam=null;busy=false;cancelAI();
+            for(const x of [unit.x-29,unit.x+29,unit.x])
+              excavateTerrain(x,ground(x),56,4);
+            return window.shieldRenderSample(unit);
+          });
+          attached(eroded);
+          assert.ok(eroded.base>shield.crater.base+4);
+          const grounded=await page.evaluate(()=>{
+            const player=units[0];
+            turn=0;busy=false;player.hasFired=false;
+            player.energyShield={step:0,version:2};
+            const floor=ground(player.x);
+            for(let x=Math.round(player.x)-70;x<=player.x+70;x++)terrain[x]=floor+.22*(x-player.x);
+            terrainRevision++;
+            return window.shieldRenderSample(player);
+          });
+          attached(grounded);
+          assert.ok(Math.abs(grounded.base-grounded.center)>3);
+          await capture('player-shield-uneven-terrain');
+          // Enable normal motion to inspect both takeoff and the settled hover.
+          await page.emulateMedia({reducedMotion:'no-preference'});
+          const moving=await page.evaluate(()=>{
+            const [player,attacker]=units;
+            const absorb=shieldAdjustedDamage(player,50,player.x+41,mechBaseY(player)-55,attacker);
+            const before=window.shieldRenderSample(player);
+            if(!startVanguardJump(player,{hover:48}))throw Error('Could not start shielded hover');
+            for(let tick=0;tick<8;tick++)tickVanguardJump();
+            const takeoff=window.shieldRenderSample(player);
+            for(let tick=0;vanguardJumpMotion&&tick<120;tick++)tickVanguardJump();
+            const hover=window.shieldRenderSample(player);
+            for(let step=0;step<6;step++)advanceEnergyShield(player);
+            const collapse=window.shieldRenderSample(player);
+            hazardVisualTick+=31;
+            const expired=window.shieldRenderSample(player);
+            return {absorb,before,takeoff,hover,collapse,expired};
+          });
+          for(const phase of ['before','takeoff','hover','collapse'])attached(moving[phase]);
+          assert.equal(moving.absorb,0);
+          assert.ok(moving.takeoff.base<moving.before.base&&moving.hover.base<moving.takeoff.base);
+          assert.ok([moving.before,moving.hover,moving.collapse].every(sample=>sample.impact));
+          for(const sample of [moving.before,moving.collapse])
+            assert.ok(sample.impact.every((position,index)=>Math.abs(position-moving.hover.impact[index])<.01));
+          assert.equal(moving.expired,null);
+          await page.emulateMedia({reducedMotion:'reduce'});
+        }
+        const endRun=async won=>{
+          const state=await page.evaluate(won=>{
+            cancelAI();turn=0;busy=false;orbitalBeam=null;vanguardJumpMotion=null;
+            resetAtmosphere();resetAircraftSupport();
+            const [pilot,opponent]=units;
+            pilot.hp=won?pilot.max:0;
+            delete pilot.vanguardJump;
+            opponent.hp=won?0:opponent.max;
+            units.length=2;
+            if(!won){
+              units.push({...opponent,hp:0,x:opponent.x-85});
+              arcade.lostChassis=types.map((_,i)=>i).filter(i=>i!==pilot.t);
+            }
+            finish();
+            for(let tick=0;battleEnding&&tick<500;tick++)tickBattleEnding();
+            // A subsequent settlement and repeated report paints cannot add credit.
+            finish();resultScreen();resultScreen();
+            return {token,wins:arcade.wins,enemies:arcade.enemies,fortresses:arcade.fortresses};
+          },won);
+          await reports.waitFor();
+          return state;
+        };
+        const completed=await endRun(true);
+        assert.deepEqual([completed.wins,completed.enemies,completed.fortresses],[1,1,0]);
+        assert.equal(await menu.isHidden(),true);
+        assert.match(await play.textContent(),/^NEXT (BATTLE|MISSION)$/);
+        if(viewport.height===800){
+          await play.click();
+          await ready();
+          assert.equal(await page.evaluate(()=>round),2);
+        }else{
+          await page.evaluate(()=>startArcade());
+          await ready();
+        }
+        const defeat=await endRun(false);
+        assert.equal(defeat.enemies,viewport.height===800?2:1);
+        assert.equal(await play.textContent(),'Ⓐ PLAY AGAIN');
+        assert.equal(await menu.textContent(),'Ⓑ MAIN MENU');
+        assert.equal(await focus(),'resultAction');
+        await assertUnscrolled(page,'#resultPanel,#resultDetails,.result-actions');
+        const [first,second]=await Promise.all([play.boundingBox(),menu.boundingBox()]);
+        assert.ok(first.x+first.width<second.x&&Math.abs(first.y-second.y)<=1&&Math.min(first.height,second.height)>=44);
+        await capture('arcade-final');
+        const returned=()=>page.waitForFunction(()=>!inMatch&&!arcade&&!$('commandHome').hidden&&requestedTheme===mainTheme);
+        if(viewport.height===800){
+          await page.keyboard.press('ArrowRight');
+          assert.equal(await focus(),'resultMenu');
+          await page.keyboard.press('ArrowLeft');
+          assert.equal(await focus(),'resultAction');
+          await page.keyboard.press('Tab');
+          assert.equal(await focus(),'resultMenu');
+          await page.keyboard.press('Shift+Tab');
+          assert.equal(await focus(),'resultAction');
+          await play.click({clickCount:2});
+          await ready();
+          assert.deepEqual(await page.evaluate(()=>({round,wins:arcade.wins,enemies:arcade.enemies,
+            fortresses:arcade.fortresses,deployments:arcade.deployments,best:arcadeRecord(0),token})),
+            {round:1,wins:0,enemies:0,fortresses:0,deployments:1,best:1,token:defeat.token+2});
+          await endRun(false);
+          await page.evaluate(()=>{
+            const pad={id:'Arcade results standard pad',connected:true,mapping:'standard',index:0,
+              axes:[0,0,0,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))};
+            window.arcadeResultPad=pad;navigator.getGamepads=()=>[pad];
+          });
+          await page.waitForFunction(()=>controllerOrdnanceMode);
+          await page.evaluate(()=>arcadeResultPad.buttons[15]={pressed:true,value:1});
+          await page.waitForFunction(()=>document.activeElement.id==='resultMenu');
+          await page.evaluate(()=>arcadeResultPad.buttons[15]={pressed:false,value:0});
+          await page.evaluate(()=>arcadeResultPad.buttons[1]={pressed:true,value:1});
+        }else if(viewport.height===720)await page.keyboard.press('Escape');
+        else if(viewport.width===1112)await menu.tap();
+        else if(viewport.width===1920)await menu.click();
+        else{
+          await page.keyboard.press('ArrowRight');
+          await page.keyboard.press('Enter');
+        }
+        await returned();
+        assert.equal(await page.evaluate(()=>arcadeRecord(0,'standard')),1);
+        assert.deepEqual(errors,[]);
+      }finally{await page.close();}
+    });
+  }
+  console.log('Leviathan terrain support and impact alignment, equipped hover and expiration, and final Arcade navigation passed.');
+}
+
 async function exerciseCampaignOutcomeMaps(scenario,engine){
   for(const viewport of [{width:1280,height:800},{width:1280,height:720},{width:1920,height:1080}]){
     const tag=viewport.width+'x'+viewport.height;
@@ -9955,6 +10162,10 @@ async function exerciseExpansionSessions(engine,mode,scenario) {
         finally{await browser.close();}
       };
       await exerciseExpansionSessions(engine,expansionMode,expansionScenario);
+      return;
+    }
+    if(process.env.IRON_ORBIT_SHIELD_ARCADE==='1'){
+      await exerciseShieldAndArcadeResults(scenario,engine);
       return;
     }
     if(process.env.IRON_ORBIT_CAMPAIGN_OUTCOMES==='1'){
@@ -10214,7 +10425,7 @@ async function exerciseExpansionSessions(engine,mode,scenario) {
               setAimAngle(player,angle,[0,180]);resetMechWeaponPoses();
               const points=[];
               mech(player,0,true,points);
-              const floor=ground(player.x)+2;
+              const floor=mechBaseY(player);
               const [rx,ry]=playerShieldRadii(points,player.x,floor);
               const covered=points.every(([x,y])=>
                 Math.hypot((Math.abs(x-player.x)+5)/rx,Math.max(0,floor-y+5)/ry)<=1+1e-9);
