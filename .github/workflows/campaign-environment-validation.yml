@@ -202,7 +202,13 @@ jobs:
       - *npm-cache
       - *image-npm
       - run: echo "IRON_ORBIT_SCREENSHOT_DIR=$RUNNER_TEMP/campaign-environments" >> "$GITHUB_ENV"
+      - name: Verify cinematic audio in live Campaign and Arcade combat
+        if: ${{ !cancelled() }}
+        env:
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+        run: node tests/sound-effects-browser.cjs
       - name: Verify Campaign startup from title and offline checkpoint reload
+        if: ${{ !cancelled() }}
         env:
           IRON_ORBIT_CAMPAIGN_STARTUP: 1
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
@@ -221,11 +227,6 @@ jobs:
           IRON_ORBIT_SECTOR_ONLY: 1
           IRON_ORBIT_BROWSER: webkit
         run: node tests/emergency-resupply-browser.cjs
-      - name: Verify cinematic audio in live Campaign and Arcade combat
-        if: ${{ !cancelled() }}
-        env:
-          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
-        run: node tests/sound-effects-browser.cjs
       - name: Validate battlefield controller input
         if: matrix.engine == 'chromium'
         run: IRON_ORBIT_CONTROL_HUB_ONLY=1 node tests/emergency-resupply-browser.cjs

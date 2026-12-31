@@ -21,7 +21,7 @@
     else document.addEventListener('DOMContentLoaded', showFailure, {once: true});
   }, true);
 </script>
-<link rel="stylesheet" href="./css/command.css?v=2.23.2" integrity="sha256-Dh+R+OpGsT5aG7ApsCgmDSdGDlA2q0FDCyATosopQ8k="></head>
+<link rel="stylesheet" href="./css/command.css?v=2.23.2" integrity="sha256-0+k2QkQiQfcJEu5sfogEgvm+t+QRVu00gEoydtCAoCc="></head>
 <body>
 <main>
 <section id="titleScreen" aria-labelledby="titleName">
@@ -141,9 +141,9 @@
         <input id="soundEffectsVolume" type="range" min="0" max="100" value="50"></label>
       <label class="music-volume" for="menuMusicVolume">Music Volume <span id="menuMusicPercent">30%</span>
         <input id="menuMusicVolume" type="range" min="0" max="100" value="30"></label>
-      <label><input id="combatVoiceEnabled" type="checkbox" checked> Onboard Computer Voice</label>
       <label class="music-volume" for="combatVoiceVolume">Voice Volume <span id="combatVoicePercent">50%</span>
         <input id="combatVoiceVolume" type="range" min="0" max="100" value="50"></label>
+      <label><input id="combatVoiceEnabled" type="checkbox" checked> Onboard Computer Voice</label>
       <label class="dev-mode"><span>DEV MODE</span><input id="devMode" type="checkbox" role="switch" aria-describedby="devModeDescription"><span id="devModeState" aria-hidden="true">OFF</span></label>
       <small id="devModeDescription"></small>
       <label><input id="inputDiagnosticsToggle" type="checkbox"> Input Diagnostics</label>

@@ -727,20 +727,19 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 
 #strategyBack {pointer-events:auto;min-height:0;max-width:100%;text-align:left}
 
-@media (max-height:850px) {
-  #menu #commandSettings {
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    align-items:center;
-    gap:7px 22px;
-    padding:16px 28px;
-  }
-  #commandSettings :is(header,.build-details,p,[data-command-back]) {grid-column:1 / -1}
-  #commandSettings h2 {font-size:clamp(27px,5vh,40px)}
-  #commandSettings p {margin:3px 0}
+#menu #commandSettings {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:center;
+  gap:9px 22px;
+  padding:clamp(16px,2.5vh,28px) 28px;
 }
+#commandSettings .music-volume {grid-column:auto;max-width:none}
+#commandSettings :is(header,.build-details,p,[data-command-back]) {grid-column:1 / -1}
+#commandSettings h2 {font-size:clamp(27px,5vh,40px)}
+#commandSettings p {margin:3px 0}
 
 @media (max-width:640px) {
-  #menu #commandSettings {grid-template-columns:minmax(0,1fr)}
+  #menu #commandSettings {padding-inline:16px;column-gap:12px}
 }
 
 /* Selection illumination stays inside the existing card footprints. */
