@@ -6335,7 +6335,8 @@ async function exerciseSectorCampaign(page,size) {
           return !!stage.dataset.orbitalAsset&&!$('strategyScene').getAttribute('src')&&map.length===missions.length&&
             map.every(node=>node.querySelector('.strategy-site-symbol'))&&unlocked.length===legal.length&&
             unlocked.some(node=>node===document.activeElement)&&
-            map.every(node=>legal.includes(node.dataset.destination)===node.matches('button'))&&
+            map.every(node=>node.matches('button')===
+              (legal.includes(node.dataset.destination)||node.dataset.status==='locked'))&&
             $('strategyProgressLabel').textContent==='Planet progress'&&
             $('strategyProgressCount').textContent==='0 / '+missions.length;
         }),'Planetary map renders shaded terrain, geographic mission nodes, per-planet progress and only accessible focus');
@@ -7715,8 +7716,8 @@ async function exerciseOrbitalArtwork(scenario,engine) {
       assert.equal(geometry.scene,null,label+' must not use an underlaid portrait');
       assert.match(geometry.original,/\/assets\/images\/strategic\/orbital\//,label);
       assert.ok(geometry.projected,label+' markers must follow the actual cover transform '+JSON.stringify(geometry));
-      assert.deepEqual(geometry.pins.map(pin=>pin.status),['completed',...Array(6).fill('available'),'locked'],label);
-      assert.equal(geometry.pins.filter(pin=>pin.active).length,6,label);
+      assert.deepEqual(geometry.pins.map(pin=>pin.status),['secured',...Array(6).fill('available'),'locked'],label);
+      assert.deepEqual(geometry.pins.map(pin=>pin.active),[false,...Array(7).fill(true)],label);
       for(const [i,pin] of geometry.pins.entries()){
         assert.ok(pin.shown&&pin.caption.left>=0&&pin.caption.right<=width+.5&&pin.caption.top>=0&&pin.caption.bottom<=height+.5,
           label+' marker '+i+' must have a visible, in-bounds caption');
@@ -9695,7 +9696,14 @@ async function exerciseCampaignOutcomeMaps(scenario,engine){
       page.on('pageerror',error=>errors.push(error.message));
       const marker=id=>page.locator('#strategyCards [data-destination="'+id+'"]');
       const view=name=>page.waitForFunction(name=>strategyView===name&&!$('strategy').hidden,name,{timeout:10000});
-      const capture=label=>page.screenshot({path:path.join(output,'campaign-outcomes-'+label+'-'+tag+'-'+engine.name()+'.png')});
+      const capture=async label=>{
+        await page.waitForFunction(()=>{
+          const art=strategyView==='missions'?$('strategy').querySelector('.strategy-surface'):$('strategyScene');
+          return art?.naturalWidth>0&&art.getBoundingClientRect().width>0&&
+            getComputedStyle(art).visibility==='visible';
+        });
+        return page.screenshot({path:path.join(output,'campaign-outcomes-'+label+'-'+tag+'-'+engine.name()+'.png')});
+      };
       try {
         await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
         await page.locator('#titleStart').click();
@@ -9803,7 +9811,7 @@ async function exerciseCampaignOutcomeMaps(scenario,engine){
         const closed=marker(ids.vellan);
         assert.equal(await closed.getAttribute('data-status'),'closed');
         assert.equal(await closed.evaluate(node=>node.tagName),'DIV');
-        assert.match(await closed.locator('.strategy-caption').innerText(),/^Vellan$/i);
+        assert.match((await closed.locator('.strategy-caption').innerText()).trim(),/^Vellan$/i);
         assert.equal(await closed.locator('small,.strategy-insignia,.strategy-completion').count(),0);
         assert.equal(await page.locator('#strategyProgress i.resolved').count(),1);
         assert.notEqual(await page.evaluate(()=>document.activeElement.dataset.destination),ids.vellan);
@@ -9834,19 +9842,18 @@ async function exerciseCampaignOutcomeMaps(scenario,engine){
         await page.evaluate(()=>controllerButton(0,controllerScope(),controllerContext(controllerScope())));
         await view('briefing');
 
-        // Exercise the secured marker with an unfinished operation on the same world.
+        // Exercise the secured marker alongside another playable world.
         const secured=await page.evaluate(()=>{
-          const definition=campaignGalaxy.sectors[0];
-          selectCampaignSector(definition);
+          selectCampaignSector(campaignGalaxy.sectors.find(sector=>sector.id==='breadbasket'));
           const sector=campaign.sector;
-          const planet=sector.planets.find(world=>sector.missions.filter(mission=>mission.planetId===world.id).length>1);
-          const mission=sector.missions.find(item=>item.planetId===planet.id&&!item.fortress);
+          const mission=sector.missions[0];
           if(!completeSectorMission(sector,mission,true))throw Error('Could not secure the fixture objective');
-          strategySystem=planet.systemId;strategyPlanet=planet.id;
-          openSectorMap('missions');
-          return mission.id;
+          const planet=sector.planets.find(world=>world.id===mission.planetId);
+          strategySystem=planet.systemId;
+          openSectorMap('system');
+          return planet.id;
         });
-        await view('missions');
+        await view('system');
         assert.match(await marker(secured).locator('.strategy-caption').innerText(),/SECURED/);
         assert.equal(await marker(secured).locator('.strategy-completion').count(),1);
         await capture('secured');
