@@ -6726,6 +6726,12 @@ async function exerciseSectorCampaign(page,size) {
       campaign.liberatedSectors=done.filter(id=>id!==done.at(-1));
       if(campaignLiberationProgress(campaign).victory)throw Error('Declared victory with a sector unfinished');
       campaign.liberatedSectors=done;
+      if(campaignLiberationProgress(campaign).victory)throw Error('An old sector flag overrode an unfinished archived sector');
+      for(const archived of campaign.sectorArchive){
+        for(let pending=sectorOperations(archived).available[0];pending;pending=sectorOperations(archived).available[0])
+          if(!completeSectorMission(archived,pending,true))throw Error('Cannot resolve '+pending.id);
+        if(sectorOperations(archived).status!=='secured')throw Error('Archive remains unfinished: '+archived.id);
+      }
       openSectorMap(campaignResultDestination(campaign).view);
     });
     await screen('campaign-victory');
@@ -6948,13 +6954,14 @@ async function exerciseExpandedBriefings(page) {
       }
       meetPrerequisites(mission);
       if(!sectorMissionAvailable(sector,mission))throw Error('Cannot reach '+mission.id);
-      const available=sector.missions.filter(item=>item.planetId===planet.id&&sectorMissionAvailable(sector,item));
+      const operations=sectorOperations(sector,sector.missions.filter(item=>item.planetId===planet.id));
       strategySystem=planet.systemId;
       const narrative=campaignMissionBriefing(sector,mission,planet);
       const key=combatVoiceKey(narrative.lines[0]);
       expansionExpected=expansionManifest.clips[key][1];
       openSectorMap('system');
-      return {text:narrative.story,key,planetId:planet.id,missionId:mission.id,available:available.map(item=>item.id)};
+      return {text:narrative.story,key,planetId:planet.id,missionId:mission.id,
+        available:operations.available.map(item=>item.id),locked:operations.locked.map(item=>item.id)};
     },stage);
     // Use the supported keyboard path for the rapid briefing sweep. Separate
     // gameplay checks cover pointer and touch navigation through both charts.
@@ -6963,8 +6970,13 @@ async function exerciseExpandedBriefings(page) {
     await page.keyboard.press('Enter');
     const missionCards=page.locator('#strategy[data-view="missions"] #strategyCards');
     await missionCards.waitFor();
-    const deployable=await missionCards.locator('button').evaluateAll(buttons=>buttons.map(button=>button.dataset.destination));
-    assert.deepEqual(deployable,briefing.available,'all eligible missions are deployable in '+briefing.planetId);
+    const buttons=await missionCards.locator('button').evaluateAll(nodes=>
+      nodes.map(button=>({id:button.dataset.destination,status:button.dataset.status})));
+    assert.deepEqual(buttons.filter(button=>button.status==='available').map(button=>button.id),
+      briefing.available,'all eligible missions are deployable in '+briefing.planetId);
+    assert.deepEqual(buttons.filter(button=>button.status==='locked').map(button=>button.id),
+      briefing.locked,'locked missions are independently inspectable in '+briefing.planetId);
+    assert.equal(buttons.length,briefing.available.length+briefing.locked.length);
     await missionCards.locator('button[data-destination="'+briefing.missionId+'"]').focus();
     await page.keyboard.press('Enter');
     await page.locator('#strategy[data-view="briefing"]').waitFor();
