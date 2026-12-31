@@ -6100,7 +6100,27 @@ async function exerciseSectorAtlas(page,includeSectors=true){
       }
 
       for(const systemId of record.buttons){
-        await page.locator('#strategyCards button[data-destination="'+systemId+'"]').click();
+        const destination=page.locator('#strategyCards button[data-destination="'+systemId+'"]');
+        const locked=await destination.getAttribute('data-status')==='locked';
+        await destination.click();
+        let originalSector;
+        if(locked){
+          assert.equal(await page.evaluate(()=>strategyView),'sector',systemId+' stays on the sector chart before unlock');
+          assert.match(await page.locator('#strategyIntel').innerText(),/prerequisites required|fortress locked/i);
+          originalSector=await page.evaluate(systemId=>{
+            const sector=campaign.sector;
+            const snapshot=structuredClone(sector);
+            const missions=sectorSystemMissions(sector,systemId);
+            const required=new Set(missions.flatMap(mission=>sectorPrerequisiteMissions(sector,mission)));
+            for(const mission of required)
+              if(!sectorResolution(sector).includes(mission.id)&&!completeSectorMission(sector,mission,true))
+                throw Error('Could not resolve atlas prerequisite '+mission.id);
+            openSectorMap('sector');
+            return snapshot;
+          },systemId);
+          assert.notEqual(await destination.getAttribute('data-status'),'locked');
+          await destination.click();
+        }
         await page.locator('#strategy[data-view="system"]').waitFor();
         const orbit=await page.evaluate(()=>{
           const model=strategySectorGeography(campaign.sector).systems.find(record=>record.id===strategySystem);
@@ -6156,6 +6176,10 @@ async function exerciseSectorAtlas(page,includeSectors=true){
         systems.push({title:presentation.title,data:screenshot.toString('base64')});
         await page.keyboard.press('Escape');
         assert.equal(await page.evaluate(()=>document.activeElement.dataset.destination),systemId);
+        if(originalSector)await page.evaluate(snapshot=>{
+          campaign.sector=snapshot;
+          openSectorMap('sector');
+        },originalSector);
         if(orbit.stars===2&&id==='mining-conflict')
           await page.evaluate(()=>{window.atlasBinary=campaign.sector.id;});
       }
