@@ -108,3 +108,48 @@ labBattleBalance=null;
 assert.ok(validAircraftSupport(airSave,'Desert','development',2,'arcade'),'later tuning retains saved aircraft armour');
 console.log('Arcade formation variety, limits, availability, scope, cooldowns and Balance Lab schema passed.');
 `);
+
+run(`
+{
+  const seeded=value=>()=>((value=(Math.imul(value,1664525)+1013904223)>>>0)/2**32);
+  const availableFactions=factions.filter(id=>fieldableFaction(phase3Forces,id));
+  const observed=new Set();
+  const priorRound=round;
+  const samples=2048;
+  const deployments=(battle,faction,seed)=>{
+    const human={hp:100};
+    const opponent={hp:100,ai:true,factionId:faction};
+    const roster=[human,opponent];
+    setupGroundOpponents('arcade',battle,roster,undefined,seeded(seed),battle%5===0);
+    assert.equal(roster[0],human);
+    assert.equal(roster[1],opponent);
+    return roster.slice(2);
+  };
+  for(const battle of [1,2,3,6,8,9,10]){
+    round=battle;
+    const {minimum,maximum}=groundSupportTier(battle);
+    let barrageAppearances=0;
+    for(let i=0;i<samples;i++){
+      const seed=Math.imul(i+1,0x9e3779b9), faction=availableFactions[i%availableFactions.length];
+      const vehicles=deployments(battle,faction,seed);
+      assert.equal(vehicles.length,battle%5===0?0:minimum+Math.floor(seeded(seed)()*(maximum-minimum+1)));
+      const ids=vehicles.map(vehicle=>vehicle.vehicleId);
+      assert.ok(vehicles.every(vehicle=>vehicle.factionId===faction&&phase3Forces.canField(faction,vehicle.vehicleId)));
+      assert.ok(ids.filter(id=>id==='barrage').length<=1);
+      ids.forEach(id=>observed.add(id));
+      barrageAppearances+=Number(ids.includes('barrage'));
+    }
+    if(battle===1)assert.equal(barrageAppearances,0);
+    if(battle===2){
+      assert.ok(barrageAppearances>0&&barrageAppearances<samples);
+      assert.equal(groundEncounterPolicy.arcade.barrage.weight,1.5);
+      console.log('Arcade battle 2 Barrage '+(100*barrageAppearances/samples).toFixed(1)+'% (n='+samples+').');
+    }
+  }
+  round=2;
+  for(let i=0;i<64;i++)assert.ok(deployments(2,'local-militia',i).every(vehicle=>vehicle.vehicleId!=='barrage'));
+  assert.deepEqual(observed,new Set(groundVehicleIds));
+  round=priorRound;
+}
+`);
+console.log('Arcade retains seeded vehicle counts, faction eligibility, diversity and fortress exclusions.');

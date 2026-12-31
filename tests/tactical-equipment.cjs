@@ -11,6 +11,7 @@ const game=read('game');
 vm.runInContext(game.slice(game.indexOf('function randomEnemyChassis'),game.indexOf('function start(advance')),context);
 vm.runInContext(`
 let hazardVisualTick=1, randomFraction=0, turn=0, over=false;
+const W=500, terrain=Array(W).fill(260);
 Math.random=()=>randomFraction;
 const player={t:0,x:90,hp:100,max:100,ammo:[0,1,1,1,1],equipment:{shield:1}};
 const enemy={t:2,x:400,hp:0,max:100,ai:true};
@@ -27,6 +28,7 @@ assert.equal(activateEquipment(player,'shield'),false);
 settleEquipmentAttack(enemy);
 assert.equal(shieldAbsorption(player),1,'miss causes no depletion');
 assert.equal(shieldAdjustedDamage(player,100,92,210,player),0);
+assert.deepEqual(shieldVisuals.get(player).ripples[0],{x:92,y:210,offsetX:2,offsetY:-50,tick:1});
 settleEquipmentAttack(player);
 assert.equal(shieldAbsorption(player),1,'self damage does not deplete shields');
 const hostile=(properties={})=>({ai:true,factionId:'crimson-dominion',...properties});

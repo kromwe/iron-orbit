@@ -749,7 +749,9 @@ function shieldAdjustedDamage(unit, damage, x, y, attacker) {
   if(!state.ripples.some(ripple=>ripple.tick===hazardVisualTick&&ripple.x===x&&ripple.y===y)){
     const newTick=state.ripples.at(-1)?.tick!==hazardVisualTick;
     state.ripples=state.ripples.filter(ripple=>hazardVisualTick-ripple.tick<30).slice(-3);
-    state.ripples.push({x,y,tick:hazardVisualTick});
+    // The impact direction belongs to the shield, even if the chassis moves
+    // or loses its footing while the ripple is still visible.
+    state.ripples.push({x,y,offsetX:x-unit.x,offsetY:y-mechBaseY(unit),tick:hazardVisualTick});
     if(newTick&&typeof playEnergyShieldCue==='function')playEnergyShieldCue('impact');
   }
   shieldVisuals.set(unit,state);

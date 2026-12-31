@@ -982,7 +982,7 @@ function renderCommandReport(win,terminal,settled,first){
     if(!settled?.consumed&&!win)action.textContent='PLANETARY OPERATIONS';
   }else if(win){
     $('resultTitle').textContent='BATTLE WON';
-    action.textContent='NEXT BATTLE';
+    action.textContent='NEXT MISSION';
     const distance=5-arcadeCycle(round);
     detail.textContent=distance?'Fortress Assault in '+distance+' '+(distance===1?'battle':'battles')+'.':
       'Fortress destroyed. A new battle cycle begins.';
@@ -991,8 +991,7 @@ function renderCommandReport(win,terminal,settled,first){
     $('resultTitle').textContent='ARCADE GAME OVER';
     detail.textContent='No reserves remaining.'+
       (arcade.wins>(arcade.previousBest??arcade.wins)?' · NEW PERSONAL BEST':'');
-    $('resultMenu').hidden=true;
-    action.textContent='START NEW RUN';
+    action.textContent='Ⓐ PLAY AGAIN';
     return [['Battles won',arcade.wins],['Fortresses destroyed',arcade.fortresses],
       ['Hostile units eliminated',arcade.enemies],['Combat units deployed',arcade.deployments??'Unrecorded'],
       ['Previous personal best',arcade.previousBest??'Unrecorded']];

@@ -75,14 +75,14 @@ for(let sample=0;sample<stats.seeds;sample++){
     if(sector.territory.tier===0){
       assert.equal(weakest.regional.roster.length,1);
       assert.equal(phase3Forces.enemyUnit(weakest.regional.roster[0].id).weightClass,'light');
-      assert.ok(weakest.regional.vehicles.length<=1&&weakest.regional.vehicles.every(vehicle=>vehicle.id==='scouter'));
+      assert.ok(weakest.regional.vehicles.length<=1&&weakest.regional.vehicles.every(vehicle=>['scouter','barrage'].includes(vehicle.id)));
       assert.deepEqual(weakest.regional.air,{});
     }
     for(const [offset,mission] of sector.missions.entries()){
       const plan=mission.regional;
       assert.ok(validCampaignRegionalPlan(mission),mission.id);
-      if(plan.tier===0)assert.ok(plan.vehicles.length<=1&&plan.vehicles.every(vehicle=>vehicle.id==='scouter'),mission.id);
-      if(plan.tier===1)assert.ok(plan.vehicles.length<=2&&plan.vehicles.every(vehicle=>['scouter','rampart'].includes(vehicle.id)),mission.id);
+      if(plan.tier===0)assert.ok(plan.vehicles.length<=1&&plan.vehicles.every(vehicle=>['scouter','barrage'].includes(vehicle.id)),mission.id);
+      if(plan.tier===1)assert.ok(plan.vehicles.length<=2&&plan.vehicles.every(vehicle=>['scouter','rampart','barrage'].includes(vehicle.id)),mission.id);
       assert.ok(mission.factions.every(id=>definition.factions.includes(id)||
         id===definition.stages[offset].assistance?.faction),mission.id);
       const scripted=definition.stages[offset].assistance||mission.operation?.kind==='contested';
@@ -162,6 +162,7 @@ for(const file of ['fortress-installation-art','fortress-installations']){
 vm.runInContext(`
 {
   let distinctPeak=0,lowPeaks=0,moderatePeaks=0;
+  const support=labels.map(label=>({label,encounters:0,before:0,after:0,types:{}}));
   for(let sample=0;sample<128;sample++){
     const seed=Math.imul(sample+1,0x9e3779b9)>>>0;
     const counts=bucket();
@@ -170,6 +171,27 @@ vm.runInContext(`
       const sector=generateSector(seed,definition,phase3Forces,true,undefined,undefined,version);
       const preview=previewSector(seed,definition,phase3Forces,true,true,version);
       const intel=campaignThreatIntel(sector);
+      const worlds=new Map(sector.planets.map(planet=>[planet.id,planet.biome]));
+      const original=sector.missions.map((mission,index)=>
+        planCampaignVehicleSlots(mission,index+1,mission.regional,seed,worlds.get(mission.planetId),false));
+      if(!original.some(slots=>slots.length)){
+        for(const [index,mission] of sector.missions.entries()){
+          original[index]=planCampaignVehicleSlots(mission,index+1,mission.regional,seed,worlds.get(mission.planetId),true);
+          if(original[index].length)break;
+        }
+      }
+      for(const [index,{regional:plan,id}] of sector.missions.entries()){
+        const before=original[index],after=plan.vehicles;
+        assert.deepEqual(after.map(unit=>unit.faction),before.map(unit=>unit.faction),id+' preserves every vehicle slot');
+        assert.ok(after.filter(unit=>unit.id==='barrage').length<=1,id);
+        assert.ok(after.every(unit=>phase3Forces.canField(unit.faction,unit.id)),id);
+        if(!before.some(unit=>phase3Forces.canField(unit.faction,'barrage')))continue;
+        const record=support[plan.tier];
+        record.encounters++;
+        record.before+=Number(before.some(unit=>unit.id==='barrage'));
+        record.after+=Number(after.some(unit=>unit.id==='barrage'));
+        for(const {id} of after)record.types[id]=(record.types[id]??0)+1;
+      }
       counts[intel.threat.label]++;
       assert.equal(intel.threat.label,labels[sector.territory.tier]);
       assert.deepEqual(intel,campaignThreatIntel(preview));
@@ -185,6 +207,13 @@ vm.runInContext(`
     assert.deepEqual(Object.values(counts),[6,5,4,3,2]);
   }
   assert.ok(distinctPeak>0&&lowPeaks>0&&moderatePeaks>0);
+  const rates=support.map(record=>record.after/record.encounters);
+  assert.ok(support.every(record=>record.after>record.before));
+  assert.ok(rates.slice(0,2).every(rate=>rate>.08&&rate<.30));
+  assert.ok(rates[2]>.30&&rates[3]>rates[2]&&rates[4]>rates[3]&&rates[4]>.60);
+  assert.deepEqual(new Set(support.flatMap(record=>Object.keys(record.types))),new Set(groundVehicleIds));
+  for(const {label,encounters,before,after,types} of support)
+    console.log(label+' Barrage '+(100*before/encounters).toFixed(1)+'% → '+(100*after/encounters).toFixed(1)+'% (n='+encounters+'), vehicles '+JSON.stringify(types));
   console.log('128 new campaigns have 6 Low, 5 Moderate, 4 High, 3 Severe and 2 Extreme sectors. Preview, deployed plans and separate peak ratings agree.');
 }
 `,context);
@@ -212,6 +241,21 @@ vm.runInContext(`
     const {vehicleVersion,vehicles,...rest}=mission.regional;
     const {vehicles:priorVehicles,...legacy}=before[index].regional;
     assert.deepEqual(rest,legacy);
+  }
+  // A prior version already committed the number and ownership of its slots.
+  const versionOne=JSON.parse(JSON.stringify(sector));
+  for(const [index,mission] of versionOne.missions.entries()){
+    mission.regional.vehicleVersion=1;
+    mission.regional.vehicles=planCampaignVehicleSlots(mission,index+1,mission.regional,sector.seed,undefined,false);
+    assert.ok(validCampaignRegionalPlan(mission));
+  }
+  const versionOneBefore=JSON.parse(JSON.stringify(versionOne.missions));
+  reviseCampaignVehiclePlans(versionOne.missions,sector.seed,excluded);
+  assert.deepEqual(versionOne.missions.slice(0,2),versionOneBefore.slice(0,2));
+  for(const [index,mission] of versionOne.missions.entries()){
+    assert.deepEqual(mission.regional.vehicles.map(unit=>unit.faction),
+      versionOneBefore[index].regional.vehicles.map(unit=>unit.faction));
+    assert.deepEqual(mission.regional.threatVehicles,versionOneBefore[index].regional.threatVehicles);
   }
   const upgraded=JSON.stringify(saved);
   reviseCampaignVehiclePlans(saved.missions,saved.seed,excluded);

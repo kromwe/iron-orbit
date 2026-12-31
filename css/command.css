@@ -91,7 +91,7 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #menu.command-menu{background:radial-gradient(ellipse at 75% 30%,#16384b,#050d17 68%)}
 #menu .command-screen{background:linear-gradient(138deg,#091b29,#111f2e);border-color:#4d8799}
 .command-viewport{
-  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.23.1.5') center/cover;
+  background:linear-gradient(135deg,#06172530,transparent 55%),url('../assets/images/command/mission-control.jpg?v=2.23.1.6') center/cover;
 }
 #menu .command-screen button:not(.command-heading-return),#fieldManual button{
   font-family:ui-monospace,SFMono-Regular,Consolas,monospace;
@@ -107,10 +107,10 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
   background-image:linear-gradient(0deg,#050f18 3%,#050f1850 67%,transparent),var(--operation-art);
   background-size:cover;background-position:center;
 }
-[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.23.1.5')}
-[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.23.1.5')}
+[data-command-mode=campaign]{--operation-art:url('../assets/images/command/campaign.jpg?v=2.23.1.6')}
+[data-command-mode=arcade]{--operation-art:url('../assets/images/command/arcade.jpg?v=2.23.1.6')}
 .hangar-viewport{
-  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.23.1.5') center/cover;
+  background:#030c17 url('../assets/images/command/hangar.jpg?v=2.23.1.6') center/cover;
   overflow:hidden;
 }
 #commandChassis .hangar-viewport canvas{max-height:none;background:transparent}
@@ -1292,3 +1292,11 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #strategy .strategy-node[data-status=closed] .strategy-site-symbol {display:none}
 #strategy .strategy-node[data-status=closed] .strategy-caption {opacity:.9}
 #strategy .strategy-node[data-status=closed] .strategy-label {border-bottom:0;padding-bottom:0}
+
+#resultPanel[data-arcade-ended] .result-actions {flex-wrap:nowrap;gap:clamp(12px,2vw,24px)}
+#resultPanel[data-arcade-ended] .result-actions button {
+  min-width:0;min-height:48px;padding:8px clamp(12px,2vw,26px);
+  font-size:clamp(13px,2.4vmin,18px);white-space:nowrap;
+}
+#resultPanel[data-arcade-ended] #resultAction {color:#ffe08a;border-color:#fdce69;background:#312718}
+#resultPanel[data-arcade-ended] .result-actions button:focus {outline:2px solid #f6d58a;outline-offset:3px}

@@ -331,6 +331,12 @@ function configureGroundOpponent(unit,id) {
   return unit;
 }
 
+const groundEncounterPolicy=Object.freeze({
+  campaignWeights:Object.freeze({barrage:Object.freeze([.24,.34,1.05,1.45,2.10])}),
+  arcade:Object.freeze({barrage:Object.freeze({battle:2,weight:1.5})}),
+  avoidRepeat:Object.freeze(['barrage'])
+});
+
 function groundSupportTier(battle) {
   if(battle>=8)return {minimum:2,maximum:4,types:4};
   if(battle>=6)return {minimum:2,maximum:3,types:4};
@@ -338,16 +344,17 @@ function groundSupportTier(battle) {
   return {minimum:1,maximum:2,types:2};
 }
 
-function selectGroundVehicle(eligible,selected,random,faction) {
+function selectGroundVehicle(eligible,selected,random,weight) {
   const available=eligible.filter(id=>!selected.has(id));
-  const duplicate=selected.size>0&&available.length>0&&random()<.10;
-  const pool=!available.length?eligible:duplicate?eligible.filter(id=>selected.has(id)):available;
-  if(faction&&typeof arcadeSupportWeight==='function'&&
-     (typeof arcadeEncounterBalance==='function'&&arcadeEncounterBalance()||
-      typeof mode==='string'&&mode==='campaign'&&typeof campaign!=='undefined'&&campaign?.sector)){
-    return weightedBalanceChoice(pool,id=>arcadeSupportWeight(id,faction),random);
-  }
-  return pool[Math.floor(random()*pool.length)];
+  const repeats=eligible.filter(id=>selected.has(id));
+  const duplicate=repeats.length>0&&available.length>0&&random()<.10;
+  const pool=!available.length?eligible:duplicate?repeats:available;
+  return weight?weightedBalanceChoice(pool,weight,random):pool[Math.floor(random()*pool.length)];
+}
+
+function selectEncounterGroundVehicle(eligible,selected,random,weight) {
+  const varied=eligible.filter(id=>!selected.has(id)||!groundEncounterPolicy.avoidRepeat.includes(id));
+  return selectGroundVehicle(varied.length?varied:eligible,selected,random,weight);
 }
 
 function setupGroundOpponents(mode,round,roster,selection='scouter',random=Math.random,fortress=false,supportMaximum=Infinity,planned) {
@@ -367,12 +374,20 @@ function setupGroundOpponents(mode,round,roster,selection='scouter',random=Math.
   const count=minimum+Math.floor(random()*(limit-minimum+1));
   for(const pilot of roster.slice(1))pilot.factionId??='crimson-dominion';
   const factions=[...new Set(roster.slice(1).filter(unit=>combatHostile(roster[0],unit)).map(unit=>unit.factionId))];
-  const eligible=groundVehicleIds.slice(0,types), selected=new Set();
+  const arcade=mode==='arcade'?groundEncounterPolicy.arcade:null;
+  const eligible=groundVehicleIds.filter((id,index)=>index<types||arcade?.[id]?.battle<=round);
+  const useDoctrine=typeof arcadeSupportWeight==='function'&&
+    (typeof arcadeEncounterBalance==='function'&&arcadeEncounterBalance()||
+      mode==='campaign'&&typeof campaign!=='undefined'&&campaign?.sector);
+  const selected=new Set();
   for(let index=0;index<count;index++){
     const faction=factions[index%factions.length]??'crimson-dominion';
     const pool=eligible.filter(id=>phase3Forces.canField(faction,id));
     if(!pool.length)continue;
-    const id=selectGroundVehicle(pool,selected,random,faction);
+    const doctrine=id=>useDoctrine?arcadeSupportWeight(id,faction):1;
+    const id=arcade?selectEncounterGroundVehicle(pool,selected,random,
+      id=>doctrine(id)*(arcade[id]?.weight??1)):
+      selectGroundVehicle(pool,selected,random,useDoctrine?doctrine:undefined);
     selected.add(id);
     const vehicle=configureGroundOpponent({ai:true,angle:180,power:65,credits:100},id);
     vehicle.factionId=faction;

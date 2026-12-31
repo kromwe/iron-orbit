@@ -5,7 +5,7 @@ const {join}=require('node:path');
 const vm=require('node:vm');
 const ctx=vm.createContext({assert,console,URLSearchParams,location:{search:''}});
 const run=source=>vm.runInContext(source,ctx);
-for(const file of ['config','force-registry','collision','terrain','combat','ground-vehicles','aircraft','deployment','story'])
+for(const file of ['config','force-registry','combat-balance','collision','terrain','combat','ground-vehicles','aircraft','deployment','story'])
   run(readFileSync(join(__dirname,'../js',file+'.js'),'utf8'));
 run(`
 const W=1100,H=510;

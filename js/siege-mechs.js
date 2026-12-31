@@ -154,7 +154,23 @@ function createLeviathanRig(MANIFEST,imgs,scale){
 const wp=['siege','missile','auto'], muzzle={siege:[697,58],missile:[333,115],auto:[697,163]},restAngle={siege:-.40,missile:-.05,auto:-.15};
 const ports=[[283,97],[302,101],[323,105],[283,118],[302,122],[323,126]];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),smooth=t=>t*t*(3-2*t), lerp=(a,b,t)=>a+(b-a)*t;
-function part(name,x,y,angle=0,shade=1,stage=state.damage){const p=MANIFEST.parts[name],i=imgs[(name==='core'&&state.face<0?'core-left':name)+'-'+stage];if(!i)return;g.save();g.translate(x,y);g.rotate(angle);if(shade!==1)g.filter='brightness('+shade+')';paintFactionLayer(g,i,name==='core'?'hull':name==='shield'?'plate':'limb',p.origin[0]-p.pivot[0],p.origin[1]-p.pivot[1]);g.restore();}
+function shieldPoint(x,y){
+  state.shieldPoints.push([state.x+state.face*(x-baseX)*scale,ground+(y-baseY)*scale]);
+}
+function part(name,x,y,angle=0,shade=1,stage=state.damage){
+  const p=MANIFEST.parts[name],i=imgs[(name==='core'&&state.face<0?'core-left':name)+'-'+stage];
+  if(!i)return;
+  const left=p.origin[0]-p.pivot[0],top=p.origin[1]-p.pivot[1];
+  if(state.shieldPoints){
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    for(const dx of [left,left+p.size[0]])for(const dy of [top,top+p.size[1]])
+      shieldPoint(x+dx*cos-dy*sin,y+dx*sin+dy*cos);
+  }
+  g.save();g.translate(x,y);g.rotate(angle);
+  if(shade!==1)g.filter='brightness('+shade+')';
+  paintFactionLayer(g,i,name==='core'?'hull':name==='shield'?'plate':'limb',left,top);
+  g.restore();
+}
 function joint(x,y,r){g.save();g.translate(x,y);let grad=g.createRadialGradient(-r*.25,-r*.3,1,0,0,r);grad.addColorStop(0,'#827c72');grad.addColorStop(.52,'#3e3c38');grad.addColorStop(.82,'#181d21');grad.addColorStop(1,'#686259');g.fillStyle=grad;g.strokeStyle='#16191c';g.lineWidth=2;g.beginPath();g.arc(0,0,r,0,Math.PI*2);g.fill();g.stroke();g.strokeStyle='#9a8262';g.lineWidth=1.5;g.beginPath();g.arc(0,0,r*.67,0,Math.PI*2);g.stroke();g.restore();}
 function bone(h,k,a,baseH,baseK,baseA){return [Math.atan2(k[1]-h[1],k[0]-h[0])-Math.atan2(baseK[1]-baseH[1],baseK[0]-baseH[0]),Math.atan2(a[1]-k[1],a[0]-k[0])-Math.atan2(baseA[1]-baseK[1],baseA[0]-baseK[0])]}
 function solve(h,a,k0,baseH,baseA){let L1=Math.hypot(k0[0]-baseH[0],k0[1]-baseH[1]),L2=Math.hypot(baseA[0]-k0[0],baseA[1]-k0[1]);let dx=a[0]-h[0],dy=a[1]-h[1],d=clamp(Math.hypot(dx,dy),Math.abs(L1-L2)+.01,L1+L2-.01),ux=dx/Math.hypot(dx,dy),uy=dy/Math.hypot(dx,dy),along=(L1*L1-L2*L2+d*d)/(2*d),side=Math.sqrt(Math.max(0,L1*L1-along*along));let sign=Math.sign((baseA[0]-baseH[0])*(k0[1]-baseH[1])-(baseA[1]-baseH[1])*(k0[0]-baseH[0]));return [h[0]+ux*along-uy*side*sign,h[1]+uy*along+ux*side*sign];}
@@ -183,6 +199,12 @@ function missileCradle(bob){
 function drawMissilePod(bob,shade){
  const p=MANIFEST.parts.missile,i=imgs['missile-'+state.damage];if(!i)return;
  const o=p.origin,H=p.size[1],W=p.size[0];
+ if(state.shieldPoints){
+   for(const x of [0,18,38,W])for(const y of [0,H]){
+     const [px,py]=missileProjection(x,y);
+     shieldPoint(o[0]+px,o[1]+bob+py);
+   }
+ }
  g.save();g.translate(o[0],o[1]+bob);if(shade!==1)g.filter='brightness('+shade+')';
  // At neutral elevation use the untouched approved image directly.
  if(Math.abs(state.aim.missile-3)<.0001){g.drawImage(i,0,0);g.restore();return;}
@@ -421,7 +443,7 @@ function drawSiegeDebris(rig,spec,pieces,age,detached=false){
   }
 }
 
-function drawSiegeMech(unit){
+function drawSiegeMech(unit,shieldPoints){
   const spec=siegeMech(unit),rig=siegeRigs.get(unit.enemyUnitId);
   if(!rig)return false;
   const facing=aimFacing(unit,unit.angle), reduced=windMotionReduced();
@@ -455,7 +477,7 @@ function drawSiegeMech(unit){
     frame.port=visual?.member??0;
     frame.shots=visual?{[name]:0}:{};
   }
-  const groundY=groundedMechSupport(unit,unit.x,facing);
+  const groundY=mechBaseY(unit);
   frame.groundY=groundY;
   for(const part of unit.heavyDebris??[]){
     const {index,x,facing:direction}=part;
@@ -483,7 +505,7 @@ function drawSiegeMech(unit){
     }));
   }
   siegeFrames.set(unit,frame);
-  rig.draw(g,groundY,ground,frame);
+  rig.draw(g,groundY,ground,shieldPoints?{...frame,shieldPoints}:frame);
   if(lost.size){
     const anchors=rig.fragments(groundY,ground,frame);
     for(const key of lost){

@@ -10,7 +10,7 @@ const context=vm.createContext({assert,console,URLSearchParams,location:{search:
   naturalHeight=100;
 }});
 const run=source=>vm.runInContext(source,context);
-for(const name of ['config','collision','combat','force-registry','ground-vehicles','deployment','terrain']){
+for(const name of ['config','collision','combat','force-registry','combat-balance','ground-vehicles','deployment','terrain']){
   run(fs.readFileSync(join(__dirname,'../js',name+'.js'),'utf8'));
 }
 
@@ -297,7 +297,7 @@ for(const mode of ['campaign','arcade']){
         assert.equal(pilot.vehicleId,undefined);
       }
       const support=units.slice(5);
-      const eligible=groundVehicleIds.slice(0,types);
+      const eligible=groundVehicleIds.slice(0,mode==='arcade'&&battle===2?3:types);
       assert.deepEqual(support.map(unit=>unit.vehicleId),random?eligible.reverse().slice(0,count):Array(count).fill('scouter'));
       assert.ok(support.every(unit=>unit.hp===groundVehicleArmour(groundVehicle(unit),'standard')));
       assert.equal(combatHostile(units[1],units.at(-1)),false);

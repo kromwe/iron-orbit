@@ -342,7 +342,7 @@ function combatInputLock() {
 
 function controllerContext(scope) {
   if (scope && scope === $('reserveOverlay')) return 'reserve';
-  if (scope === $('result') && (terminalCampaignDefeat()||mode==='arcade'&&over&&units[0]?.hp<=0)) return 'campaign-defeat';
+  if (scope === $('result') && terminalCampaignDefeat()) return 'campaign-defeat';
   if (scope === $('result') && $('ammoUpgradePanel') && $('resultAction').disabled) return 'capacity-reward';
   if (scope !== $('combatConsole')) return 'menu';
   if (combatInputLock()) return 'locked';
