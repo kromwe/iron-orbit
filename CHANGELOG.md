@@ -1042,3 +1042,10 @@ Command Centers open with a gun burst, then fire a staggered pair of missiles on
 ## v2.23.1.4 · BUILD 0187
 
 The combat console displays the acting faction’s insignia in a dedicated square instrument and uses that faction’s colours across the lower console. Turn Status names the acting faction, distinguishes hostile, friendly, neutral and fortress turns, and identifies local commanders by seat. A single brief glow marks faction changes when reduced motion is off. Fire authorization, warnings and tutorial highlights retain their gameplay colours.
+
+## v2.23.1.5 · BUILD 0188
+
+- Separate campaign operation resolution from victories. Unsuccessful one-time missions remain resolved across saves, count toward prerequisites and campaign completion, and grant no mission victory credit.
+- Show secured destinations in green and closed destinations with muted names. Preserve strategic reward pacing and prevent false liberation announcements.
+- Inspect locked destinations for authored requirements. Use the same availability rules for routing, all input methods and deployment. Make strategic markers and labels directly clickable.
+- Advance the offline shell to cache v187 and retire the BUILD 0187 shell during activation.

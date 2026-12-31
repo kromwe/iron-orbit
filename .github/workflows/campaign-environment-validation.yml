@@ -316,6 +316,11 @@ jobs:
           IRON_ORBIT_COMBAT_FACTION_HUD: 1
           IRON_ORBIT_BROWSER: ${{ matrix.engine }}
         run: node tests/emergency-resupply-browser.cjs
+      - name: Verify campaign outcomes and strategic map input parity
+        env:
+          IRON_ORBIT_CAMPAIGN_OUTCOMES: 1
+          IRON_ORBIT_BROWSER: ${{ matrix.engine }}
+        run: node tests/emergency-resupply-browser.cjs
       - name: Verify live regional encounters and combat viewport fit in a fresh browser
         if: ${{ !cancelled() }}
         env:

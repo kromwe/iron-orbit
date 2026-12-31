@@ -843,7 +843,7 @@ function strategyDrawLayout(layout){
       stroke:strategyColor(point.node.control.owner),class:muted?'strategy-leader strategy-leader-muted':'strategy-leader'});
     point.leader=line;
     if(galaxy&&point===layout.selected)line.classList.add('strategy-leader-selected');
-    layout.leaders.append(line);
+    if(!point.node.closed)layout.leaders.append(line);
   }
 }
 
@@ -994,7 +994,7 @@ function strategyChart(view,nodes,systemLayout,connections=[]){
     }));
   }
   if(view==='galaxy'||view==='sector'){
-    for(const node of nodes)vector.append(strategyVector('ellipse',{
+    for(const node of nodes.filter(item=>!item.closed))vector.append(strategyVector('ellipse',{
       cx:node.x*10,cy:node.y*6,rx:view==='galaxy'?50:100,ry:view==='galaxy'?39:84,
       class:'strategy-territory',stroke:strategyColor(node.control.owner)
     }));
@@ -1052,11 +1052,11 @@ function strategyPanorama(world,environmentId,fortress=false,visit=strategyVisit
   strategyImage($('strategyScene'),url,fallback,visit);
 }
 
-function strategyNode({title,control,x,y,planet,art,activate,annotation,intel,scale=1,siteRole,completed=false},visit) {
+function strategyNode({title,control,x,y,planet,art,activate,annotation,intel,scale=1,siteRole,completed=false,closed=false,locked=false},visit) {
   const item=strategyElement(activate?'button':'div','','strategy-node');
-  const color=strategyColor(control.owner);
-  const threat=completed?null:intel?.threat;
-  item.dataset.status=control.status.toLowerCase();
+  const color=closed?'#9daab3':strategyColor(control.owner);
+  const threat=completed||closed?null:intel?.threat;
+  item.dataset.status=closed?'closed':locked?'locked':control.status.toLowerCase();
   item.toggleAttribute('data-completed',completed);
   item.style.setProperty('--point-x',x+'%');
   item.style.setProperty('--point-y',y+'%');
@@ -1065,8 +1065,7 @@ function strategyNode({title,control,x,y,planet,art,activate,annotation,intel,sc
   if(!activate)item.classList.add('strategy-unavailable');
   else{
     item.type='button';
-    item.onclick=activate;
-    item.setAttribute('aria-label',title+' · '+control.status+(threat?' · Threat: '+threat.label:''));
+    item.setAttribute('aria-label',title+' · '+(locked?'Locked. View requirements':control.status)+(threat?' · Threat: '+threat.label:''));
     // A newly opened chart can appear under a stationary pointer.
     item.addEventListener('pointermove',event=>{
       if(event.pointerType==='mouse'&&document.activeElement!==item)item.focus({preventScroll:true});
@@ -1099,9 +1098,14 @@ function strategyNode({title,control,x,y,planet,art,activate,annotation,intel,sc
   }else disc.append(strategyElement('i','','strategy-beacon'));
   const caption=strategyElement('span','','strategy-caption');
   const label=strategyElement('strong',title,'strategy-label');
+  if(closed){
+    caption.append(label);
+    item.append(disc,caption);
+    return item;
+  }
   const icon=strategyInsignia(control.owner);
   if(icon)label.prepend(icon);
-  const status=strategyElement('small',annotation??(activate||completed?control.status:control.status+' · Unavailable'));
+  const status=strategyElement('small',locked?'Locked':annotation??(activate||completed?control.status:control.status+' · Unavailable'));
   if(threat){
     status.append(document.createTextNode(' · '));
     const rating=strategyElement('strong','THREAT: '+threat.label,'strategy-caption-threat');
@@ -1113,6 +1117,13 @@ function strategyNode({title,control,x,y,planet,art,activate,annotation,intel,sc
     const badge=strategyElement('i','✓','strategy-completion');
     badge.title='Objectives complete';
     badge.setAttribute('aria-hidden','true');
+    disc.append(badge);
+  }else if(locked){
+    const badge=strategyElement('i','','strategy-lock');
+    badge.setAttribute('aria-hidden','true');
+    const lock=strategyVector('svg',{viewBox:'0 0 16 16'});
+    lock.append(strategyVector('path',{d:'M5 7V5a3 3 0 0 1 6 0v2M4 7h8v7H4z'}));
+    badge.append(lock);
     disc.append(badge);
   }
   item.append(disc,caption);

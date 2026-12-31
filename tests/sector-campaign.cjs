@@ -547,6 +547,8 @@ vm.runInContext(`
   assert.deepEqual(reward.chassis,[]);
   const milestones=JSON.parse(JSON.stringify(plan));
   milestones.sector.liberated=true;
+  milestones.sector.completed=milestones.sector.missions.filter(mission=>!milestones.sector.failed.includes(mission.id)).map(mission=>mission.id);
+  milestones.sector.resolved=milestones.sector.missions.map(mission=>mission.id);
   for(let count=1;count<=8;count++){
     milestones.liberatedSectors=Array.from({length:count-1},(_,index)=>'secured-'+index);
     const awarded=awardCampaignProgression(milestones,next,true,false).chassis;
@@ -606,7 +608,7 @@ vm.runInContext(`
   const waiting=JSON.parse(JSON.stringify(mock));
   const lockedWorld=waiting.planets.find(planet=>planet.id===worldC.id);
   assert.ok(completeSectorMission(waiting,waiting.missions.find(item=>item.id===distant.id)));
-  assert.equal(availableCampaignView('missions',waiting,systemB,lockedWorld),'missions');
+  assert.equal(availableCampaignView('missions',waiting,systemB,lockedWorld),'sector');
   assert.deepEqual(sectorContinuation(waiting),{view:'sector',systemId:systemA.id},
     'A locked finale stays visible while the automatic route leads to playable objectives');
   assert.ok(completeSectorMission(mock,convoy,false));
@@ -767,3 +769,47 @@ vm.runInContext(`
 }
 `,context);
 console.log('Partial reconstruction, save migration, automatic surplus retention, restored loadout and terminal defeat passed.');
+
+vm.runInContext(`
+{
+  const definition=library02.sectors.find(sector=>sector.id==='silent-frontier');
+  const sector=generateSector(188,definition,phase3Forces);
+  const defense=sector.missions.find(mission=>mission.operation?.kind==='colony');
+  const fortress=sector.missions.find(mission=>mission.fortress);
+  const ternvault=sector.planets.find(planet=>planet.id===fortress.planetId);
+  const dorsa=sector.systems.find(system=>system.id===ternvault.systemId);
+  const avarra=sector.systems.find(system=>system.id!==dorsa.id);
+  assert.equal(sectorOperations(sector,sectorSystemMissions(sector,dorsa.id)).status,'locked');
+  assert.equal(availableCampaignView('system',sector,dorsa),'sector');
+  assert.equal(availableCampaignView('missions',sector,dorsa,ternvault),'sector');
+  for(const playerAlive of [true,false]){
+    const copy=JSON.parse(JSON.stringify(sector)),mission=copy.missions.find(item=>item.id===defense.id);
+    assert.equal(campaignObjectiveResult({survivors:1},{playerAlive,survivors:0}),'defeat');
+    assert.ok(completeSectorMission(copy,mission,false));
+    assert.equal(sectorMissionOutcome(copy,mission),'failed');
+    assert.equal(sectorOperations(copy,sectorSystemMissions(copy,avarra.id)).status,'available');
+    const loaded=JSON.parse(JSON.stringify(copy)),failed=loaded.missions.find(item=>item.id===defense.id);
+    assert.equal(validSectorResolution(loaded),true);
+    assert.equal(completeSectorMission(loaded,failed,true),false);
+    assert.equal(loaded.completed.includes(failed.id),false);
+  }
+  assert.equal(campaignObjectiveResult({transports:3,required:2},{playerAlive:true,transports:0,intercepted:1}),'defeat');
+  const flawless=JSON.parse(JSON.stringify(sector));
+  for(const mission of flawless.missions)assert.ok(completeSectorMission(flawless,mission));
+  assert.equal(sectorOperations(flawless).status,'secured');
+  assert.equal(campaignLiberationProgress({sector:flawless},[definition]).flawless,true);
+  assert.ok(completeSectorMission(sector,defense,false));
+  assert.equal(sectorMissionAvailable(sector,fortress),false);
+  assert.ok(completeSectorMission(sector,sector.missions.find(item=>item!==defense&&item!==fortress)));
+  assert.equal(sectorOperations(sector,sectorSystemMissions(sector,avarra.id)).status,'closed');
+  assert.equal(sectorMissionAvailable(sector,fortress),true,'Failed defense resolves the authored fortress prerequisite');
+  assert.ok(completeSectorMission(sector,fortress));
+  assert.equal(sectorOperations(sector).status,'closed');
+  const progress=campaignLiberationProgress({sector,liberatedSectors:[sector.id]},[definition]);
+  assert.equal(progress.victory,true);
+  assert.equal(progress.liberated.has(sector.id),false,'Legacy completion flag cannot turn a failed objective into liberation');
+  const failedOnly={...sector,missions:[defense],completed:[],failed:[defense.id],resolved:[defense.id]};
+  assert.deepEqual(sectorOperations(failedOnly),{status:'closed',successful:0,failed:1,resolved:1,total:1,available:[],locked:[]});
+}
+`,context);
+console.log('Dorsa and Ternvault prerequisites, permanent defense failures, successful and mixed outcomes, and campaign completion passed.');

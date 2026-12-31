@@ -1269,3 +1269,26 @@ body:has(#menu:not([hidden])) main{max-width:none;margin:0;padding:0}
 #strategy[data-view=recommission] #strategySaveStatus .strategy-insignia {width:24px;height:24px;margin-inline-end:7px}
 @keyframes commission-segment {0%,30%{background:#ffda68;box-shadow:0 0 10px #ffe481}100%{background:#7df590}}
 @media(prefers-reduced-motion:reduce){.reconstruction-segments i[data-new-material] {animation:none}}
+
+/* Chart nameplates and markers share the same button, even outside its disc. */
+#strategy button.strategy-node {overflow:visible;clip-path:none}
+#strategy button.strategy-node :is(.strategy-caption-placed,.strategy-disc) {pointer-events:auto}
+#strategy:is([data-view=galaxy],[data-view=sector],[data-view=system],[data-view=missions]) #strategyIntel {pointer-events:none}
+
+#strategy .strategy-node[data-status=locked] .strategy-caption small {color:#ffd18b}
+.strategy-lock {
+  position:absolute;top:-3px;right:-3px;display:grid;place-items:center;
+  width:18px;height:18px;border:1px solid #e5b76d;border-radius:50%;background:#271c12;color:#ffd18b;
+}
+.strategy-lock svg {width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linejoin:round}
+#strategyHint[data-prerequisites] {color:#ffd18b}
+#strategyHint[data-prerequisites]::before {content:none}
+#strategyProgress i.resolved {background:#7a8a94;border-color:#a6b3bc}
+
+#strategy .strategy-node[data-status=closed] .strategy-disc {
+  border:0;box-shadow:none;background:none;opacity:.82;filter:brightness(.84);
+}
+#strategy .strategy-node[data-status=closed] .strategy-disc::after,
+#strategy .strategy-node[data-status=closed] .strategy-site-symbol {display:none}
+#strategy .strategy-node[data-status=closed] .strategy-caption {opacity:.9}
+#strategy .strategy-node[data-status=closed] .strategy-label {border-bottom:0;padding-bottom:0}

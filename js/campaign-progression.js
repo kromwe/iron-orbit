@@ -206,18 +206,15 @@ function validCampaignProgression(run){
 }
 
 function campaignProgressTotals(run){
-  const totals={sectors:0,systems:0,planets:0,missions:0};
-  const sectors=[run.sector,...(run.sectorArchive??[])].filter(Boolean);
-  for(const sector of sectors){
-    const successful=new Set(sector.completed);
-    const resolved=new Set(sector.resolved??sector.completed);
-    const secured=missions=>missions.length&&missions.every(mission=>resolved.has(mission.id))&&
-      missions.some(mission=>successful.has(mission.id));
-    totals.missions+=successful.size;
-    for(const system of sector.systems)if(secured(sectorSystemMissions(sector,system.id)))totals.systems++;
-    for(const planet of sector.planets)if(secured(sector.missions.filter(mission=>mission.planetId===planet.id)))totals.planets++;
+  const progress=campaignLiberationProgress(run);
+  const totals={sectors:progress.resolved.size,securedSectors:progress.liberated.size,systems:0,planets:0,missions:0};
+  for(const sector of [run.sector,...(run.sectorArchive??[])].filter(Boolean)){
+    totals.missions+=sector.completed.length;
+    for(const system of sector.systems)
+      if(sectorOperations(sector,sectorSystemMissions(sector,system.id)).status==='secured')totals.systems++;
+    for(const planet of sector.planets)
+      if(sectorOperations(sector,sector.missions.filter(mission=>mission.planetId===planet.id)).status==='secured')totals.planets++;
   }
-  totals.sectors=new Set([...(run.liberatedSectors??[]),...sectors.filter(sector=>sector.liberated).map(sector=>sector.id)]).size;
   return totals;
 }
 
@@ -690,7 +687,9 @@ function announceCampaignRecoveryOpening(){
     if(initial)delete state.recoveryExplained;
     return;
   }
-  combatComputer.announce('planet-secured:'+recovery.arrival.planetId,sectorVoiceCallouts.secured,3);
+  const sector=campaign.sector,planetId=recovery.arrival.planetId;
+  if(sectorOperations(sector,sector.missions.filter(mission=>mission.planetId===planetId)).status==='secured')
+    combatComputer.announce('planet-secured:'+planetId,sectorVoiceCallouts.secured,3);
   combatComputer.announce(recovery.refitId+':refit',sectorVoiceCallouts.refit,3);
   combatComputer.announce(recovery.refitId+':available',sectorVoiceCallouts.refitMaterials,3);
   if(initial)combatComputer.announce(recovery.refitId+':intro',sectorVoiceCallouts.refitIntro,3);
@@ -799,7 +798,7 @@ function campaignReportTotals(run){
   const totals=campaignProgressTotals(run),state=run.progression;
   const historical=state?.partialHistory;
   return [
-    ['Sectors liberated',totals.sectors],['Systems secured',totals.systems],
+    ['Sectors liberated',totals.securedSectors],['Systems secured',totals.systems],
     ['Planets liberated',totals.planets],['Missions completed',totals.missions],
     ['Hostile units eliminated',historical?(state.eliminations||'Unrecorded')+' since upgrade':state?.eliminations??'Unrecorded'],
     ['Iron Orbit units lost',historical?'At least '+Math.max(state.losses,run.lostChassis?.length??0):state?.losses??run.lostChassis?.length??0],
@@ -875,7 +874,7 @@ function acquisitionReportStats(run,training=false){
   const sector=run.sector;
   return [
     training?['Training waves',campaignTraining.length+' / '+campaignTraining.length]:
-      ['Sector objectives',sector.completed.length+' / '+sector.missions.length],
+      ['Sector progress',sectorResolution(sector).length+' / '+sector.missions.length],
     ['Campaign progress',count+' / '+total],
     ['Units lost',typeof reserveWrecks==='undefined'?0:reserveWrecks.length]
   ];
@@ -962,10 +961,10 @@ function renderCommandReport(win,terminal,settled,first){
     if(acquired.length){
       renderUnitAcquisitions(acquired);
       const {count,total}=campaignLiberationProgress(campaign);
-      detail.textContent='SECTOR SECURED · '+count+' / '+total;
+      if(win&&sectorOperations(campaign.sector).status==='secured')detail.textContent='SECTOR SECURED · '+count+' / '+total;
       action.textContent='Ⓐ CONTINUE';
     }
-    if(settled?.refit)stats.push(['Planet liberated','Full combat refit complete']);
+    if(settled?.refit)stats.push(['Planetary refit','Full combat refit complete']);
     if(settled?.saved&&!settled.rewardsAnnounced){
       settled.rewardsAnnounced=true;
       const lines=[settled.consumed&&sectorVoiceCallouts.opportunityLost,

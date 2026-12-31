@@ -359,6 +359,12 @@ Iron Orbit is a data-driven game engine. New universe content should be created 
 
 A missing generation policy means legacy Campaign generation. Existing sector snapshots are never regenerated during migration. A new policy overlays definitions before generating a sector and allocating art. Mission and prerequisite identifiers remain stable.
 
+## Campaign outcomes and map eligibility
+
+Use `sectorMissionOutcome()` and `sectorOperations()` to read the mission ledgers and aggregate outcomes at any strategic level. The existing `completed` ledger tracks victories, `failed` tracks unsuccessful one-time operations and `resolved` tracks either terminal outcome. Legacy sector liberation fields still record operational milestones for rewards and routes. Derive successful liberation from available snapshots and preserve historical milestone IDs when a snapshot is absent.
+
+The chart, deployment gate and automatic routing share outcome eligibility. A locked marker can show authored prerequisite requirements. Secured and closed markers have no activation or directional focus. Progress segments separate wins from all other terminal outcomes. Lock scopes and mission identities remain data-driven.
+
 ## Shared battlefield structures
 
 `battlefieldStructureRegistry` supplies installation identity, base armour, artwork registration, roles and weapon metadata. Fortress templates instantiate linked structures on a platform. Objective assignments can instantiate the same registry types on ordinary terrain, individually or in a group. Both use the same state sprites, measured anchors and collision bands. Whether an instance is a passive objective or an acting fortress installation is determined by its encounter. Standalone sites in this release are passive.
