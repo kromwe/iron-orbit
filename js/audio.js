@@ -15,12 +15,13 @@ function beep(f,d){try{audio??=new (window.AudioContext||window.webkitAudioConte
 const soundtrackUrls = {
   'main-theme':'./assets/audio/main-theme.wav?v=2.23.2',
   highlands:'./assets/audio/highlands.wav?v=2.23.2',
+  ice:'./assets/audio/ice.wav?v=2.23.2',
   lunar:'./assets/audio/lunar.wav?v=2.23.2',
   urban:'./assets/audio/urban.wav?v=2.23.2',
   volcanic:'./assets/audio/volcanic.wav?v=2.23.2',
 };
 const mainTheme = 'main-theme';
-const biomeThemes = {highlands:'highlands', lunar:'lunar', urban:'urban', volcanic:'volcanic'};
+const biomeThemes = {highlands:'highlands', frozen:'ice', lunar:'lunar', urban:'urban', volcanic:'volcanic'};
 const musicFadeSeconds = .45;
 const soundtrackRetryDelays = [350, 1200];
 const musicVolumeKey = 'ironOrbitMusicVolume';

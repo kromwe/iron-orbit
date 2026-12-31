@@ -221,7 +221,7 @@ assert.ok(Object.values(voice.factions).every(({lead,end})=>voice.clips[lead]&&v
 assert.ok(kristinPaths.every(file=>checked.has(file)));
 const audio = [...read('js/audio.js').toString().matchAll(/'(\.\/assets\/audio\/[^'?]+)\?v=([^']+)'/g)];
 assert.deepEqual(audio.map(([,file]) => file).sort(),
-  ['highlands','lunar','main-theme','urban','volcanic'].map(name => './assets/audio/'+name+'.wav'));
+  ['highlands','ice','lunar','main-theme','urban','volcanic'].map(name => './assets/audio/'+name+'.wav'));
 const sfxRoot='./assets/audio/sfx/';
 const sfxManifest=sfxRoot+'manifest.json';
 assert.ok(checked.has(sfxManifest));
