@@ -1,31 +1,26 @@
-name: Review Campaign map screenshots
+name: Review campaign briefing eligibility
 on:
   push:
     branches: [codex/campaign-outcomes-probe-0188]
 permissions:
-  actions: read
+  contents: read
 jobs:
-  preview:
+  briefings:
     runs-on: ubuntu-24.04
-    timeout-minutes: 9
+    timeout-minutes: 6
+    container:
+      image: mcr.microsoft.com/playwright:v1.57.0-noble@sha256:3bed4b1a12f2338642f3d8cba28e291deef3c66bd4a964bbeb3e57bbff511dbd
+      options: --ipc=host
     steps:
-      - name: Locate rendered Chromium screenshots
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm install --prefix "$RUNNER_TEMP/pw" --no-audit --no-fund playwright@1.57.0
+      - name: Verify all authored briefings and action states
         env:
-          GH_TOKEN: ${{ github.token }}
+          IRON_ORBIT_BROWSER: webkit
+          IRON_ORBIT_EXPANSION_ONLY: briefings
         run: |
-          cd "$RUNNER_TEMP"
-          for attempt in $(seq 1 22); do
-            if gh run download 52897275197 -R kromwe/iron-orbit -n viewport-layout-chromium -D review; then
-              break
-            fi
-            sleep 15
-          done
-          python3 -m venv "$RUNNER_TEMP/preview-python"
-          "$RUNNER_TEMP/preview-python/bin/pip" -q install Pillow==12.0.0
-          cd review
-          for name in available locked-fortress closed-and-playable secured; do
-            path=$(find . -name "campaign-outcomes-$name-1280x800-chromium.png" -print -quit)
-            test -s "$path"
-            "$RUNNER_TEMP/preview-python/bin/python" -c 'import sys; from PIL import Image; Image.open(sys.argv[1]).convert("RGB").resize((800,500),Image.Resampling.LANCZOS).save(sys.argv[2], quality=78)' "$path" "$name.jpg"
-            base64 -w 1400 "$name.jpg" | sed "s/^/PREVIEW $name /"
-          done
+          export NODE_PATH="$RUNNER_TEMP/pw/node_modules"
+          node tests/emergency-resupply-browser.cjs

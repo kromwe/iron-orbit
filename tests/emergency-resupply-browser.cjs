@@ -6100,7 +6100,27 @@ async function exerciseSectorAtlas(page,includeSectors=true){
       }
 
       for(const systemId of record.buttons){
-        await page.locator('#strategyCards button[data-destination="'+systemId+'"]').click();
+        const destination=page.locator('#strategyCards button[data-destination="'+systemId+'"]');
+        const locked=await destination.getAttribute('data-status')==='locked';
+        await destination.click();
+        let originalSector;
+        if(locked){
+          assert.equal(await page.evaluate(()=>strategyView),'sector',systemId+' stays on the sector chart before unlock');
+          assert.match(await page.locator('#strategyIntel').innerText(),/prerequisites required|fortress locked/i);
+          originalSector=await page.evaluate(systemId=>{
+            const sector=campaign.sector;
+            const snapshot=structuredClone(sector);
+            const missions=sectorSystemMissions(sector,systemId);
+            const required=new Set(missions.flatMap(mission=>sectorPrerequisiteMissions(sector,mission)));
+            for(const mission of required)
+              if(!sectorResolution(sector).includes(mission.id)&&!completeSectorMission(sector,mission,true))
+                throw Error('Could not resolve atlas prerequisite '+mission.id);
+            openSectorMap('sector');
+            return snapshot;
+          },systemId);
+          assert.notEqual(await destination.getAttribute('data-status'),'locked');
+          await destination.click();
+        }
         await page.locator('#strategy[data-view="system"]').waitFor();
         const orbit=await page.evaluate(()=>{
           const model=strategySectorGeography(campaign.sector).systems.find(record=>record.id===strategySystem);
@@ -6156,6 +6176,10 @@ async function exerciseSectorAtlas(page,includeSectors=true){
         systems.push({title:presentation.title,data:screenshot.toString('base64')});
         await page.keyboard.press('Escape');
         assert.equal(await page.evaluate(()=>document.activeElement.dataset.destination),systemId);
+        if(originalSector)await page.evaluate(snapshot=>{
+          campaign.sector=snapshot;
+          openSectorMap('sector');
+        },originalSector);
         if(orbit.stars===2&&id==='mining-conflict')
           await page.evaluate(()=>{window.atlasBinary=campaign.sector.id;});
       }
@@ -6335,7 +6359,8 @@ async function exerciseSectorCampaign(page,size) {
           return !!stage.dataset.orbitalAsset&&!$('strategyScene').getAttribute('src')&&map.length===missions.length&&
             map.every(node=>node.querySelector('.strategy-site-symbol'))&&unlocked.length===legal.length&&
             unlocked.some(node=>node===document.activeElement)&&
-            map.every(node=>legal.includes(node.dataset.destination)===node.matches('button'))&&
+            map.every(node=>node.matches('button')===
+              (legal.includes(node.dataset.destination)||node.dataset.status==='locked'))&&
             $('strategyProgressLabel').textContent==='Planet progress'&&
             $('strategyProgressCount').textContent==='0 / '+missions.length;
         }),'Planetary map renders shaded terrain, geographic mission nodes, per-planet progress and only accessible focus');
@@ -6923,13 +6948,14 @@ async function exerciseExpandedBriefings(page) {
       }
       meetPrerequisites(mission);
       if(!sectorMissionAvailable(sector,mission))throw Error('Cannot reach '+mission.id);
-      const available=sector.missions.filter(item=>item.planetId===planet.id&&sectorMissionAvailable(sector,item));
+      const operations=sectorOperations(sector,sector.missions.filter(item=>item.planetId===planet.id));
       strategySystem=planet.systemId;
       const narrative=campaignMissionBriefing(sector,mission,planet);
       const key=combatVoiceKey(narrative.lines[0]);
       expansionExpected=expansionManifest.clips[key][1];
       openSectorMap('system');
-      return {text:narrative.story,key,planetId:planet.id,missionId:mission.id,available:available.map(item=>item.id)};
+      return {text:narrative.story,key,planetId:planet.id,missionId:mission.id,
+        available:operations.available.map(item=>item.id),locked:operations.locked.map(item=>item.id)};
     },stage);
     // Use the supported keyboard path for the rapid briefing sweep. Separate
     // gameplay checks cover pointer and touch navigation through both charts.
@@ -6938,8 +6964,13 @@ async function exerciseExpandedBriefings(page) {
     await page.keyboard.press('Enter');
     const missionCards=page.locator('#strategy[data-view="missions"] #strategyCards');
     await missionCards.waitFor();
-    const deployable=await missionCards.locator('button').evaluateAll(buttons=>buttons.map(button=>button.dataset.destination));
-    assert.deepEqual(deployable,briefing.available,'all eligible missions are deployable in '+briefing.planetId);
+    const buttons=await missionCards.locator('button').evaluateAll(nodes=>
+      nodes.map(button=>({id:button.dataset.destination,status:button.dataset.status})));
+    assert.deepEqual(buttons.filter(button=>button.status==='available').map(button=>button.id),
+      briefing.available,'all eligible missions are deployable in '+briefing.planetId);
+    assert.deepEqual(buttons.filter(button=>button.status==='locked').map(button=>button.id),
+      briefing.locked,'locked missions are independently inspectable in '+briefing.planetId);
+    assert.equal(buttons.length,briefing.available.length+briefing.locked.length);
     await missionCards.locator('button[data-destination="'+briefing.missionId+'"]').focus();
     await page.keyboard.press('Enter');
     await page.locator('#strategy[data-view="briefing"]').waitFor();
@@ -7715,8 +7746,8 @@ async function exerciseOrbitalArtwork(scenario,engine) {
       assert.equal(geometry.scene,null,label+' must not use an underlaid portrait');
       assert.match(geometry.original,/\/assets\/images\/strategic\/orbital\//,label);
       assert.ok(geometry.projected,label+' markers must follow the actual cover transform '+JSON.stringify(geometry));
-      assert.deepEqual(geometry.pins.map(pin=>pin.status),['completed',...Array(6).fill('available'),'locked'],label);
-      assert.equal(geometry.pins.filter(pin=>pin.active).length,6,label);
+      assert.deepEqual(geometry.pins.map(pin=>pin.status),['secured',...Array(6).fill('available'),'locked'],label);
+      assert.deepEqual(geometry.pins.map(pin=>pin.active),[false,...Array(7).fill(true)],label);
       for(const [i,pin] of geometry.pins.entries()){
         assert.ok(pin.shown&&pin.caption.left>=0&&pin.caption.right<=width+.5&&pin.caption.top>=0&&pin.caption.bottom<=height+.5,
           label+' marker '+i+' must have a visible, in-bounds caption');
@@ -9695,7 +9726,14 @@ async function exerciseCampaignOutcomeMaps(scenario,engine){
       page.on('pageerror',error=>errors.push(error.message));
       const marker=id=>page.locator('#strategyCards [data-destination="'+id+'"]');
       const view=name=>page.waitForFunction(name=>strategyView===name&&!$('strategy').hidden,name,{timeout:10000});
-      const capture=label=>page.screenshot({path:path.join(output,'campaign-outcomes-'+label+'-'+tag+'-'+engine.name()+'.png')});
+      const capture=async label=>{
+        await page.waitForFunction(()=>{
+          const art=strategyView==='missions'?$('strategy').querySelector('.strategy-surface'):$('strategyScene');
+          return art?.naturalWidth>0&&art.getBoundingClientRect().width>0&&
+            getComputedStyle(art).visibility==='visible';
+        });
+        return page.screenshot({path:path.join(output,'campaign-outcomes-'+label+'-'+tag+'-'+engine.name()+'.png')});
+      };
       try {
         await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
         await page.locator('#titleStart').click();
@@ -9803,7 +9841,7 @@ async function exerciseCampaignOutcomeMaps(scenario,engine){
         const closed=marker(ids.vellan);
         assert.equal(await closed.getAttribute('data-status'),'closed');
         assert.equal(await closed.evaluate(node=>node.tagName),'DIV');
-        assert.match(await closed.locator('.strategy-caption').innerText(),/^Vellan$/i);
+        assert.match((await closed.locator('.strategy-caption').innerText()).trim(),/^Vellan$/i);
         assert.equal(await closed.locator('small,.strategy-insignia,.strategy-completion').count(),0);
         assert.equal(await page.locator('#strategyProgress i.resolved').count(),1);
         assert.notEqual(await page.evaluate(()=>document.activeElement.dataset.destination),ids.vellan);
@@ -9834,19 +9872,18 @@ async function exerciseCampaignOutcomeMaps(scenario,engine){
         await page.evaluate(()=>controllerButton(0,controllerScope(),controllerContext(controllerScope())));
         await view('briefing');
 
-        // Exercise the secured marker with an unfinished operation on the same world.
+        // Exercise the secured marker alongside another playable world.
         const secured=await page.evaluate(()=>{
-          const definition=campaignGalaxy.sectors[0];
-          selectCampaignSector(definition);
+          selectCampaignSector(campaignGalaxy.sectors.find(sector=>sector.id==='breadbasket'));
           const sector=campaign.sector;
-          const planet=sector.planets.find(world=>sector.missions.filter(mission=>mission.planetId===world.id).length>1);
-          const mission=sector.missions.find(item=>item.planetId===planet.id&&!item.fortress);
+          const mission=sector.missions[0];
           if(!completeSectorMission(sector,mission,true))throw Error('Could not secure the fixture objective');
-          strategySystem=planet.systemId;strategyPlanet=planet.id;
-          openSectorMap('missions');
-          return mission.id;
+          const planet=sector.planets.find(world=>world.id===mission.planetId);
+          strategySystem=planet.systemId;
+          openSectorMap('system');
+          return planet.id;
         });
-        await view('missions');
+        await view('system');
         assert.match(await marker(secured).locator('.strategy-caption').innerText(),/SECURED/);
         assert.equal(await marker(secured).locator('.strategy-completion').count(),1);
         await capture('secured');
