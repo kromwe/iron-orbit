@@ -915,7 +915,7 @@
     "takes": [
       {
         "file": "wav/orbital/authorization_confirmation_01.wav",
-        "seconds": 0.5774
+        "seconds": 0.7
       }
     ]
   },
@@ -927,7 +927,7 @@
     "takes": [
       {
         "file": "wav/orbital/beam_activation_01.wav",
-        "seconds": 1.269
+        "seconds": 1.1
       }
     ]
   },
@@ -939,7 +939,7 @@
     "takes": [
       {
         "file": "wav/orbital/impact_explosion_01.wav",
-        "seconds": 3.0909
+        "seconds": 3.6
       }
     ]
   },
