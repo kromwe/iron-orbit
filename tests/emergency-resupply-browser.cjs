@@ -403,11 +403,20 @@ async function exerciseCampaignStartup(scenario, engine) {
           const worlds=page.locator('#strategyCards button[data-destination]');
           assert.ok(await worlds.count()>=2,'Playable planets in the same system remain available');
           const fortress=await page.evaluate(()=>campaign.sector.missions.find(item=>item.fortress));
-          await worlds.and(page.locator('[data-destination="'+fortress.planetId+'"]')).click();
-          const gate=page.locator('#strategyCards [data-destination="'+fortress.id+'"]');
-          assert.equal(await gate.getAttribute('data-status'),'locked');
-          assert.equal(await gate.evaluate(el=>el.tagName),'DIV','A locked fortress has no focus or activation');
-          await page.locator('#strategyBack').click();
+          const world=worlds.and(page.locator('[data-destination="'+fortress.planetId+'"]'));
+          const lockedOnly=await world.getAttribute('data-status')==='locked';
+          await world.click();
+          if(lockedOnly){
+            assert.equal(await page.evaluate(()=>strategyView),'system');
+            assert.match(await page.locator('#strategyIntel').textContent(),/Fortress locked/i);
+          }else{
+            const gate=page.locator('#strategyCards [data-destination="'+fortress.id+'"]');
+            assert.equal(await gate.getAttribute('data-status'),'locked');
+            assert.equal(await gate.evaluate(el=>el.tagName),'BUTTON','The locked fortress can be inspected');
+            await gate.locator('.strategy-disc').click();
+            assert.equal(await page.evaluate(()=>strategyView),'missions','Inspecting a fortress cannot open its briefing');
+            await page.locator('#strategyBack').click();
+          }
           await page.locator('#strategyBack').click();
           await page.locator('#strategyBack').click();
           assert.equal(await page.evaluate(()=>readCheckpoint('campaign').raw),original,
@@ -6091,7 +6100,27 @@ async function exerciseSectorAtlas(page,includeSectors=true){
       }
 
       for(const systemId of record.buttons){
-        await page.locator('#strategyCards button[data-destination="'+systemId+'"]').click();
+        const destination=page.locator('#strategyCards button[data-destination="'+systemId+'"]');
+        const locked=await destination.getAttribute('data-status')==='locked';
+        await destination.click();
+        let originalSector;
+        if(locked){
+          assert.equal(await page.evaluate(()=>strategyView),'sector',systemId+' stays on the sector chart before unlock');
+          assert.match(await page.locator('#strategyIntel').innerText(),/prerequisites required|fortress locked/i);
+          originalSector=await page.evaluate(systemId=>{
+            const sector=campaign.sector;
+            const snapshot=structuredClone(sector);
+            const missions=sectorSystemMissions(sector,systemId);
+            const required=new Set(missions.flatMap(mission=>sectorPrerequisiteMissions(sector,mission)));
+            for(const mission of required)
+              if(!sectorResolution(sector).includes(mission.id)&&!completeSectorMission(sector,mission,true))
+                throw Error('Could not resolve atlas prerequisite '+mission.id);
+            openSectorMap('sector');
+            return snapshot;
+          },systemId);
+          assert.notEqual(await destination.getAttribute('data-status'),'locked');
+          await destination.click();
+        }
         await page.locator('#strategy[data-view="system"]').waitFor();
         const orbit=await page.evaluate(()=>{
           const model=strategySectorGeography(campaign.sector).systems.find(record=>record.id===strategySystem);
@@ -6147,6 +6176,10 @@ async function exerciseSectorAtlas(page,includeSectors=true){
         systems.push({title:presentation.title,data:screenshot.toString('base64')});
         await page.keyboard.press('Escape');
         assert.equal(await page.evaluate(()=>document.activeElement.dataset.destination),systemId);
+        if(originalSector)await page.evaluate(snapshot=>{
+          campaign.sector=snapshot;
+          openSectorMap('sector');
+        },originalSector);
         if(orbit.stars===2&&id==='mining-conflict')
           await page.evaluate(()=>{window.atlasBinary=campaign.sector.id;});
       }
@@ -6326,7 +6359,8 @@ async function exerciseSectorCampaign(page,size) {
           return !!stage.dataset.orbitalAsset&&!$('strategyScene').getAttribute('src')&&map.length===missions.length&&
             map.every(node=>node.querySelector('.strategy-site-symbol'))&&unlocked.length===legal.length&&
             unlocked.some(node=>node===document.activeElement)&&
-            map.every(node=>legal.includes(node.dataset.destination)===node.matches('button'))&&
+            map.every(node=>node.matches('button')===
+              (legal.includes(node.dataset.destination)||node.dataset.status==='locked'))&&
             $('strategyProgressLabel').textContent==='Planet progress'&&
             $('strategyProgressCount').textContent==='0 / '+missions.length;
         }),'Planetary map renders shaded terrain, geographic mission nodes, per-planet progress and only accessible focus');
@@ -6692,6 +6726,12 @@ async function exerciseSectorCampaign(page,size) {
       campaign.liberatedSectors=done.filter(id=>id!==done.at(-1));
       if(campaignLiberationProgress(campaign).victory)throw Error('Declared victory with a sector unfinished');
       campaign.liberatedSectors=done;
+      if(campaignLiberationProgress(campaign).victory)throw Error('An old sector flag overrode an unfinished archived sector');
+      for(const archived of campaign.sectorArchive){
+        for(let pending=sectorOperations(archived).available[0];pending;pending=sectorOperations(archived).available[0])
+          if(!completeSectorMission(archived,pending,true))throw Error('Cannot resolve '+pending.id);
+        if(sectorOperations(archived).status!=='secured')throw Error('Archive remains unfinished: '+archived.id);
+      }
       openSectorMap(campaignResultDestination(campaign).view);
     });
     await screen('campaign-victory');
@@ -6914,13 +6954,14 @@ async function exerciseExpandedBriefings(page) {
       }
       meetPrerequisites(mission);
       if(!sectorMissionAvailable(sector,mission))throw Error('Cannot reach '+mission.id);
-      const available=sector.missions.filter(item=>item.planetId===planet.id&&sectorMissionAvailable(sector,item));
+      const operations=sectorOperations(sector,sector.missions.filter(item=>item.planetId===planet.id));
       strategySystem=planet.systemId;
       const narrative=campaignMissionBriefing(sector,mission,planet);
       const key=combatVoiceKey(narrative.lines[0]);
       expansionExpected=expansionManifest.clips[key][1];
       openSectorMap('system');
-      return {text:narrative.story,key,planetId:planet.id,missionId:mission.id,available:available.map(item=>item.id)};
+      return {text:narrative.story,key,planetId:planet.id,missionId:mission.id,
+        available:operations.available.map(item=>item.id),locked:operations.locked.map(item=>item.id)};
     },stage);
     // Use the supported keyboard path for the rapid briefing sweep. Separate
     // gameplay checks cover pointer and touch navigation through both charts.
@@ -6929,8 +6970,13 @@ async function exerciseExpandedBriefings(page) {
     await page.keyboard.press('Enter');
     const missionCards=page.locator('#strategy[data-view="missions"] #strategyCards');
     await missionCards.waitFor();
-    const deployable=await missionCards.locator('button').evaluateAll(buttons=>buttons.map(button=>button.dataset.destination));
-    assert.deepEqual(deployable,briefing.available,'all eligible missions are deployable in '+briefing.planetId);
+    const buttons=await missionCards.locator('button').evaluateAll(nodes=>
+      nodes.map(button=>({id:button.dataset.destination,status:button.dataset.status})));
+    assert.deepEqual(buttons.filter(button=>button.status==='available').map(button=>button.id),
+      briefing.available,'all eligible missions are deployable in '+briefing.planetId);
+    assert.deepEqual(buttons.filter(button=>button.status==='locked').map(button=>button.id),
+      briefing.locked,'locked missions are independently inspectable in '+briefing.planetId);
+    assert.equal(buttons.length,briefing.available.length+briefing.locked.length);
     await missionCards.locator('button[data-destination="'+briefing.missionId+'"]').focus();
     await page.keyboard.press('Enter');
     await page.locator('#strategy[data-view="briefing"]').waitFor();
@@ -7706,8 +7752,8 @@ async function exerciseOrbitalArtwork(scenario,engine) {
       assert.equal(geometry.scene,null,label+' must not use an underlaid portrait');
       assert.match(geometry.original,/\/assets\/images\/strategic\/orbital\//,label);
       assert.ok(geometry.projected,label+' markers must follow the actual cover transform '+JSON.stringify(geometry));
-      assert.deepEqual(geometry.pins.map(pin=>pin.status),['completed',...Array(6).fill('available'),'locked'],label);
-      assert.equal(geometry.pins.filter(pin=>pin.active).length,6,label);
+      assert.deepEqual(geometry.pins.map(pin=>pin.status),['secured',...Array(6).fill('available'),'locked'],label);
+      assert.deepEqual(geometry.pins.map(pin=>pin.active),[false,...Array(7).fill(true)],label);
       for(const [i,pin] of geometry.pins.entries()){
         assert.ok(pin.shown&&pin.caption.left>=0&&pin.caption.right<=width+.5&&pin.caption.top>=0&&pin.caption.bottom<=height+.5,
           label+' marker '+i+' must have a visible, in-bounds caption');
@@ -9677,6 +9723,182 @@ async function exerciseCombatFactionConsole(scenario, engine) {
   }
 }
 
+async function exerciseCampaignOutcomeMaps(scenario,engine){
+  for(const viewport of [{width:1280,height:800},{width:1280,height:720},{width:1920,height:1080}]){
+    const tag=viewport.width+'x'+viewport.height;
+    await scenario('campaign-outcomes-'+tag,async browser=>{
+      const page=await browser.newPage({viewport,hasTouch:true,reducedMotion:'reduce',serviceWorkers:'block'});
+      const errors=[];
+      page.on('pageerror',error=>errors.push(error.message));
+      const marker=id=>page.locator('#strategyCards [data-destination="'+id+'"]');
+      const view=name=>page.waitForFunction(name=>strategyView===name&&!$('strategy').hidden,name,{timeout:10000});
+      const capture=async label=>{
+        await page.waitForFunction(()=>{
+          const art=strategyView==='missions'?$('strategy').querySelector('.strategy-surface'):$('strategyScene');
+          return art?.naturalWidth>0&&art.getBoundingClientRect().width>0&&
+            getComputedStyle(art).visibility==='visible';
+        });
+        return page.screenshot({path:path.join(output,'campaign-outcomes-'+label+'-'+tag+'-'+engine.name()+'.png')});
+      };
+      try {
+        await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
+        await page.locator('#titleStart').click();
+        await page.waitForFunction(()=>$('titleScreen').hidden&&!$('menu').hidden);
+        const ids=await page.evaluate(async()=>{
+          $('combatVoiceEnabled').checked=false;
+          $('combatVoiceEnabled').dispatchEvent(new Event('change'));
+          await loadCampaignSectorLibrary();
+          newCampaign();
+          campaign.environmentSeed=188;
+          createCampaignProgression(campaign,true);
+          selectCampaignSector(campaignGalaxy.sectors.find(sector=>sector.id==='silent-frontier'));
+          openSectorMap('sector');
+          const defense=campaign.sector.missions.find(mission=>mission.operation?.kind==='colony');
+          const fortress=campaign.sector.missions.find(mission=>mission.fortress);
+          const world=id=>campaign.sector.planets.find(planet=>planet.id===id);
+          return {defense:defense.id,vellan:defense.planetId,fortress:fortress.id,ternvault:fortress.planetId,
+            dorsa:world(fortress.planetId).systemId,avarra:world(defense.planetId).systemId};
+        });
+        await view('sector');
+        assert.equal(await marker(ids.dorsa).getAttribute('data-status'),'locked');
+        assert.equal(await page.evaluate(()=>document.activeElement.dataset.destination),ids.avarra);
+        await marker(ids.dorsa).locator('.strategy-caption').click();
+        await view('sector');
+        assert.match(await page.locator('#strategyIntel').innerText(),/Fortress locked/i);
+        assert.match(await page.locator('#strategyIntel').innerText(),/Vellan/);
+        assert.equal(await page.locator('#strategyHint').textContent(),'Prerequisites required');
+        await assertUnscrolled(page,'#strategyIntel,.strategy-footer');
+        await capture('locked-fortress');
+
+        // An old save can refer straight to a locked-only system and planet.
+        await page.evaluate(ids=>{
+          strategySystem=ids.dorsa;strategyPlanet=ids.ternvault;strategyMission=ids.fortress;
+          openSectorMap('briefing');
+        },ids);
+        await view('sector');
+        assert.equal(await page.evaluate(()=>document.activeElement.dataset.destination),ids.avarra);
+        await marker(ids.dorsa).focus();
+        await page.evaluate(()=>controllerButton(0,controllerScope(),controllerContext(controllerScope())));
+        await view('sector');
+        assert.match(await page.locator('#strategyIntel').innerText(),/Fortress locked/i);
+
+        // The mouse must use its own hit target after a controller selects another node.
+        await marker(ids.avarra).locator('.strategy-caption').click();
+        await view('system');
+        await capture('available');
+        if(viewport.height===800){
+          await page.evaluate(ids=>{
+            campaign.sector.planets.find(planet=>planet.id===ids.ternvault).systemId=ids.avarra;
+            openSectorMap('system');
+          },ids);
+          assert.equal(await marker(ids.ternvault).getAttribute('data-status'),'locked');
+          await marker(ids.ternvault).locator('.strategy-disc').click();
+          await view('system');
+          assert.match(await page.locator('#strategyIntel').innerText(),/Fortress locked/i);
+          await page.evaluate(ids=>{
+            campaign.sector.planets.find(planet=>planet.id===ids.ternvault).systemId=ids.dorsa;
+            openSectorMap('system');
+          },ids);
+        }
+        await marker(ids.vellan).locator('.strategy-disc').click();
+        await view('missions');
+        await page.keyboard.press('Escape');
+        await view('system');
+        await marker(ids.vellan).focus();
+        await page.keyboard.press('Enter');
+        await view('missions');
+        await marker(ids.defense).locator('.strategy-caption').tap();
+        await view('briefing');
+        assert.equal(await page.evaluate(()=>strategyMission),ids.defense);
+        if(viewport.height!==800){
+          await assertUnscrolled(page,'#strategyIntel,.strategy-footer');
+          assert.deepEqual(errors,[]);
+          return;
+        }
+
+        await page.locator('#strategyAction').click({timeout:45000});
+        await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&!windWarning&&!groundDeploymentPending(),null,{timeout:45000});
+        const battle=await page.evaluate(()=>{
+          cancelAI();
+          const protectedUnits=units.filter(unit=>unit.objectiveAsset==='protected');
+          if(!protectedUnits.length)throw Error('The colony fixture requires defendable facilities');
+          for(const unit of protectedUnits)applyMechHitPoints(unit,unit.hp);
+          units[0].hp-=17;
+          units[0].ammo[1]=1;
+          const expected={hp:units[0].hp,ammo:[...units[0].ammo],equipment:equipmentInventory(units[0].equipment)};
+          finish();
+          for(let tick=0;battleEnding&&tick<350;tick++)tickBattleEnding();
+          return expected;
+        });
+        await page.getByRole('heading',{name:'MISSION FAILED'}).waitFor({timeout:30000});
+        assert.match(await page.locator('#resultDetail').textContent(),/OPPORTUNITY LOST/);
+        const saved=()=>page.evaluate(id=>{
+          const {state}=readCheckpoint('campaign');
+          const run=state.campaign,pilot=run.roster[run.activeChassis];
+          return {roster:{hp:pilot.hp,ammo:pilot.ammo,equipment:pilot.equipment},failed:run.sector.failed.includes(id),
+            victory:run.sector.completed.includes(id),view:state.view,materials:run.progression.materials};
+        },ids.defense);
+        const outcome={roster:battle,failed:true,victory:false,view:'system',materials:0};
+        assert.deepEqual(await saved(),outcome);
+        await page.evaluate(()=>{resultScreen();resultScreen();});
+        assert.deepEqual(await saved(),outcome,'Rendering the debrief cannot duplicate rewards');
+        await page.locator('#resultAction').click();
+        await view('system');
+        const closed=marker(ids.vellan);
+        assert.equal(await closed.getAttribute('data-status'),'closed');
+        assert.equal(await closed.evaluate(node=>node.tagName),'DIV');
+        assert.match((await closed.locator('.strategy-caption').innerText()).trim(),/^Vellan$/i);
+        assert.equal(await closed.locator('small,.strategy-insignia,.strategy-completion').count(),0);
+        assert.equal(await page.locator('#strategyProgress i.resolved').count(),1);
+        assert.notEqual(await page.evaluate(()=>document.activeElement.dataset.destination),ids.vellan);
+        await page.keyboard.press('ArrowDown');
+        assert.notEqual(await page.evaluate(()=>document.activeElement.dataset.destination),ids.vellan);
+        await assertUnscrolled(page,'#strategyIntel,.strategy-footer');
+        await capture('closed-and-playable');
+
+        await page.reload();
+        await page.locator('#titleStart').click();
+        await page.locator('#resume').click();
+        await view('system');
+        assert.equal(await closed.getAttribute('data-status'),'closed');
+        assert.deepEqual(await saved(),outcome);
+        await page.evaluate(id=>{
+          const sector=campaign.sector;
+          const outstanding=sectorPrerequisiteMissions(sector,sector.missions.find(mission=>mission.id===id))
+            .filter(mission=>!sectorResolution(sector).includes(mission.id));
+          if(!outstanding.every(mission=>completeSectorMission(sector,mission,true)))throw Error('Could not resolve fortress gate');
+          openSectorMap('sector');
+        },ids.fortress);
+        assert.equal(await marker(ids.dorsa).getAttribute('data-status')==='locked',false);
+        await marker(ids.dorsa).locator('.strategy-disc').tap();
+        await view('system');
+        await marker(ids.ternvault).locator('.strategy-caption').click();
+        await view('missions');
+        await marker(ids.fortress).focus();
+        await page.evaluate(()=>controllerButton(0,controllerScope(),controllerContext(controllerScope())));
+        await view('briefing');
+
+        // Exercise the secured marker alongside another playable world.
+        const secured=await page.evaluate(()=>{
+          selectCampaignSector(campaignGalaxy.sectors.find(sector=>sector.id==='breadbasket'));
+          const sector=campaign.sector;
+          const mission=sector.missions[0];
+          if(!completeSectorMission(sector,mission,true))throw Error('Could not secure the fixture objective');
+          const planet=sector.planets.find(world=>world.id===mission.planetId);
+          strategySystem=planet.systemId;
+          openSectorMap('system');
+          return planet.id;
+        });
+        await view('system');
+        assert.match(await marker(secured).locator('.strategy-caption').innerText(),/SECURED/);
+        assert.equal(await marker(secured).locator('.strategy-completion').count(),1);
+        await capture('secured');
+        assert.deepEqual(errors,[]);
+      }finally{await page.close();}
+    });
+  }
+}
+
 async function exerciseExpansionSessions(engine,mode,scenario) {
   const size={width:1280,height:800};
   const validations={
@@ -9733,6 +9955,10 @@ async function exerciseExpansionSessions(engine,mode,scenario) {
         finally{await browser.close();}
       };
       await exerciseExpansionSessions(engine,expansionMode,expansionScenario);
+      return;
+    }
+    if(process.env.IRON_ORBIT_CAMPAIGN_OUTCOMES==='1'){
+      await exerciseCampaignOutcomeMaps(scenario,engine);
       return;
     }
     if(process.env.IRON_ORBIT_COMBAT_FACTION_HUD==='1'){
