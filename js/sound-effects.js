@@ -18,7 +18,7 @@ const soundEffects=(()=>{
       return value!==null&&/^\d{1,3}$/.test(value)&&+value<=100?+value:fallback;
     }catch{return fallback;}
   };
-  const preferences={master:read('master',100),effects:read('effects',50)};
+  const preferences={master:read('master',100),effects:read('effects',19)};
   const groupPreferences=new Map(Object.keys(levels).map(id=>[id,read(id,100)]));
   const groups=new Map(), active=new Set(), loops=new Map(), cache=new Map(), requests=new Map(), failures=new Map(), recent=new Map(), takes=new Map();
   const pending=[];
@@ -355,7 +355,7 @@ function warmBattleSounds(){
     const profile=weaponProfiles[row[0]];
     return profile?[weaponSoundCue(profile,'fire'),weaponSoundCue(profile,'impact')]:[];
   }):[];
-  const common=['interface.deployment_confirmation','tactical.atmospheric_wind_warning',
+  const common=['tactical.atmospheric_wind_warning',
     'damage.metal_impact','destruction.mech_collapse','shields.impact'];
   if(units.some(unit=>unit.vehicleId))common.push('vehicles.vehicle_movement');
   if(units.some(unit=>unit.enemyUnitId==='stalker'||unit.enemyUnitId==='jackal')||units[0]?.t===0)

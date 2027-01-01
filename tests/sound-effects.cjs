@@ -67,6 +67,10 @@ const sandbox=vm.createContext({
 });
 const api=vm.runInContext(engine+'\n({soundEffects,weaponSoundCue})',sandbox);
 const {soundEffects:mix,weaponSoundCue}=api;
+assert.equal(mix.value('effects'),19);
+for(const file of ['js/command.js','js/sector-campaign.js','js/sound-effects.js']){
+  assert.doesNotMatch(fs.readFileSync(file,'utf8'),/interface\.deployment_confirmation|beep\(175,\.34\)/);
+}
 const weaponSource=fs.readFileSync('js/config.js','utf8').split('const weaponProfiles = ')[1]
   .split('const arsenalMechanics')[0].trim().replace(/;$/,'');
 const profiles=Object.values(vm.runInNewContext(weaponSource));
