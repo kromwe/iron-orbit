@@ -27,6 +27,11 @@ function validate(level){
     // matrix. Use workflow dispatch when those runners are required.
     console.log('Local full regressions complete. Dispatch Full CI for the hosted browser matrix and Linux Electron.');
   }else{
+    // Standard already runs these in its gameplay suite.
+    if(level==='fast'){
+      node('tests/adaptive-soundtrack.cjs');
+      node('tests/sound-effects.cjs');
+    }
     node('tests/command-interface.cjs');
     node('tests/campaign-reserves.cjs');
     node('tests/combat-profiles.cjs');
