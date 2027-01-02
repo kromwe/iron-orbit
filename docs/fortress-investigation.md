@@ -50,7 +50,7 @@ Next, compare bounded correction plus missile ammunition alone against a separat
 
 ## Reproduce with Node 24
 
-Use fresh output directories. Keep generated rows outside version control.
+For historical results, check out commit `1c34c31284bd12b23b6fd09f1f19c871bfcba8e1` before running these commands. Later game revisions may already contain portions of these experiments, so applying them again would compound the changes. Use fresh output directories. Keep generated rows outside version control.
 
 ```sh
 set -e
