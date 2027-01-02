@@ -1,11 +1,11 @@
 'use strict';
 const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
 const read=file=>fs.readFileSync(path.resolve(__dirname,'..',file),'utf8');
-// Compile once, then isolate every deployment in a fresh browser-like global scope.
+// Compile once, then give each deployment fresh lexical state and mock DOM nodes.
 // Keep script order from the game. No rendering, audio, network, saves or timers.
 const scripts=Array.from(read('index.html').matchAll(/src="\.\/(js\/[\w-]+\.js)/g),m=>m[1])
  .filter(f=>!/^js\/(audio|command|controller|field-manual|asset-loading|register-sw|combat-computer|sound-effects|training-guidance|balance-lab)\.js$/.test(f))
- .map(file=>new vm.Script(read(file),{filename:file}));
+ .map(read).join('\n;\n');
 const libraries=['01','02'].map(i=>read('assets/campaign/sector-story-library-'+i+'.json'));
 function context(){
  const nodes=new Map(),noop=()=>{};
@@ -15,17 +15,15 @@ function context(){
    getContext:()=>({}),addEventListener:noop,querySelectorAll:()=>[],append:noop,setAttribute:noop
  });
  const document={...element(),createElement:element,getElementById(id){if(!nodes.has(id))nodes.set(id,element());return nodes.get(id)}};
- const ctx=vm.createContext({
+ return {
    console,document,window:{...element()},location:{search:''},URLSearchParams,
    Option:class{},Image:class{},libraries,requestAnimationFrame:noop,
    setTimeout:noop,clearTimeout:noop,performance:{now:()=>0},noop
- });
- for(const script of scripts)script.runInContext(ctx);
- return ctx;
+ };
 }
 // Timers normally dispatch AI and presentation. The synchronous driver below
 // dispatches turns after physics settles. Each trial has only one chassis.
-const init=new vm.Script(`
+const init=`
 refreshCampaignObjectiveHUD=noop;updateCombatStatus=noop;updateEmergencyResupplyControl=noop;resetMechVisuals=noop;
 showWindInstrument=noop;showWindWarning=noop;windMotionReduced=()=>true;
 showMatch=()=>{inMatch=true};sync=noop;schedule=noop;resetCombatWeaponSelection=noop;resolveBattleSalvage=noop;beginReserveDeployment=()=>false;
@@ -33,48 +31,91 @@ Object.assign(globalThis,{selectBattleSoundtrack:noop,requestEnvironmentMaterial
 campaignGalaxy.sectors.push(...libraries.flatMap(s=>JSON.parse(s).sectors));
 campaignLibraryLoaded=true;
 Math.random=sectorRandom(seed);
+groundArrivalSeed[0]=seed;
 newCampaign();
 campaign.environmentSeed=seed;
 campaign.generationPolicy=campaignFortressRedistribution.version;
 campaign.territorialRules=campaignTerritoryVersion;
 campaign.artworkPlan=plan??planCampaignArtwork(seed,campaignGalaxy.sectors,phase3Forces,campaign.generationPolicy);
-`);
-const catalogue=new vm.Script(`
-campaignGalaxy.sectors.flatMap((def,sector)=>{
+`;
+const catalogue=`
+return campaignGalaxy.sectors.flatMap((def,sector)=>{
  selectCampaignSector(def);
  return campaign.sector.missions.flatMap((m,i)=>{
    const kind=m.operation?.kind??'assault';
-   const group=m.fortress?'fortress':['colony','hold','infrastructure'].includes(kind)?'protection':kind==='assault'?'normal':null;
-   if(!group)return [];
+   const group=m.fortress?'fortress':['colony','hold','infrastructure'].includes(kind)?'protection':kind==='assault'?'normal':kind;
+
    const threat=campaignRemainingThreat(campaign.sector,[m]).label;
-   return [{id:m.id,sector,index:i+1,group,kind:m.fortress?'fortress':kind,threat}];
+   return [{planet:m.planetId,id:m.id,sector,index:i+1,group,kind:m.fortress?'fortress':kind,threat}];
  });
 });
-`);
+`;
 // Fixed benchmark policy. Search five elevations using the engine's ballistic
 // predictor. Prefer exposed command, then armed structures, then roster order.
 // The independent aim stream keeps accuracy noise separate from combat rolls.
-const battle=new vm.Script(`
+const battle=`
 selectCampaignSector(campaignGalaxy.sectors[item.sector]);
 round=item.index;
 if(activeSectorMission().id!==item.id)throw Error('Campaign seed mismatch');
 Math.random=sectorRandom(battleSeed);
 $('chassis').value=String(chassis);
 $('map').value=campaign.route[round-1];
+// Optional counterfactual only. Mutations are local to this battle's scope.
+if(candidate&&item.group==='fortress'){
+ if(candidate.aimErrorScale){
+   const baseAI=aiDifficulty;
+   aiDifficulty=()=>{
+     const profile=baseAI();
+     return {...profile,error:profile.error*candidate.aimErrorScale};
+   };
+ }
+ const baseBalance=fortressCommandBalance;
+ fortressCommandBalance=plan=>{
+   const base=baseBalance(plan);
+   return {...base,accuracy:base.accuracy*candidate.accuracy,missiles:base.missiles+candidate.missiles,
+     damage:base.damage*candidate.damage};
+ };
+}
+if(previous)campaign.roster={[chassis]:previous};
 deploy(true,'campaign');
-if(battleProfile!=='standard'||units[0].t!==0)throw Error('Unexpected deployment profile');
-let actions=0,lossAt=null;
+if(battleProfile!=='standard'||units[0].t!==chassis)throw Error('Unexpected deployment profile');
+if(candidate&&item.group==='protection'){
+ for(const unit of units.filter(unit=>unit.objectiveAsset==='protected')){
+   unit.hp=unit.max=Math.round(unit.max*candidate.armour);
+ }
+ campaignObjective.rules.targetPriority*=candidate.priority;
+}
+let actions=0,lossAt=null,orbitalUses=0,equipmentUses=0;
+const launches={gun:0,missile:0,installation:0};
+const launchDefense=launchFortressAttack;
+launchFortressAttack=()=>{
+ const part=fortressAiming.part;
+ launches[!part.donor?'installation':part===fortressCommandWeapons.gun?'gun':'missile']++;
+ return launchDefense();
+};
+let damageTaken=0;
+const hitPoints=applyMechHitPoints;
+applyMechHitPoints=(unit,damage)=>{
+ const before=unit.hp;
+ const result=hitPoints(unit,damage);
+ if(unit===units[0])damageTaken+=before-Math.max(0,unit.hp);
+ return result;
+};
 const startingHp=units[0].hp;
 const initial=campaignObjective?.rules.survivors?campaignObjectiveProgress().survivors:null;
 const initialWind=wind;
 const aimRoll=sectorRandom(battleSeed^0x837ce);
 function shoot(){
  const u=units[0], [min,max]=aimRange(u);
+ if(equipment){
+   const id=['systems','shield','armour'].find(id=>equipmentUsable(u,id)&&(id!=='armour'||u.hp<=u.max*.8));
+   if(id&&activateEquipment(u,id))equipmentUses++;
+ }
  const state={unit:u,min,max,bodies:collisionBodies(),terrainTop:Math.min(...terrain)};
  const goals=state.bodies.filter(b=>b.structure?fortressHP(b.structure.id)>0&&!fortressPartProtected(b.structure):b.unit&&combatHostile(u,b.unit));
  if(!goals.length)return finish();
- const target=goals.find(b=>b.structure?.id==='command')??goals.find(b=>b.structure?.attack)??goals[0];
- if(launchOrbital(target.x)){actions++;return;}
+ const target=goals.find(b=>b.unit?.objectiveCommander||b.unit?.objectiveAsset==='convoy')??goals.find(b=>b.structure?.id==='command')??goals.find(b=>b.structure?.attack)??goals[0];
+ if(launchOrbital(target.x)){orbitalUses++;actions++;return;}
  const slot=arsenal(u).map((w,i)=>i).filter(i=>weaponAvailable(u,i)).sort((a,b)=>gun(u,b)[1]-gun(u,a)[1])[0];
  if(slot===undefined)return finish();
  state.ballisticSlot=slot;
@@ -107,21 +148,34 @@ for(let tick=0;tick<20000&&!over&&combatRound<=limit;tick++){
 }
 const hp=units[0].hp;
 const outcome=!over?'unresolved':missionState?missionOutcome():campaignObjective?campaignObjective.state.outcome:hp>0?'victory':'defeat';
-({ ...item,seed,battleSeed,chassis,error,startingHp,biome,gravity,initialWind,actions,rounds:Math.min(limit,combatRound),hp,initial,lossAt,
+if(hp>0&&over)rememberCampaignChassis(units[0]);
+return {record:hp>0&&over?campaign.roster[chassis]:null,row:{...item,launches,damageTaken,equipmentUses,orbitalUses,seed,battleSeed,chassis,error,startingHp,biome,gravity,initialWind,actions,rounds:Math.min(limit,combatRound),hp,initial,lossAt,
  survivors:initial?campaignObjectiveProgress().survivors:null,outcome:outcome??'unresolved',
- stop:over?'terminal':combatRound>limit?'round cap':'tick cap',notice });
-`);
-function setup(seed,plan){
- const ctx=context();
- ctx.seed=seed;
- ctx.plan=plan;
- init.runInContext(ctx);
- return ctx;
+ stop:over?'terminal':combatRound>limit?'round cap':'tick cap',notice }};
+`;
+
+// Compile once per worker. Each invocation creates fresh lexical game state.
+// Run only trusted local repository scripts. No browser or host filesystem API.
+function compile(body){
+ const source = '"use strict";(function({document,window,location,URLSearchParams,Option,Image,libraries,requestAnimationFrame,setTimeout,clearTimeout,performance,noop,console},' +
+   '{seed,item,plan,chassis,battleSeed,error,limit,previous,equipment,candidate}){;\n' +
+   scripts + '\n' + init + '\n' + body + '\n})';
+ const sandbox = vm.createContext(vm.constants.DONT_CONTEXTIFY);
+ sandbox.invoke = vm.runInContext(source,sandbox);
+ const execute = new vm.Script('invoke(browser,options)');
+ return options=>{
+   sandbox.browser=context();
+   sandbox.options=options;
+   try{return execute.runInContext(sandbox,{timeout:40000});}
+   finally{delete sandbox.browser;delete sandbox.options;}
+ };
 }
+const worldFor = compile('const missions=(()=>{'+catalogue+'})();return {missions,plan:campaign.artworkPlan};');
+const simulate = compile(battle);
 
 function summarize(rows) {
   const summary = [];
-  for (const group of ['normal', 'protection', 'fortress']) {
+  for (const group of new Set(rows.map(row=>row.group))) {
     const cases = rows.filter(row => row.group === group);
     for (const tier of ['LOW', 'MODERATE', 'HIGH', 'SEVERE', 'EXTREME', 'ALL']) {
       const sample = cases.filter(row => tier === 'ALL' || row.threat === tier);
@@ -145,7 +199,7 @@ function main() {
   const {values} = require('node:util').parseArgs({options:{
     seed:{type:'string',default:'42'}, trials:{type:'string',default:'1'},
     error:{type:'string',default:'2'}, rounds:{type:'string',default:'30'},
-    group:{type:'string'}, mission:{type:'string'}, json:{type:'boolean'}
+    chassis:{type:'string',default:'0'}, equipment:{type:'boolean'}, carry:{type:'boolean'}, group:{type:'string'}, mission:{type:'string'}, json:{type:'boolean'}
   }});
   function number(key, min, max) {
     const value = Number(values[key]);
@@ -158,18 +212,23 @@ function main() {
   const trials = number('trials',1,1000);
   const limit = number('rounds',1,100);
   const error = number('error',0,20);
-  const world = setup(seed);
-  const plan = vm.runInContext("campaign.artworkPlan",world);
-  const missions = catalogue.runInContext(world).filter(item =>
+  const chassis=number('chassis',0,5);
+  const world = worldFor({seed});
+  const plan = world.plan;
+  const records=new Map();
+  const missions = world.missions.filter(item =>
     (!values.group || item.group === values.group) && (!values.mission || item.id === values.mission));
   if (!missions.length) throw Error('No matching campaign missions');
   const rows = [];
   for (const item of missions) {
     for (let trial = 0; trial < trials; trial++) {
       const battleSeed = (seed + item.sector * 100 + item.index + trial * 100003) >>> 0;
-      const ctx = Object.assign(setup(seed,structuredClone(plan)), {item, chassis:0, battleSeed, error, limit});
+      const key = [item.sector,item.planet,trial].join('/');
+      const previous=values.carry?records.get(key):null;
       try {
-        const row = battle.runInContext(ctx,{timeout:40000});
+        const {row,record} = simulate({seed,item,plan:structuredClone(plan),chassis,battleSeed,error,limit,previous,equipment:values.equipment});
+        records.set(key,record);
+        row.carried=Boolean(previous);
         if (!['victory','defeat','unresolved'].includes(row.outcome)) throw Error(row.outcome);
         rows.push(row);
       } catch (cause) {
@@ -182,4 +241,5 @@ function main() {
   else console.table(summary);
 }
 
+module.exports={worldFor,simulate,summarize};
 if (require.main === module) main();
