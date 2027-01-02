@@ -1,0 +1,36 @@
+name: Produce Jump Jets training voice
+on:
+  push:
+    branches: [codex/jump-0191-voice-production]
+    paths: ['.github/workflows/jump-voice-0191.yml']
+permissions:
+  contents: write
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          git fetch --depth=1 origin 4ad09de5e10bc365c6bdeb0cb4198c93fd8e8320
+          python tools/generate-kristin.py audit
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          python -m pip install piper-tts==1.3.0
+          python -m piper.download_voices en_US-kristin-medium
+          python tools/generate-kristin.py generate
+          python tools/generate-kristin.py build
+          python tools/generate-kristin.py validate
+          node tools/dev.cjs hashes --write
+          node tools/dev.cjs integrity
+          git add voice-masters/kristin assets/audio/kristin sw.js index.html
+          git config user.name github-actions[bot]
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Record and validate six tactical mobility training cues'
+          git push origin HEAD:refs/heads/codex/jump-0191-voice-production
