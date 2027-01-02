@@ -101,6 +101,7 @@ applyMechHitPoints=(unit,damage)=>{
  if(unit===units[0])damageTaken+=before-Math.max(0,unit.hp);
  return result;
 };
+const events=diagnostics&&missionState?(${require('./fortress-trace.cjs').toString()})(correction):undefined;
 const startingHp=units[0].hp;
 const initial=campaignObjective?.rules.survivors?campaignObjectiveProgress().survivors:null;
 const initialWind=wind;
@@ -108,7 +109,7 @@ const aimRoll=sectorRandom(battleSeed^0x837ce);
 function shoot(){
  const u=units[0], [min,max]=aimRange(u);
  if(equipment){
-   const id=['systems','shield','armour'].find(id=>equipmentUsable(u,id)&&(id!=='armour'||u.hp<=u.max*.8));
+   const id=['systems','shield','armour'].find(id=>(!noShield||id!=='shield')&&equipmentUsable(u,id)&&(id!=='armour'||u.hp<=u.max*.8));
    if(id&&activateEquipment(u,id))equipmentUses++;
  }
  const state={unit:u,min,max,bodies:collisionBodies(),terrainTop:Math.min(...terrain)};
@@ -149,7 +150,7 @@ for(let tick=0;tick<20000&&!over&&combatRound<=limit;tick++){
 const hp=units[0].hp;
 const outcome=!over?'unresolved':missionState?missionOutcome():campaignObjective?campaignObjective.state.outcome:hp>0?'victory':'defeat';
 if(hp>0&&over)rememberCampaignChassis(units[0]);
-return {record:hp>0&&over?campaign.roster[chassis]:null,row:{...item,launches,damageTaken,equipmentUses,orbitalUses,seed,battleSeed,chassis,error,startingHp,biome,gravity,initialWind,actions,rounds:Math.min(limit,combatRound),hp,initial,lossAt,
+return {record:hp>0&&over?campaign.roster[chassis]:null,row:{...item,events,launches,damageTaken,equipmentUses,orbitalUses,seed,battleSeed,chassis,error,startingHp,biome,gravity,initialWind,actions,rounds:Math.min(limit,combatRound),hp,initial,lossAt,
  survivors:initial?campaignObjectiveProgress().survivors:null,outcome:outcome??'unresolved',
  stop:over?'terminal':combatRound>limit?'round cap':'tick cap',notice }};
 `;
@@ -158,7 +159,7 @@ return {record:hp>0&&over?campaign.roster[chassis]:null,row:{...item,launches,da
 // Run only trusted local repository scripts. No browser or host filesystem API.
 function compile(body){
  const source = '"use strict";(function({document,window,location,URLSearchParams,Option,Image,libraries,requestAnimationFrame,setTimeout,clearTimeout,performance,noop,console},' +
-   '{seed,item,plan,chassis,battleSeed,error,limit,previous,equipment,candidate}){;\n' +
+   '{seed,item,plan,chassis,battleSeed,error,limit,previous,equipment,candidate,diagnostics,correction,noShield}){;\n' +
    scripts + '\n' + init + '\n' + body + '\n})';
  const sandbox = vm.createContext(vm.constants.DONT_CONTEXTIFY);
  sandbox.invoke = vm.runInContext(source,sandbox);
