@@ -186,12 +186,21 @@ async function exerciseTrainingWelcome(browser) {
   try{
     await page.addInitScript(()=>{
       window.trainingPlayback=[];
+      const observed=new WeakMap();
+      const stop=AudioBufferSourceNode.prototype.stop;
+      AudioBufferSourceNode.prototype.stop=function(...args){
+        const clip=observed.get(this);
+        if(clip)clip.stopped=true;
+        return stop.apply(this,args);
+      };
       const start=AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start=function(...args){
         if(this.buffer&&this.buffer.sampleRate===22050&&document.getElementById('strategy')?.dataset.view==='briefing'){
           const samples=this.buffer.getChannelData(0);
-          trainingPlayback.push({signature:[samples.length,...[.12,.3,.51,.72,.91].map(p=>samples[Math.floor(samples.length*p)])],
-            at:this.context.currentTime,duration:this.buffer.duration,locked:document.getElementById('strategyAction').disabled});
+          const clip={signature:[samples.length,...[.12,.3,.51,.72,.91].map(p=>samples[Math.floor(samples.length*p)])],
+            at:this.context.currentTime,duration:this.buffer.duration,locked:document.getElementById('strategyAction').disabled,stopped:false};
+          observed.set(this,clip);
+          trainingPlayback.push(clip);
         }
         return start.apply(this,args);
       };
@@ -223,27 +232,27 @@ async function exerciseTrainingWelcome(browser) {
     const waitForRecording=async (index,count)=>page.waitForFunction(({signature,count})=>
       trainingPlayback.filter(clip=>signature.every((sample,i)=>sample===clip.signature[i])).length>=count,
     {signature:clips[index],count});
-    const ready=()=>page.waitForFunction(()=>!$('strategyAction').disabled);
+    const ready=()=>page.waitForFunction(()=>!$('strategyAction').hasAttribute('data-briefing-in-progress'));
     await start();
     await waitForRecording(0,1);
-    assert.equal(await deploy.isDisabled(),true);
+    assert.equal(await deploy.isDisabled(),false);
     await waitForRecording(1,1);
-    assert.equal(await deploy.isDisabled(),true);
+    assert.equal(await deploy.isDisabled(),false);
     await ready();
     assert.equal(await page.locator('#strategyVoiceState').textContent(),'Transmission complete');
     let played=await observed();
     assert.deepEqual(played.map(clip=>clip.index),[0,1]);
-    assert.ok(played.every(clip=>clip.locked));
+    assert.ok(played.every(clip=>!clip.locked));
     assert.ok(played[1].at>=played[0].at+played[0].duration-.025,'Mission orders follow the complete welcome');
 
     await page.reload();
     await openTitle();
     await page.locator('#resume').click();
     await waitForRecording(1,1);
-    await ready();
     assert.deepEqual((await observed()).map(clip=>clip.index),[1],'Resume plays only the mission orders');
-
+    assert.equal(await deploy.isDisabled(),false);
     await deploy.click();
+    assert.equal((await observed())[0].stopped,true,'Deploy immediately stops the actual mission recording');
     await page.waitForFunction(()=>inMatch&&!battleAssetsPending&&!windWarning);
     await page.evaluate(()=>{
       units[0].hp=0; // Guided practice prevents lethal damage. Exercise its retry report directly.
@@ -267,7 +276,7 @@ async function exerciseTrainingWelcome(browser) {
     await skip.click();
     await page.locator('#strategy[data-view="galaxy"]').waitFor();
     assert.equal(await page.evaluate(()=>campaign.progression.tutorial),'skipped');
-    console.log('Training welcome decoded and played once before gated mission orders. Resume, retry, mute and Skip Training passed.');
+    console.log('Training welcome decoded and played before orders. Immediate deployment cancels narration. Resume, retry, mute and Skip Training passed.');
   }finally{await page.close();}
 }
 
@@ -6275,7 +6284,8 @@ async function exerciseSectorCampaign(page,size) {
     AudioBufferSourceNode.prototype.start=function(...args){
       if(this.buffer){
         const data=this.buffer.getChannelData(0);
-        const item={duration:this.buffer.duration,audible:data.some(sample=>Math.abs(sample)>.005),stopped:false,at:performance.now()};
+        const item={duration:this.buffer.duration,audible:data.some(sample=>Math.abs(sample)>.005),stopped:false,at:performance.now(),
+          briefing:this.buffer.sampleRate===22050&&!$('strategy').hidden&&$('strategy').dataset.view==='briefing'};
         observed.set(this,item);
         window.sectorPlayback.push(item);
       }
@@ -6424,9 +6434,9 @@ async function exerciseSectorCampaign(page,size) {
       await audible(1);
       await page.locator('.strategy-transmission[data-voice="playing"]').waitFor();
       const briefingAction=page.locator('#strategyAction');
-      assert.equal(await briefingAction.textContent(),'BRIEFING IN PROGRESS');
-      assert.equal(await briefingAction.isDisabled(),true);
-      assert.equal(await briefingAction.evaluate(button=>getComputedStyle(button).getPropertyValue('--frame').trim()),'#718d9d');
+      assert.equal(await briefingAction.textContent(),'Ⓐ DEPLOY');
+      assert.equal(await briefingAction.isDisabled(),false);
+      assert.equal(await briefingAction.evaluate(button=>getComputedStyle(button).getPropertyValue('--frame').trim()),'#ffd358');
       await shot('briefing');
       await verifyPublicChassisLabels(page,'#briefingChassis',[0,4]);
       assert.equal(await page.locator('#strategySave').count(),0,'Briefing has no strategic save control');
@@ -6478,15 +6488,20 @@ async function exerciseSectorCampaign(page,size) {
       }
     }
     if(index===0){
-      assert.equal(await page.locator('#strategyAction').isDisabled(),true);
+      // Start a fresh transmission immediately before controller confirmation.
+      await page.keyboard.press('Escape');
+      await screen('missions');
+      await page.locator('#strategyCards button[data-destination="'+mission.id+'"]').focus();
       await press(0);
-      await page.keyboard.press('Enter');
-      await page.evaluate(()=>$('strategyAction').click());
-      assert.equal(await page.evaluate(()=>!inMatch&&strategyView==='briefing'),true);
+      await screen('briefing');
+      await page.locator('.strategy-transmission[data-voice="playing"]').waitFor();
+      assert.equal(await page.locator('#strategyAction').isDisabled(),false);
     }
     await page.waitForFunction(()=>$('strategyAction').disabled===false,null,{timeout:45000});
     assert.equal(await page.locator('#strategyAction').textContent(),'Ⓐ DEPLOY');
+    const activeVoice=index===0?await page.evaluate(()=>window.sectorPlayback.findLastIndex(clip=>clip.briefing&&clip.audible&&!clip.stopped)):null;
     await press(0);
+    if(index===0)assert.ok(await page.evaluate(i=>window.sectorPlayback[i]?.stopped,activeVoice),'Controller deploy stops the active briefing recording');
     assert.equal(await page.locator('#commandChassis').isVisible(),false,'Campaign deploys directly from the briefing');
     await page.waitForFunction(target=>inMatch&&round===target&&!windWarning&&!groundDeploymentPending(),missionRound).catch(async error=>{
       const state=await page.evaluate(()=>({round,inMatch,busy,paused,windWarning,groundDeploymentPending:groundDeploymentPending(),

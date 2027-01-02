@@ -1,3 +1,7 @@
+## v2.23.2.3 — Optional mission briefing narration (BUILD 0193)
+
+- Deploy immediately with A or the Deploy button while narration is playing. Stop the current recording and discard remaining briefing lines before the battle begins, including training. Preserve mission prerequisites and chassis eligibility.
+
 ## v2.23.2.2 — Compact Jump Jets console (BUILD 0192)
 
 - Keep Jump Jets inside the existing combat panel. Retain the active chassis portrait, tactical contacts, green landing zones, Hover and same-turn firing. Preview the selected trajectory on the visible battlefield.
