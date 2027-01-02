@@ -292,6 +292,12 @@ function placeCampaignStructures(roster,surface){
   return graded;
 }
 
+const campaignProtectionProfiles=Object.freeze({
+  LOW:{armour:1.20,priority:.75}, MODERATE:{armour:1.40,priority:.50},
+  HIGH:{armour:1.65,priority:.35}, SEVERE:{armour:1.75,priority:.30},
+  EXTREME:{armour:1.80,priority:.25}
+});
+
 function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
   campaignObjective=null;
   campaignObjectiveMotion=null;
@@ -300,6 +306,10 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
   if(!mission||mission.fortress)return;
   const rules=mission.regional?campaignRegionalObjectiveRules(mission):campaignObjectiveRules(mission.operation);
   if(!rules)return;
+  const protection=rules.props && ['colony','hold','infrastructure'].includes(rules.kind) &&
+    typeof campaignRemainingThreat==='function' && typeof campaign!=='undefined' && campaign?.sector &&
+    campaignProtectionProfiles[campaignRemainingThreat(campaign.sector,[mission])?.label];
+  if(protection)rules.targetPriority*=protection.priority;
   campaignObjective={rules,state:snapshot??{missionId:mission.id,convoyRound:0,released:0}};
   if(snapshot){
     if(snapshot.incoming){
@@ -331,9 +341,13 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
     if(count===3)player.x=Math.max(player.x,Math.round(W*.295));
   }else if(rules.props){
     const positions=objects??artilleryDeploymentProfiles.infrastructure.assets;
-    rules.props.forEach((object,index)=>units.push(missionAssetUnit('protected',
-      Math.round(W*(positions[index]??artilleryDeploymentProfiles.infrastructure.assets[index])),
-      {object,factionId:mission.participants?.find(force=>force.relation==='friendly')?.id})));
+    rules.props.forEach((object,index)=>{
+      const asset=missionAssetUnit('protected',
+        Math.round(W*(positions[index]??artilleryDeploymentProfiles.infrastructure.assets[index])),
+        {object,factionId:mission.participants?.find(force=>force.relation==='friendly')?.id});
+      if(protection)asset.hp=asset.max=Math.round(asset.max*protection.armour);
+      units.push(asset);
+    });
   }else if(rules.transports){
     player.x=102;
     const {startRange:[left,right],spacing}=campaignConvoyBalance;

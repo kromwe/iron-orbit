@@ -1543,3 +1543,34 @@ run(`{
   assert.ok([5,6,7].every(size=>sizes.has(size)));
 }`);
 console.log('Full fortress shield cover fits all installed parts and weapon limits, preserves exposed generators, and restores Campaign and Arcade checkpoints.');
+
+run(`
+function activeSectorMission(){return campaign.sector.missions[0];}
+function campaignRemainingThreat(){return {label:campaign.sector.label};}
+{
+  setBattle();
+  const plan=buildFortressPlan('power',1,17);
+  const setup=()=>resetMission('fortress',null,true,1,plan,'Desert');
+  mode='campaign';
+  campaign={sector:{missions:[{fortress:true}],label:'MODERATE'}};
+  setup();
+  const damage=()=>fortressAttackStats('command-gun')[1];
+  const base=fortressCommandBalance(plan).damage*fortressCommandWeapons.gun.attack.damage;
+  assert.equal(damage(),Math.round(base*2.2));
+  assert.equal(siegeProfile.margin,24);
+  const snapshot=JSON.parse(JSON.stringify(missionState));
+  resetMission('fortress',snapshot);
+  assert.equal(damage(),Math.round(base*2.2));
+  for(const label of ['LOW','EXTREME','HIGH','SEVERE']){
+    campaign.sector.label=label;
+    setup();
+    assert.equal(damage(),Math.round(base*(label==='HIGH'?2.2:1)));
+    assert.equal(siegeProfile?.margin,({HIGH:22,SEVERE:28})[label]);
+  }
+  mode='arcade';
+  setup();
+  assert.equal(siegeProfile,null);
+  assert.equal(damage(),Math.round(base));
+}
+`);
+console.log('Campaign siege profiles use the displayed threat, survive resume and clear on Arcade deployment.');

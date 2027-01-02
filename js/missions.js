@@ -278,8 +278,22 @@ function showArmorBlock(part, x, y) {
   playWeaponSound(fortressEffect, 'fortress-block',x);
 }
 
+// Resolve once per deployment, including resume. The displayed mission threat
+// includes the installation layout and can differ from the generator tier.
+const campaignSiegeProfiles=Object.freeze({
+  MODERATE:{steps:3,margin:24,damage:2.2},
+  HIGH:{steps:3,margin:22,damage:2.2},
+  SEVERE:{steps:3,margin:28,damage:1}
+});
+let siegeProfile=null;
+
 function resetMission(type = 'skirmish', saved = null, randomize = false, fortification = saved?.fortification??1,
   plan = saved?.plan, world = saved?.world, background = saved?.background) {
+  siegeProfile=null;
+  if(plan && mode==='campaign' && typeof campaignRemainingThreat==='function' && campaign?.sector){
+    const mission=activeSectorMission();
+    if(mission?.fortress)siegeProfile=campaignSiegeProfiles[campaignRemainingThreat(campaign.sector,[mission])?.label]??null;
+  }
   protectedHitPending = false;
   missionEvents.clear();
   missionWarning = false;
@@ -823,7 +837,7 @@ function fortressRadarErrorFactor() {
 
 function fortressAttackStats(id) {
   const defense=Object.values(fortressCommandWeapons).find(weapon=>weapon.id===id);
-  if (defense) return [defense.weapon,Math.round(defense.attack.damage*fortressCommandBalance(missionState.plan).damage),
+  if (defense) return [defense.weapon,Math.round(defense.attack.damage*(fortressCommandBalance(missionState.plan).damage*(siegeProfile?.damage??1))),
     defense.attack.radius];
   const part = fortressStructures().find(part => part.id === id);
   const {damage, radius} = part.attack;
@@ -973,9 +987,23 @@ function aimFortressAttack(defense,attack) {
   if (missionState.layoutOrder) {
     const state = {unit:defense, min, max, terrainTop:Math.min(...terrain),
       bodies:collisionBodies(), launch:(bearing, output) => fortressLaunch(part,bearing,output,part.type&&!(missionState.modules.nodes[part.id].mounts&1)?1:0)};
-    if (predictAIContact(state,target,shotPower).structure) {
+    let contact=predictAIContact(state,target,shotPower);
+    if (contact.structure) {
       target = angle;
       shotPower = power;
+    } else if(siegeProfile && contact.unit!==units[0] && predictAIContact(state,angle,power).unit===units[0]){
+      // Keep close misses. Only narrow an excessive deviation from a viable shot.
+      for(let i=0;i<siegeProfile.steps;i++){
+        if(contact.unit===units[0] || (contact.kind==='terrain' && Math.abs(contact.x-units[0].x)<=siegeProfile.margin))break;
+        target=(target+angle)/2;
+        shotPower=(shotPower+power)/2;
+        contact=predictAIContact(state,target,shotPower);
+        if(contact.structure){
+          target=angle;
+          shotPower=power;
+          break;
+        }
+      }
     }
   }
   const initial = fortressWeaponPose(part).angle;

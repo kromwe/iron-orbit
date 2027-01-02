@@ -393,6 +393,26 @@ assert.equal(campaignObjective.state.released,0);
 resetCampaignObjective();
 assert.equal(campaignObjective,null);
 `,context);
+vm.runInContext(`
+function campaignRemainingThreat(){return {label:'HIGH'};}
+for(const kind of ['colony','infrastructure','hold']){
+  deploy(kind);
+  const asset=units.find(unit=>unit.objectiveAsset==='protected');
+  const original=missionObjectDefinition(asset.objectiveObject).armour;
+  assert.equal(asset.max,Math.round(original*1.65));
+  assert.equal(asset.hp,asset.max);
+  const priority=campaignObjectiveProfiles[kind].targetPriority*.35;
+  assert.equal(campaignObjective.rules.targetPriority,priority);
+  asset.hp-=37;
+  resetCampaignObjective(active,campaignObjective.state);
+  assert.equal(campaignObjective.rules.targetPriority,priority);
+  assert.equal(asset.hp,asset.max-37);
+  assert.equal(units.filter(unit=>unit.objectiveAsset==='protected').length,campaignObjective.rules.props.length);
+}
+deploy('rescue');
+assert.equal(campaignObjective.rules.targetPriority,campaignObjectiveProfiles.rescue.targetPriority);
+console.log('Protection armour, target priority, checkpoint damage and rescue isolation passed.');
+`,context);
 const manifest=require('../assets/audio/kristin/manifest.json');
 const artPath=__dirname+'/../assets/images/mission/';
 const art=fs.readdirSync(artPath);
