@@ -22,11 +22,12 @@ function context(){
  };
 }
 // Timers normally dispatch AI and presentation. The synchronous driver below
-// dispatches turns after physics settles. Each trial has only one chassis.
+// dispatches turns after physics settles. Independent trials use one chassis. Campaign routes can deploy reserves.
 const init=`
 refreshCampaignObjectiveHUD=noop;updateCombatStatus=noop;updateEmergencyResupplyControl=noop;resetMechVisuals=noop;
 showWindInstrument=noop;showWindWarning=noop;windMotionReduced=()=>true;
-showMatch=()=>{inMatch=true};sync=noop;schedule=noop;resetCombatWeaponSelection=noop;resolveBattleSalvage=noop;beginReserveDeployment=()=>false;
+showMatch=()=>{inMatch=true};sync=noop;schedule=noop;resetCombatWeaponSelection=noop;
+if(!route){resolveBattleSalvage=noop;beginReserveDeployment=()=>false;}
 Object.assign(globalThis,{selectBattleSoundtrack:noop,requestEnvironmentMaterials:noop,playWindWarning:noop,playTacticalCue:noop,playWeaponSound:noop,beep:noop,emitSound:noop,playOrbitalSound:noop});
 campaignGalaxy.sectors.push(...libraries.flatMap(s=>JSON.parse(s).sectors));
 campaignLibraryLoaded=true;
@@ -54,6 +55,7 @@ return campaignGalaxy.sectors.flatMap((def,sector)=>{
 // predictor. Prefer exposed command, then armed structures, then roster order.
 // The independent aim stream keeps accuracy noise separate from combat rolls.
 const battle=`
+const driver=route?(${require('./campaign-driver.cjs').toString()})(route,battleSeed):null;
 selectCampaignSector(campaignGalaxy.sectors[item.sector]);
 round=item.index;
 if(activeSectorMission().id!==item.id)throw Error('Campaign seed mismatch');
@@ -76,6 +78,7 @@ if(candidate&&item.group==='fortress'){
      damage:base.damage*candidate.damage};
  };
 }
+if(driver)driver.deploy(chassis);
 if(previous)campaign.roster={[chassis]:previous};
 deploy(true,'campaign');
 if(battleProfile!=='standard'||units[0].t!==chassis)throw Error('Unexpected deployment profile');
@@ -137,7 +140,8 @@ function shoot(){
  if(fireBlockReason(u,slot))throw Error(fireBlockReason(u,slot));
  actions++;fire(slot);
 }
-for(let tick=0;tick<20000&&!over&&combatRound<=limit;tick++){
+for(let tick=0;tick<(driver?40000:20000)&&!over&&combatRound<=limit;tick++){
+ if(driver?.tick())continue;
  tickGroundVehicles();tickAircraftWrecks();tickAircraftEvasion(shots.length>0);tickAtmosphere();tickHazardPresentation();tickEnvironmentWeather();tickJackalWrecks();
  tickCombatAction();tickCampaignReinforcements();tickCampaignObjectiveStatus();tickDamageLabels();
  if(initial&&lossAt===null&&campaignObjectiveProgress().survivors<initial)lossAt=actions;
@@ -148,8 +152,9 @@ for(let tick=0;tick<20000&&!over&&combatRound<=limit;tick++){
  }
 }
 const hp=units[0].hp;
-const outcome=!over?'unresolved':missionState?missionOutcome():campaignObjective?campaignObjective.state.outcome:hp>0?'victory':'defeat';
-if(hp>0&&over)rememberCampaignChassis(units[0]);
+const outcome=!over?'unresolved':driver&&reservesExhausted()?'defeat':missionState?missionOutcome():campaignObjective?campaignObjective.state.outcome:hp>0?'victory':'defeat';
+if(driver)route.summary=driver.settle(outcome);
+else if(hp>0&&over)rememberCampaignChassis(units[0]);
 return {record:hp>0&&over?campaign.roster[chassis]:null,row:{...item,events,launches,damageTaken,equipmentUses,orbitalUses,seed,battleSeed,chassis,error,startingHp,biome,gravity,initialWind,actions,rounds:Math.min(limit,combatRound),hp,initial,lossAt,
  survivors:initial?campaignObjectiveProgress().survivors:null,outcome:outcome??'unresolved',
  stop:over?'terminal':combatRound>limit?'round cap':'tick cap',notice }};
@@ -159,7 +164,7 @@ return {record:hp>0&&over?campaign.roster[chassis]:null,row:{...item,events,laun
 // Run only trusted local repository scripts. No browser or host filesystem API.
 function compile(body){
  const source = '"use strict";(function({document,window,location,URLSearchParams,Option,Image,libraries,requestAnimationFrame,setTimeout,clearTimeout,performance,noop,console},' +
-   '{seed,item,plan,chassis,battleSeed,error,limit,previous,equipment,candidate,diagnostics,correction,noShield}){;\n' +
+   '{seed,item,plan,chassis,battleSeed,error,limit,previous,equipment,candidate,diagnostics,correction,noShield,route}){;\n' +
    scripts + '\n' + init + '\n' + body + '\n})';
  const sandbox = vm.createContext(vm.constants.DONT_CONTEXTIFY);
  sandbox.invoke = vm.runInContext(source,sandbox);
@@ -173,6 +178,18 @@ function compile(body){
 }
 const worldFor = compile('const missions=(()=>{'+catalogue+'})();return {missions,plan:campaign.artworkPlan};');
 const simulate = compile(battle);
+
+const startCampaign=compile(`
+createCampaignProgression(campaign);
+if(!finishCampaignTutorial(campaign,'completed'))throw Error('Tutorial setup failed');
+const sectors=campaignGalaxy.sectors.map((definition,index)=>{
+ selectCampaignSector(definition);
+ const sector=campaign.sector;
+ return {index,id:sector.id,threat:campaignRemainingThreat(sector).label,
+   available:sectorOperations(sector).available.map(m=>m.id)};
+});
+return {run:campaign,sectors};
+`);
 
 function summarize(rows) {
   const summary = [];
@@ -242,5 +259,5 @@ function main() {
   else console.table(summary);
 }
 
-module.exports={worldFor,simulate,summarize};
+module.exports={worldFor,simulate,summarize,startCampaign};
 if (require.main === module) main();
