@@ -10,7 +10,7 @@ const libraries=['01','02'].map(i=>read('assets/campaign/sector-story-library-'+
 function context(){
  const nodes=new Map(),noop=()=>{};
  const element=()=>({
-   replaceChildren:noop,add:noop,value:'0',hidden:true,style:{},dataset:{},
+   focus:noop,replaceChildren:noop,add:noop,value:'0',hidden:true,style:{},dataset:{},
    classList:{add:noop,remove:noop,toggle:noop,contains:()=>false},
    getContext:()=>({}),addEventListener:noop,querySelectorAll:()=>[],append:noop,setAttribute:noop
  });
@@ -55,11 +55,13 @@ return campaignGalaxy.sectors.flatMap((def,sector)=>{
 // predictor. Prefer exposed command, then armed structures, then roster order.
 // The independent aim stream keeps accuracy noise separate from combat rolls.
 const battle=`
-const driver=route?(${require('./campaign-driver.cjs').toString()})(route,battleSeed):null;
+const commander=route?.commander==='tactical'?(${require('./tactical-commander.cjs').toString()})(item):null;
+const driver=route?(${require('./campaign-driver.cjs').toString()})(route,battleSeed,commander):null;
 selectCampaignSector(campaignGalaxy.sectors[item.sector]);
 round=item.index;
 if(activeSectorMission().id!==item.id)throw Error('Campaign seed mismatch');
 Math.random=sectorRandom(battleSeed);
+if(commander)chassis=commander.choose(campaign.progression.owned.filter(t=>campaignChassisAvailable(campaign,t)));
 $('chassis').value=String(chassis);
 $('map').value=campaign.route[round-1];
 // Optional counterfactual only. Mutations are local to this battle's scope.
@@ -111,6 +113,7 @@ const initialWind=wind;
 const aimRoll=sectorRandom(battleSeed^0x837ce);
 function shoot(){
  const u=units[0], [min,max]=aimRange(u);
+ if(commander?.service(u))equipmentUses++;
  if(equipment){
    const id=['systems','shield','armour'].find(id=>(!noShield||id!=='shield')&&equipmentUsable(u,id)&&(id!=='armour'||u.hp<=u.max*.8));
    if(id&&activateEquipment(u,id))equipmentUses++;
@@ -118,26 +121,37 @@ function shoot(){
  const state={unit:u,min,max,bodies:collisionBodies(),terrainTop:Math.min(...terrain)};
  const goals=state.bodies.filter(b=>b.structure?fortressHP(b.structure.id)>0&&!fortressPartProtected(b.structure):b.unit&&combatHostile(u,b.unit));
  if(!goals.length)return finish();
- const target=goals.find(b=>b.unit?.objectiveCommander||b.unit?.objectiveAsset==='convoy')??goals.find(b=>b.structure?.id==='command')??goals.find(b=>b.structure?.attack)??goals[0];
- if(launchOrbital(target.x)){orbitalUses++;actions++;return;}
- const slot=arsenal(u).map((w,i)=>i).filter(i=>weaponAvailable(u,i)).sort((a,b)=>gun(u,b)[1]-gun(u,a)[1])[0];
+ const planShot=commander?.plan(u,goals,state.bodies);
+ const target=planShot?.target??goals.find(b=>b.unit?.objectiveCommander||b.unit?.objectiveAsset==='convoy')??goals.find(b=>b.structure?.id==='command')??goals.find(b=>b.structure?.attack)??goals[0];
+ if((!commander||planShot.orbital)&&launchOrbital(target.x)){orbitalUses++;actions++;return;}
+ if(commander?.move(u,target))return;
+ const slot=commander?planShot.slot:arsenal(u).map((w,i)=>i).filter(i=>weaponAvailable(u,i)).sort((a,b)=>gun(u,b)[1]-gun(u,a)[1])[0];
  if(slot===undefined)return finish();
  state.ballisticSlot=slot;
  const x=target.x,y=target.y-(target.height??72)*.5;
  let best;
+ const candidates=[];
  for(const elevation of [24,40,55,68,78]){
-   const angle=x>u.x?elevation:180-elevation;
+   const angle=commander?clamp(x>u.x?elevation:180-elevation,min,max):x>u.x?elevation:180-elevation;
+   let closest;
    let lo=minimumFiringPower,hi=maxFiringPower(u);
    for(let i=0;i<7;i++){
      const power=Math.round((lo+hi)/2),hit=predictAIContact(state,angle,power);
-     const score=Math.hypot(hit.x-x,hit.y-y);
+     const score=Math.hypot(hit.x-x,hit.y-y)+(commander?.penalty(hit,target)??0);
+     if(!closest||score<closest.score)closest={score,angle,power};
      if(!best||score<best.score)best={score,angle,power};
      if((hit.x<x)===(x>u.x))lo=power;else hi=power;
    }
+   candidates.push(closest);
  }
+ if(commander&&error)best=commander.robustAim(state,target,candidates,error);
  u.power=clamp(best.power+Math.round((aimRoll()*2-1)*error),minimumFiringPower,maxFiringPower(u));
  u.angle=clamp(best.angle+Math.round((aimRoll()*2-1)*error),min,max);
  if(fireBlockReason(u,slot))throw Error(fireBlockReason(u,slot));
+ if(commander){
+   const name=gun(u,slot)[0],shots=commander.stats.shotsByWeapon;
+   shots[name]=(shots[name]??0)+1;
+ }
  actions++;fire(slot);
 }
 for(let tick=0;tick<(driver?40000:20000)&&!over&&combatRound<=limit;tick++){
@@ -153,9 +167,10 @@ for(let tick=0;tick<(driver?40000:20000)&&!over&&combatRound<=limit;tick++){
 }
 const hp=units[0].hp;
 const outcome=!over?'unresolved':driver&&reservesExhausted()?'defeat':missionState?missionOutcome():campaignObjective?campaignObjective.state.outcome:hp>0?'victory':'defeat';
+if(commander)commander.stats.resupplied=Number(Boolean(emergencyResupply.recovered));
 if(driver)route.summary=driver.settle(outcome);
 else if(hp>0&&over)rememberCampaignChassis(units[0]);
-return {record:hp>0&&over?campaign.roster[chassis]:null,row:{...item,events,launches,damageTaken,equipmentUses,orbitalUses,seed,battleSeed,chassis,error,startingHp,biome,gravity,initialWind,actions,rounds:Math.min(limit,combatRound),hp,initial,lossAt,
+return {record:hp>0&&over?campaign.roster[chassis]:null,row:{...item,...(commander?{decisions:commander.stats}:{}),events,launches,damageTaken,equipmentUses,orbitalUses,seed,battleSeed,chassis,error,startingHp,biome,gravity,initialWind,actions,rounds:Math.min(limit,combatRound),hp,initial,lossAt,
  survivors:initial?campaignObjectiveProgress().survivors:null,outcome:outcome??'unresolved',
  stop:over?'terminal':combatRound>limit?'round cap':'tick cap',notice }};
 `;

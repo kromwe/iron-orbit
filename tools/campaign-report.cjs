@@ -5,17 +5,22 @@ const readline=require('node:readline');
 // Stream the histories so a large experiment need not fit in memory.
 async function summarize(paths){
   const groups=new Map(),seen=new Set();
+  const add=(bucket,id,n=1)=>{bucket[id]=(bucket[id]??0)+n;};
   for(const path of paths){
     const lines=readline.createInterface({input:fs.createReadStream(path),crlfDelay:Infinity});
     for await(const line of lines){
       if(!line.trim())continue;
       const r=JSON.parse(line);
-      const id=[r.policy,r.error,r.seed].join('/');
+      const commander=r.commander??'baseline';
+      if(!['baseline','tactical'].includes(commander))throw Error('Unknown commander');
+      const id=[commander,r.policy,r.error,r.seed].join('/');
       if(seen.has(id))throw Error('Duplicate route '+id);
       seen.add(id);
       if(!Array.isArray(r.history)||r.history.length!==r.battles)throw Error('Expected detail rows for '+id);
-      const key=r.policy+' / '+r.error;
-      if(!groups.has(key))groups.set(key,{trials:0,status:{},losses:0,pendingLosses:0,earned:0,spent:0,
+      const key=(commander==='baseline'?'':'tactical / ')+r.policy+' / '+r.error;
+      if(!groups.has(key))groups.set(key,{commander,starts:{},
+        ...(commander==='tactical'?{reserves:{},shotsByWeapon:{},jumps:0,hovers:0,requests:0,resupplied:0,orbitalKits:0}:{}),
+        trials:0,status:{},losses:0,pendingLosses:0,earned:0,spent:0,
         restored:0,repairMissions:0,emptySlots:0,failedObjectives:0,refits:0,deliveries:0,
         unlocks:[],stops:new Map(),missions:new Map()});
       const g=groups.get(key);
@@ -37,6 +42,16 @@ async function summarize(paths){
         sample.count++;g.stops.set(stop,sample);
       }
       for(const h of r.history){
+        add(g.starts,h.chassis);
+        if(commander==='tactical'){
+          const d=h.decisions;
+          for(const name of ['jumps','hovers','requests','resupplied','orbitalKits']){
+            if(!Number.isSafeInteger(d[name])||d[name]<0)throw Error('Bad '+name+' in '+id);
+            g[name]+=d[name];
+          }
+          for(const t of d.reserves)add(g.reserves,t);
+          for(const [weapon,n] of Object.entries(d.shotsByWeapon))add(g.shotsByWeapon,weapon,n);
+        }
         const m=g.missions.get(h.id)??{mission:h.id,attempts:0,losses:0,caps:0,destroyed:0,pendingLosses:0};
         m.attempts++;
         m.losses+=Number(h.outcome==='defeat');
