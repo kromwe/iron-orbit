@@ -8273,14 +8273,18 @@ async function exerciseTacticalMobility(scenario){
       const jump=page.locator('#vanguardJump');
       const panel=page.locator('#combatConsole');
       const arena=page.locator('#match .arena');
+      const ballistic=page.locator('#ballisticConsole');
       const originalPanel=await panel.boundingBox(), originalArena=await arena.boundingBox();
+      const originalBallistic=await ballistic.boundingBox();
       const checkDocked=async()=>{
         const current=await panel.boundingBox(), consoleBox=await page.locator('#jumpConsole').boundingBox();
-        assert.deepEqual(current,originalPanel,'Jump must preserve the ballistic panel footprint');
+        assert.deepEqual(current,originalPanel,'Jump must preserve the combat panel footprint');
         assert.deepEqual(await arena.boundingBox(),originalArena,'Jump must preserve battlefield size');
-        assert.ok(Math.abs(consoleBox.x-current.x)<=1&&Math.abs(consoleBox.y-current.y)<=1&&
-          Math.abs(consoleBox.width-current.width)<=1&&Math.abs(consoleBox.height-current.height)<=1,
-          'Jump must occupy the bottom control panel only');
+        // Absolute inset zero fills the wrapper's padding box; its 1px outer
+        // border is outside both the ballistic and tactical controls.
+        assert.deepEqual(await ballistic.boundingBox(),originalBallistic,'Inert ballistic grid preserves its geometry');
+        assert.ok(['x','y','width','height'].every(key=>Math.abs(consoleBox[key]-originalBallistic[key])<=1),
+          'Jump must replace the ballistic controls exactly '+JSON.stringify({consoleBox,originalBallistic,current}));
         assert.ok(await page.evaluate(()=>{
           const box=document.querySelector('#match .arena').getBoundingClientRect();
           return document.querySelector('#match .arena').contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
