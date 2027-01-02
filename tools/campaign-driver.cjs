@@ -1,7 +1,7 @@
 'use strict';
 
 // Serialized into the same private game scope as the combat simulator.
-function setupRoute(route,battleSeed){
+function setupRoute(route,battleSeed,commander){
   campaign=route.run;
   document.querySelector=()=>document.createElement('div');
   saveStrategicCampaign=()=>true;
@@ -23,10 +23,11 @@ function setupRoute(route,battleSeed){
       campaign.activeChassis=t;
     },
     tick(){
-      if(!reserveDeployment){tickScavenger();return false;}
+      if(!reserveDeployment){tickScavenger();if(commander)tickEmergencyResupply();return false;}
       if(reserveDeployment.phase==='loss'){
         battleEnding=null;
         reserveDeployment.phase='selection';
+        commander?.reserve(reserveDeployment);
         authorizeReserve();
       }
       tickReserveDeployment();
@@ -40,7 +41,8 @@ function setupRoute(route,battleSeed){
       }
       const pilot=units[0];
       if(pilot.pendingAmmoUpgrade){
-        const slot=ammoUpgradeSlots(pilot)[0];
+        const slots=ammoUpgradeSlots(pilot);
+        const slot=commander?commander.upgrade(pilot,slots):slots[0];
         if(slot!==undefined)grantAmmoUpgrade(pilot,slot);
         pilot.pendingAmmoUpgrade=false;
       }
@@ -51,7 +53,8 @@ function setupRoute(route,battleSeed){
       const restored=[];
       let spent=0;
       while(campaignCanAllocateRecovery(campaign)){
-        const t=campaign.lostChassis.find(t=>canAllocateCampaignUnit(campaign,t));
+        const options=campaign.lostChassis.filter(t=>canAllocateCampaignUnit(campaign,t));
+        const t=commander?commander.repair(options):options[0];
         const allocation=applyCampaignRecoveryMaterials(campaign,t);
         if(!allocation)throw Error('Recovery stalled');
         spent+=allocation.amount;
