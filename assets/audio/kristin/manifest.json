@@ -628,10 +628,17 @@
     },
     "strategic-14": {
       "file": "strategic-14.flac",
-      "frames": 146286,
-      "bytes": 199364,
-      "sha256": "1f979bf662d0b8f5b331dd6e706cb2a6fe438536e424caff886638c7f29e3328",
-      "pcmSha256": "b46be1f13d6aa5a7531e5bf88245c5e26e19bcda2218822e793f29dca1eb0572"
+      "frames": 436312,
+      "bytes": 563953,
+      "sha256": "469401767c636f4e247ab60178d75d4487fd572bbcdb269598dbf8b620694948",
+      "pcmSha256": "a7e01a3781c9c467db3f3e6ba8fbd37f2f7ed9591dfc822eb6a71f42844c21bd"
+    },
+    "strategic-15": {
+      "file": "strategic-15.flac",
+      "frames": 272924,
+      "bytes": 339118,
+      "sha256": "2a08221aa44cb3e894fbbbbaef0089de0a02740b95c86c5eae116361f3a6ef13",
+      "pcmSha256": "079233c82131c46691c514f5740f7f4a99470694bfb66527b1e5da9a9f18a214"
     }
   },
   "clips": {
@@ -3319,6 +3326,36 @@
       0,
       146286,
       "strategic-14"
+    ],
+    "jump jets are online select jump to open the mobility console": [
+      146286,
+      89514,
+      "strategic-14"
+    ],
+    "gold marks your position check the terrain and nearby units": [
+      235800,
+      84373,
+      "strategic-14"
+    ],
+    "green terrain shows safe landings select the highlighted zone beyond the ridge": [
+      320173,
+      116139,
+      "strategic-14"
+    ],
+    "landing complete you can still attack this turn engage the hostile unit": [
+      0,
+      107968,
+      "strategic-15"
+    ],
+    "fire while the jump jets recharge": [
+      107968,
+      49733,
+      "strategic-15"
+    ],
+    "jump jets are ready open jump and select hover to gain height without moving forward": [
+      157701,
+      115223,
+      "strategic-15"
     ]
   },
   "fragments": {

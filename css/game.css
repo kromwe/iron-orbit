@@ -1395,7 +1395,7 @@ body:has(#match:not([hidden])) main{padding:0}
 #combatConsole.jump-targeting .ballistic-console {visibility:hidden}
 #jumpConsole[hidden],#jumpMarkers[hidden]{display:none}
 #match #jumpConsole:not([hidden]){
-  position:fixed;inset:5% 3%;z-index:12;display:grid;grid-template-columns:minmax(0,2.7fr) minmax(0,1fr);
+  position:fixed;inset:5% 3%;z-index:12;display:grid;align-items:stretch;grid-template-columns:minmax(0,2.7fr) minmax(0,1fr);
   grid-template-rows:auto minmax(0,1fr) auto;gap:1.3vmin;margin:0;padding:1.6vmin;
   color:#ecfaff;background:linear-gradient(135deg,#0e2739,#03121ffb 58%);border:2px solid #71dbff;
   box-shadow:0 0 0 100vmax #020b16b8,inset 0 0 28px #0f789233;
@@ -1444,3 +1444,8 @@ body:has(#match:not([hidden])) main{padding:0}
 @keyframes jet-flow{to{stroke-dashoffset:-36}}
 @keyframes jet-glow{from{opacity:.68;scale:1 .83}to{opacity:1;scale:1}}
 @media(prefers-reduced-motion:reduce){#jumpArc,#jumpReticle,#jetScope:before,#jetScope:after{animation:none}}
+
+#jetGuide{position:absolute;inset:11% 3% auto 2%;padding:.6em .8em;border-left:3px solid var(--training-gold);
+  font:600 clamp(13px,2vmin,25px)/1.35 system-ui;letter-spacing:normal;color:#fff5d7;background:#081c2cef;pointer-events:none}
+#match .jump-marker[data-training-destination]{color:#9aff94;background:#50ff9d22;border-radius:50%}
+#match .jump-marker[data-training-destination] span{width:100%;box-shadow:0 0 12px #70ff96,inset 0 0 7px #70ff96}

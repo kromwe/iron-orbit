@@ -803,13 +803,14 @@ function beginJumpTargeting(unit){
   closeEquipmentInventory();
   jumpTargeting={unit,choices,selected:Math.max(0,choices.findIndex(entry=>entry.hover)),round:combatRound,revision:terrainRevision};
   if(step?.action==='jump-open'){
-    jumpCue('guideMobilityMarkers',3);
     campaignGuideAction(unit,'jump-open');
+    jumpCue('guideMobilityRidge');
   }else if(step?.id==='jump-hover')jumpCue('guideMobilityHover');
   else if(!step)jumpCue('mobilitySelect');
   renderJumpTargeting(true);
   updateFireControl();
-  $('jumpExecute').focus({preventScroll:true});
+  const focus=$('jumpExecute').disabled?$('jumpMarkers').querySelector('[data-training-destination]'):$('jumpExecute');
+  focus?.focus({preventScroll:true});
   return true;
 }
 
@@ -901,7 +902,7 @@ function buildJumpMap(active,tutorial){
     const rect=map.getBoundingClientRect();
     const x=start+((event.clientX-rect.left)*800/rect.width-24)*extent/752;
     const nearest=choices.reduce((best,entry)=>Math.abs(entry.x-x)<Math.abs(best.x-x)?entry:best);
-    if(nearest!==choices[active.selected])selectJumpDestination(choices.indexOf(nearest),true);
+    if(nearest!==choices[active.selected]||!active.chosen)selectJumpDestination(choices.indexOf(nearest),true);
   }
   map.onpointerdown=event=>{
     if(event.button!==0||event.target.closest('button')||!event.isPrimary)return;
@@ -929,7 +930,7 @@ function updateJumpMap(active,choice){
   $('jetDistance').textContent=Math.round(Math.abs(choice.x-unit.x))+' UNITS';
   $('jetStatus').textContent=choice.hover?'HOVER':'CLEAR';
   $('jumpDestination').textContent=choice.hover?'HOVER · CURRENT POSITION':'LANDING ZONE · '+(choice.x<unit.x?'LEFT':'RIGHT');
-  $('jumpExecute').textContent=choice.hover?'Ⓐ HOVER':'Ⓐ JUMP';
+  $('jumpExecute').textContent=choice.hover?'A  CONFIRM':'A  JUMP';
 }
 
 function renderJumpTargeting(rebuild=false){
@@ -942,26 +943,46 @@ function renderJumpTargeting(rebuild=false){
   if(!active){markers.replaceChildren();$('jumpMap').onpointerdown=$('jumpMap').onpointermove=null;return;}
   const step=typeof activeCampaignGuide==='function'?activeCampaignGuide():null;
   const landings=active.choices.filter(entry=>entry.path);
-  const tutorial=step?.id==='jump-target'?landings.find(entry=>entry.x-active.unit.x>=trainingJumpTerrain.targetDistance)??
-    landings.reduce((best,entry)=>!best||Math.abs(entry.x-active.unit.x)>Math.abs(best.x-active.unit.x)?entry:best,null):null;
   if(rebuild){
-    if(tutorial)active.selected=active.choices.indexOf(tutorial);
-    buildJumpMap(active,tutorial);
+    if(step?.id==='jump-target'){
+      const {center,radius,targetDistance}=trainingJumpTerrain;
+      const beyond=landings.filter(entry=>entry.x>center+radius&&entry.x-active.unit.x>=playerJumpRules.spacing);
+      const goal=active.unit.x+targetDistance;
+      active.tutorial=beyond.reduce((best,entry)=>!best||Math.abs(entry.x-goal)<Math.abs(best.x-goal)?entry:best,null);
+      active.chosen=false;
+    }
+    buildJumpMap(active,active.tutorial);
   }
   const choice=active.choices[active.selected];
   updateJumpMap(active,choice);
   $('jumpHover').disabled=!active.choices.some(entry=>entry.hover)||step?.id==='jump-target';
-  $('jumpExecute').disabled=Boolean(step?.id==='jump-target'&&choice!==tutorial||step?.id==='jump-hover'&&!choice.hover);
+  const targeting=step?.id==='jump-target';
+  const ready=targeting&&active.chosen&&choice.path&&active.tutorial&&
+    choice.x>trainingJumpTerrain.center+trainingJumpTerrain.radius&&
+    Math.abs(choice.x-active.tutorial.x)<=trainingJumpTerrain.zoneRadius;
+  $('jumpExecute').disabled=Boolean(targeting&&!ready||step?.id==='jump-hover'&&!choice.hover);
+  const guide=$('jetGuide');
+  guide.hidden=!targeting&&step?.id!=='jump-hover';
+  if(targeting){
+    guide.textContent=ready?'Destination locked. Confirm Jump to cross the ridge.':
+      'Gold marks your position. Green terrain is safe. Move right or tap the highlighted landing beyond the ridge.';
+    $('jumpExecute').textContent='A  JUMP';
+    $('jumpDestination').textContent=ready?'LANDING ZONE · SELECTED':'SELECT LANDING';
+  }else if(step?.id==='jump-hover')guide.textContent='Select Hover to gain height without moving forward. You can still fire this turn.';
   if(typeof refreshCampaignGuideHighlight==='function')refreshCampaignGuideHighlight();
 }
 
 function selectJumpDestination(index,focus=false){
   if(!jumpTargeting?.choices[index])return;
   jumpTargeting.selected=index;
+  jumpTargeting.chosen=true;
   if(typeof trainingGuidanceProgress==='function')trainingGuidanceProgress();
   renderJumpTargeting();
   if(typeof activeCampaignGuide==='function'&&activeCampaignGuide()?.id==='jump-target'&&!$('jumpExecute').disabled)
-    jumpCue('guideMobilityConfirm');
+    {
+      combatComputer.discardQueued('mobility:'+token+':'+combatRound+':guideMobilityRidge');
+      jumpCue('guideMobilityConfirm');
+    }
   if(focus&&!$('jumpExecute').disabled)$('jumpExecute').focus({preventScroll:true});
 }
 
@@ -969,6 +990,10 @@ function stepJumpDestination(direction,fine=false){
   const active=jumpTargeting;
   if(!active)return;
   const {choices,selected}=active;
+  if(!fine&&active.tutorial&&direction===1&&choices[selected].x<active.tutorial.x-trainingJumpTerrain.zoneRadius){
+    selectJumpDestination(choices.indexOf(active.tutorial),true);
+    return;
+  }
   let next=selected+direction;
   if(!choices[next])return;
   const start=choices[selected].x;

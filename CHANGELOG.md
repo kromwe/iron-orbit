@@ -1,6 +1,7 @@
 ## v2.23.2.1 — Jump Jets tactical console (BUILD 0191)
 
 - Show the deployed chassis, tactical contacts, elevation change and trajectory. Select any safe landing column with pointer or directional controls. Preserve range, recharge, Hover and same-turn firing.
+- Guide the first jump across a ridge with six new Combat Computer recordings, then teach same-turn firing, recharge and Hover.
 
 ## v2.21.4 — Fortress & Boss Combat Overhaul (BUILD 0174)
 

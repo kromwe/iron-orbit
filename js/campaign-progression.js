@@ -26,7 +26,7 @@ const campaignRosterOrder=run=>run?.progression?.owned??types.map((_,index)=>ind
 
 // Steps advance only from completed gameplay actions. The same definitions
 // select the instruction, recorded cue, input gate and highlighted control.
-const trainingJumpTerrain=Object.freeze({center:300,radius:46,rise:52,targetDistance:203});
+const trainingJumpTerrain=Object.freeze({center:300,radius:46,rise:90,targetDistance:260,zoneRadius:24});
 const campaignTraining=Object.freeze([
   {id:'engagement',orbitalLocked:true,title:'Colonial Distress Call',objective:'Reopen the supply route',
     briefing:'Iron Orbit has answered a distress call from a farming colony. Disable the hostile unit to reopen its supply route.',
@@ -57,13 +57,13 @@ const campaignTraining=Object.freeze([
       {id:'resupply',cue:'guideResupply',action:'resupply',control:'#resupplyAction'},
       {id:'await-refit',text:'Fire while the transport approaches. Its refit restores armour and supplies.',
         action:'refit',control:'#fire',fire:'any'},
-      {id:'jump',cue:'guideMobilityOpen',text:'Jump jets allow you to reposition across the battlefield. Select Jump to begin.',
+      {id:'jump',cue:'guideMobilityConsole',text:'Jump jets online. Select Jump to open the mobility console.',
         action:'jump-open',control:'#vanguardJump'},
-      {id:'jump-target',cue:'guideMobilityConfirm',text:'Green markers show available landings. Confirm the selected landing beyond the obstacle.',
-        action:'jump',test:delta=>Math.abs(delta)>=playerJumpRules.spacing,control:'#vanguardJump',fire:'any'},
-      {id:'jump-fire',cue:'guideMobilityFire',text:'Fire from the new position. A jump leaves your shot available.',
+      {id:'jump-target',cue:'guideMobilityMap',text:'Select the green zone beyond the ridge, then confirm your jump.',
+        action:'jump',test:delta=>delta>=playerJumpRules.spacing,control:'#vanguardJump',fire:'any'},
+      {id:'jump-fire',cue:'guideMobilityShot',text:'Landing complete. Aim and fire from your new position this turn.',
         action:'fire',control:'#fire',fire:'any'},
-      {id:'jump-hover',cue:'guideMobilityRecharge',text:'Jump jets require time to recharge. Fire while they recharge, then select Hover for temporary elevation.',
+      {id:'jump-hover',cue:'guideMobilityWait',text:'Fire while the jets recharge. When ready, open Jump and select Hover.',
         action:'jump',test:delta=>delta===0,control:'#vanguardJump',fire:'any'},
       {id:'defend',text:'Destroy the remaining hostile unit. The incoming refit will replenish your supplies.',
         action:'enemy-destroyed',control:'#fire',fire:'any'}
@@ -462,10 +462,11 @@ function campaignGuideControl(step){
   if(!step)return '';
   if(step.menuControl&&equipmentInventoryOpen())return step.menuControl;
   if(typeof jumpTargeting!=='undefined'&&jumpTargeting&&['jump-target','jump-hover'].includes(step.id)){
+    if(step.id==='jump-hover')return '#jumpHover';
     if(!$('jumpExecute').disabled)return '#jumpExecute';
-    return step.id==='jump-target'?'#jumpMarkers [data-training-destination]':'#jumpMarkers [aria-label="Hover here"]';
+    return '#jumpMarkers [data-training-destination]';
   }
-  if(step.id==='jump-hover'&&$('vanguardJump')?.disabled)return '#fire';
+  if((step.id==='jump-hover'||step.id==='jump-target')&&$('vanguardJump')?.disabled)return '#fire';
   if(step.targetControl&&orbitalAim)return orbitalAim.acquired?step.confirmControl:step.targetControl;
   return step.control??'';
 }

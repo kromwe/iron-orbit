@@ -117,7 +117,9 @@ for(const [seat,range,rounds] of [[0,.40,2],[4,.55,2],[1,.25,3]]){
   const profile=tacticalJumpProfile(unit);
   assert.deepEqual([profile.range,profile.recharge],[range,rounds]);
   const initialChoices=tacticalJumpChoices(unit);
-  assert.ok(initialChoices.length>=5&&initialChoices.length<=9);
+  assert.ok(initialChoices.length>50);
+  assert.ok(initialChoices.every(c=>Math.abs(c.x-unit.x)<=W*range));
+  assert.ok(initialChoices.some(c=>c.x===unit.x-1));
   assert.equal(initialChoices.filter(choice=>choice.hover).length,1);
   assert.ok(initialChoices.some(choice=>choice.x<unit.x));
   assert.ok(initialChoices.some(choice=>choice.x>hostile.x+50),'Can fly over a hostile where clearance permits');

@@ -648,7 +648,17 @@ async function exerciseCampaignStartup(scenario, engine) {
           const originalX=await page.evaluate(()=>units[0].x);
           await guideA();
           await instruction('jump-target');
-          assert.equal(await page.locator('#jumpMarkers [data-training-destination]').getAttribute('aria-pressed'),'true');
+          const destination=page.locator('#jumpMarkers [data-training-destination]');
+          assert.equal(await destination.getAttribute('aria-pressed'),'false');
+          assert.ok(await page.locator('#jumpExecute').isDisabled());
+          assert.ok(await page.locator('#jumpHover').isDisabled());
+          assert.ok(await page.locator('#jetGuide').isVisible());
+          await guideA();
+          assert.equal(await page.evaluate(()=>activeCampaignGuide().id),'jump-target');
+          if(engine==='webkit')await destination.click();
+          else await page.evaluate(()=>navigateController(controllerScope(),15));
+          assert.equal(await destination.getAttribute('aria-pressed'),'true');
+          assert.ok(await page.locator('#jumpExecute').isEnabled());
           await page.screenshot({path:path.join(output,'build0183-guided-jump-'+engine+'.png')});
           await guideA();
           await instruction('jump-fire');
@@ -660,7 +670,7 @@ async function exerciseCampaignStartup(scenario, engine) {
             await ready(); await pressFire(); await ready();
           }
           await page.locator('#vanguardJump').click();
-          await page.locator('#jumpExecute').click();
+          await page.locator('#jumpHover[data-training-highlight]').click();
           await instruction('defend');
           await knockOutHostile();
           await nextWave('combined-arms');
@@ -8188,7 +8198,7 @@ async function verifyMobilityVoiceAssets(page){
     }
     return lines.length;
   });
-  assert.equal(count,20);
+  assert.equal(count,26);
   await page.evaluate(()=>{
     combatComputer.clear();
     combatComputer.announce('verification-mobility','Jump initiated.',3);

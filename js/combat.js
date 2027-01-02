@@ -415,7 +415,9 @@ function announceVanguardJumpReady(unit) {
   const jump=unit.vanguardJump;
   if(!jump?.announceReady||!vanguardJumpAvailable(unit))return false;
   jump.announceReady=false;
-  if(typeof combatComputer!=='undefined')
+  if(typeof activeCampaignGuide==='function'&&activeCampaignGuide()?.id==='jump-hover'&&typeof jumpCue==='function')
+    jumpCue('guideMobilityReady',3);
+  else if(typeof combatComputer!=='undefined')
     combatComputer.tactical('vanguard-jump-ready-'+jump.readyRound,'Jump jets ready.',3);
   return true;
 }
