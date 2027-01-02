@@ -1,5 +1,7 @@
 # Roadmap
 
+- **v2.23.2.1 · BUILD 0191 · cache v190** implements the tactical Jump Jets console with continuous landing selection and shared orbital contacts. Browser and physical handheld acceptance pending.
+
 BUILD 0152 adds on-demand voice banks, incremental source production and a synthetic large-galaxy validation fixture. See the [Kristin authoring workflow](docs/kristin-voice.md).
 BUILD 0151 adds the first authored expansion library with 12 playable sector archetypes. Future work includes activating reserve faction designs after review and authoring open-terrain and fortress-specific surface variants.
 

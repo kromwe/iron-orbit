@@ -96,6 +96,9 @@ function restoreTerrainVegetation(heightfield,ranges){
 const excavationStrength = [.55, .75, .4, .45, 1.25, .47];
 
 function excavateTerrain(x, y, radius, category, multiplier = 1, terrainType, weaponName) {
+  // Preserve the practice ridge and takeoff/landing pads through the resupply exercise.
+  if(typeof tutorialBattle!=='undefined'&&tutorialBattle&&campaignTrainingStage(campaign).id==='stores'&&
+      ['alternative','specialized','equipment','repair','shield','resupply','await-refit','jump','jump-target'].includes(activeCampaignGuide()?.id))return false;
   const damage = terrainDamageProfiles[terrainType];
   const strength = radius * (damage?.depth ?? excavationStrength[category]) * multiplier;
   const centerDepth = strength - Math.max(0, ground(x) - y);

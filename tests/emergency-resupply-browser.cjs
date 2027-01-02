@@ -367,7 +367,9 @@ async function exerciseCampaignStartup(scenario, engine) {
       assert.equal(await page.locator(galaxy).isVisible(),false);
     }finally{await ctx.close();}
   });
-  const resumeStages=engine===webkit?['combined-arms','orbital']:[];
+  // Release the strategic artwork and Arcade battlefield before starting the
+  // guided battle in WebKit. Carry the real campaign save between processes.
+  const resumeStages=engine===webkit?['engagement','stores','combined-arms','orbital']:[];
   let trainingCheckpoint,previousVoice;
   for(const phase of ['gamepad','keyboard','mouse',...resumeStages,'touch']){
     const resumeStage=resumeStages.includes(phase)?phase:null;
@@ -381,8 +383,12 @@ async function exerciseCampaignStartup(scenario, engine) {
         await activate(title);
         await activate('#resume');
         await page.locator('#strategy[data-view="briefing"] #strategyAux').waitFor({timeout:30000});
-        assert.deepEqual(await page.evaluate(()=>[strategyView,campaign.progression.training.stage,
-          readCheckpoint('campaign').state.campaign.progression.training.stage]),['tutorial',resumeStage,resumeStage]);
+        assert.deepEqual(await page.evaluate(()=>{
+          const saved=readCheckpoint('campaign').state.campaign;
+          // An initial campaign defaults to engagement before its first deployment.
+          const stage=run=>run.progression.training?.stage??(campaignTutorialPending(run)?'engagement':null);
+          return [strategyView,stage(campaign),stage(saved)];
+        }),['tutorial',resumeStage,resumeStage]);
         // The original walkthrough had already opened Galactic Operations.
         // Warm the same sector catalog before checking the full-campaign totals.
         await page.evaluate(()=>loadCampaignSectorLibrary());
@@ -453,6 +459,10 @@ async function exerciseCampaignStartup(scenario, engine) {
           await page.locator(campaignCard).click();
           await page.locator('#confirmAccept').click();
           await page.locator('#strategyAux').waitFor();
+          if(resumeStages.includes('engagement')){
+            trainingCheckpoint=await ctx.storageState();
+            return;
+          }
         }
         const deployTraining=async()=>{
           await page.locator('#strategyAction').click({timeout:45000});
@@ -542,8 +552,8 @@ async function exerciseCampaignStartup(scenario, engine) {
             controllerButton(0,scope,controllerContext(scope));
           });
         };
-        if(resumeStage)await deployNextWave(resumeStage);
-        if(!resumeStage){
+        if(resumeStage&&resumeStage!=='engagement')await deployNextWave(resumeStage);
+        if(!resumeStage||resumeStage==='engagement'){
           await deployTraining();
           const legacyResume=await page.evaluate(()=>{
             if(!saveCheckpoint())return false;
@@ -609,8 +619,16 @@ async function exerciseCampaignStartup(scenario, engine) {
           await instruction('salvage');
           await page.waitForFunction(()=>scavengerQueue.some(expedition=>expedition.route.length));
           assert.ok(await page.locator('#campaignObjectiveHUD').isVisible(),'The first wreck triggers immediate salvage instruction');
-          await page.waitForFunction(previous=>units[0].ammo[1]>previous,initialAmmo);
+          await page.waitForFunction(previous=>units[0].ammo[1]>previous,initialAmmo).catch(async cause=>{
+            const state=await page.evaluate(()=>({step:activeCampaignGuide()?.id,paused,over,
+              ammo:units[0].ammo,flight:scavengerQueue[0]?.age,loading:battleAssetsPending,
+              recovering:battleEnding?.recovering})).catch(error=>({unavailable:error.message}));
+            throw Error('Training salvage delivery stalled '+JSON.stringify(state),{cause});
+          });
           await nextWave('stores');
+          if(resumeStages.includes('stores'))return;
+        }
+        if(!resumeStage||resumeStage==='stores'){
           await ready();
           await guideA();
           await instruction('specialized');
@@ -648,7 +666,17 @@ async function exerciseCampaignStartup(scenario, engine) {
           const originalX=await page.evaluate(()=>units[0].x);
           await guideA();
           await instruction('jump-target');
-          assert.equal(await page.locator('#jumpMarkers [data-training-destination]').getAttribute('aria-pressed'),'true');
+          const destination=page.locator('#jumpMarkers [data-training-destination]');
+          assert.equal(await destination.getAttribute('aria-pressed'),'false');
+          assert.ok(await page.locator('#jumpExecute').isDisabled());
+          assert.ok(await page.locator('#jumpHover').isDisabled());
+          assert.ok(await page.locator('#jetGuide').isVisible());
+          await guideA();
+          assert.equal(await page.evaluate(()=>activeCampaignGuide().id),'jump-target');
+          if(engine==='webkit')await destination.click();
+          else await page.evaluate(()=>navigateController(controllerScope(),15));
+          assert.equal(await destination.getAttribute('aria-pressed'),'true');
+          assert.ok(await page.locator('#jumpExecute').isEnabled());
           await page.screenshot({path:path.join(output,'build0183-guided-jump-'+engine+'.png')});
           await guideA();
           await instruction('jump-fire');
@@ -660,7 +688,7 @@ async function exerciseCampaignStartup(scenario, engine) {
             await ready(); await pressFire(); await ready();
           }
           await page.locator('#vanguardJump').click();
-          await page.locator('#jumpExecute').click();
+          await page.locator('#jumpHover[data-training-highlight]').click();
           await instruction('defend');
           await knockOutHostile();
           await nextWave('combined-arms');
@@ -8188,7 +8216,7 @@ async function verifyMobilityVoiceAssets(page){
     }
     return lines.length;
   });
-  assert.equal(count,20);
+  assert.equal(count,26);
   await page.evaluate(()=>{
     combatComputer.clear();
     combatComputer.announce('verification-mobility','Jump initiated.',3);
@@ -8214,7 +8242,7 @@ async function mobilityReviewFrame(page,name){
 }
 
 async function exerciseTacticalMobility(scenario){
-  const sizes=[[1280,800],[1280,720],[1112,834],[1920,1080]];
+  const sizes=[[1280,800],[1280,720],[1112,834],[1920,1080],[2560,1440]];
   for(const [index,[width,height]] of sizes.entries()){
     await scenario('tactical-mobility-'+width+'x'+height,async (browser,snapshot)=>{
     const page=await browser.newPage({viewport:{width,height},hasTouch:width===1112,serviceWorkers:'block'});
@@ -8224,7 +8252,7 @@ async function exerciseTacticalMobility(scenario){
       await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
       await page.locator('#titleStart').click();
       if(index===0)await verifyMobilityVoiceAssets(page);
-      const seat=[0,4,1,0][index];
+      const seat=[0,4,1,0,4][index];
       await page.locator('#newSetup').click();
       await page.locator('[data-command-mode="arcade"]').click();
       await page.locator('#hangarThumbnails button').nth(seat).click();
@@ -8267,12 +8295,27 @@ async function exerciseTacticalMobility(scenario){
           delete navigator.getGamepads;
         });
       }else await page.keyboard.press('ArrowRight');
+      assert.ok(await page.evaluate(()=>jumpTargeting.choices[jumpTargeting.selected].x>units[0].x));
+      // Choose a long flight over the ridge with a pointer, away from shortcut buttons.
+      const map=page.locator('#jumpMap');
+      const box=await map.boundingBox();
+      const px=await page.evaluate(()=>jumpTargeting.mapX(units[0].x+195)/800);
+      const point={position:{x:px*box.width,y:box.height*.35}};
+      if(width===1112)await map.tap(point);else await map.click(point);
       const planned=await page.evaluate(()=>{
         const {unit,choices,selected}=jumpTargeting;
         return {selected:choices[selected].x,maximum:Math.max(...choices.map(choice=>Math.abs(choice.x-unit.x)))/W,
           range:tacticalJumpProfile(unit).range,count:choices.length};
       });
-      assert.ok(planned.count>=5&&planned.count<=9,JSON.stringify(planned));
+      assert.ok(Math.abs(planned.selected-initial.x-195)<4);
+      assert.ok(planned.count>50,JSON.stringify(planned));
+      assert.ok(await page.locator('#jumpContacts .hostile').count());
+      assert.equal(await page.locator('#jumpChassis').textContent(),
+        await page.evaluate(()=>unitDisplayName(playerUnitIds[units[0].t])));
+      await page.keyboard.press('ArrowUp');
+      assert.equal(await page.evaluate(()=>jumpTargeting.choices[jumpTargeting.selected].x),planned.selected+1);
+      await page.keyboard.press('ArrowDown');
+      await assertUnscrolled(page,'#jumpConsole,#jumpMap,#jumpConsole aside');
       assert.ok(planned.maximum<=planned.range&&planned.selected>initial.x);
       await mobilityReviewFrame(page,'build0183-jump-'+seat+'-'+width+'x'+height);
       await page.locator('#jumpExecute').click();

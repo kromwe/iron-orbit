@@ -5422,6 +5422,84 @@
       "pcmSha256": "7c00087b6e27d370a069e272755b246198af4a0ef5130786e93b7fd6e6a9e196",
       "source": "414eaa21fbffcbd3364f.flac"
     },
+    "jump jets are online select jump to open the mobility console": {
+      "display": "Jump jets are online. Select Jump to open the mobility console.",
+      "spoken": "Jump jets are online. Select Jump to open the mobility console.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-14",
+      "frames": 89514,
+      "seconds": 4.059592,
+      "pcmSha256": "37bbd3839b45c3e1496d9cf3bbcb73f13270be692307c2cd321d5a089483726e",
+      "source": "14bffb37b76352e86a97.flac"
+    },
+    "gold marks your position check the terrain and nearby units": {
+      "display": "Gold marks your position. Check the terrain and nearby units.",
+      "spoken": "Gold marks your position. Check the terrain and nearby units.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-14",
+      "frames": 84373,
+      "seconds": 3.82644,
+      "pcmSha256": "65e65dd40bc408b254be46ae0d193173df1441bd31cad24483da413f7463ef3e",
+      "source": "c1ecaead20fc97d8796d.flac"
+    },
+    "green terrain shows safe landings select the highlighted zone beyond the ridge": {
+      "display": "Green terrain shows safe landings. Select the highlighted zone beyond the ridge.",
+      "spoken": "Green terrain shows safe landings. Select the highlighted zone beyond the ridge.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-14",
+      "frames": 116139,
+      "seconds": 5.267075,
+      "pcmSha256": "397c673778f00d65b348de8a207cf2eb55136b7223990f528b8dce6892f659a0",
+      "source": "ebdf836be02067e3cfb8.flac"
+    },
+    "landing complete you can still attack this turn engage the hostile unit": {
+      "display": "Landing complete. You can still attack this turn. Engage the hostile unit.",
+      "spoken": "Landing complete. You can still attack this turn. Engage the hostile unit.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-15",
+      "frames": 107968,
+      "seconds": 4.896508,
+      "pcmSha256": "f09ad1a4710670994c4449f681f97230d07c4a58c6092e589e3fcf285ff1f477",
+      "source": "744738edcbdd726d35f8.flac"
+    },
+    "fire while the jump jets recharge": {
+      "display": "Fire while the jump jets recharge.",
+      "spoken": "Fire while the jump jets recharge.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-15",
+      "frames": 49733,
+      "seconds": 2.255465,
+      "pcmSha256": "55ee58681202bec9a5057eb28abc0be471caa6f92f9e600f91641c1d49957eab",
+      "source": "09a9cec9fe752f5c2fd6.flac"
+    },
+    "jump jets are ready open jump and select hover to gain height without moving forward": {
+      "display": "Jump jets are ready. Open Jump and select Hover to gain height without moving forward.",
+      "spoken": "Jump jets are ready. Open Jump and select Hover to gain height without moving forward.",
+      "category": "strategic",
+      "sources": [
+        "voice-clips.js"
+      ],
+      "bank": "strategic-15",
+      "frames": 115223,
+      "seconds": 5.225533,
+      "pcmSha256": "93080940943b8c897d1f2347405a920826a8ac470c8f66e2fe676a0c00704031",
+      "source": "ecbab0712e6992fdc0f4.flac"
+    },
     "jump jets allow you to reposition across the battlefield": {
       "display": "Jump jets allow you to reposition across the battlefield.",
       "spoken": "Jump jets allow you to reposition across the battlefield.",

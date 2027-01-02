@@ -62,3 +62,8 @@ An ordinary operation may set `operation.battlefieldLayout` to `standard`, `expa
 ### Battlefield placement profiles
 
 An operation may specify `deploymentProfile` using `standard`, `rescue`, `colony`, `infrastructure`, `hold`, `convoy` or `ambush`. The operation kind supplies the default. A profile controls spawn spacing, preferred artillery range and friendly asset positions. It does not alter objective rules, gravity, wind or weapon statistics. Convoys keep their route and ambushes can place attackers on both flanks. Validate both the site footprint and swept firing lanes after placing the complete formation. Fortress and training deployments have their own authored rules.
+
+
+## Jump Jets tactical map
+
+Keep stable footing and clear flight paths within the configured chassis range. Validate against tacticalJumpChoices on the generated terrain. Green traces cover legal landing columns, while individual shortcut rings depend on viewport size. Guided training still requires the marked route.

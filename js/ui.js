@@ -803,14 +803,134 @@ function beginJumpTargeting(unit){
   closeEquipmentInventory();
   jumpTargeting={unit,choices,selected:Math.max(0,choices.findIndex(entry=>entry.hover)),round:combatRound,revision:terrainRevision};
   if(step?.action==='jump-open'){
-    jumpCue('guideMobilityMarkers',3);
     campaignGuideAction(unit,'jump-open');
+    jumpCue('guideMobilityRidge');
   }else if(step?.id==='jump-hover')jumpCue('guideMobilityHover');
   else if(!step)jumpCue('mobilitySelect');
   renderJumpTargeting(true);
   updateFireControl();
-  $('jumpExecute').focus({preventScroll:true});
+  const focus=$('jumpExecute').disabled?$('jumpMarkers').querySelector('[data-training-destination]'):$('jumpExecute');
+  focus?.focus({preventScroll:true});
   return true;
+}
+
+function drawJetPortrait(active){
+  const canvas=$('jetPortrait'),ctx=canvas.getContext('2d');
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  const {t}=active.unit;
+  $('jumpChassis').textContent=unitDisplayName(playerUnitIds[t]);
+  const [body,weapon]=battleChassisAssets(t);
+  const paint=()=>{
+    if(active!==jumpTargeting)return;
+    drawBriefingChassis(canvas,t,body.image,weapon.image,0,1);
+    ctx.save();
+    ctx.globalCompositeOperation='source-atop';
+    ctx.fillStyle='#00bcf677';
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+    ctx.fillStyle='#00233766';
+    for(let y=0;y<canvas.height;y+=5)ctx.fillRect(0,y,canvas.width,2);
+    ctx.restore();
+  };
+  if(body.image.naturalWidth&&weapon.image.naturalWidth)paint();
+  else Promise.all([body.ready,weapon.ready]).then(paint,()=>{});
+}
+
+function updateJumpContacts(active){
+  const contacts=tacticalContacts();
+  const key=JSON.stringify(contacts.mechs.map(u=>[u.x,contacts.contactY(u),u.factionId,u.hp]));
+  if(active.contactKey===key)return;
+  active.contactKey=key;
+  $('jumpContacts').replaceChildren(...tacticalContactIcons(contacts,active.mapX,active.mapY,2.5,true));
+}
+
+function buildJumpMap(active,tutorial){
+  const {unit,choices}=active;
+  const map=$('jumpMap'), markers=$('jumpMarkers');
+  const reach=W*tacticalJumpProfile(unit).range;
+  const extent=Math.min(W,Math.min(reach,unit.x)+Math.min(reach,W-unit.x)+W*.08);
+  const start=clamp(unit.x-reach-W*.04,0,W-extent);
+  const mx=x=>24+(x-start)*752/extent;
+  const my=y=>24+y*364/H;
+  active.mapX=mx;
+  active.mapY=my;
+  const point=(x,y)=>mx(x).toFixed(2)+','+my(y).toFixed(2);
+  const contour=[];
+  for(let x=Math.max(0,Math.floor(start-extent*.04));x<Math.min(W,start+extent*1.04);x++)
+    contour.push(point(x,ground(x)));
+  $('jumpGround').setAttribute('d','M'+contour.join('L')+'V425H'+mx(Math.max(0,Math.floor(start-extent*.04)))+'Z');
+  const safe=[],unsafe=[];
+  let last=-Infinity;
+  for(const choice of choices){
+    if(choice.hover)continue;
+    safe.push((choice.x-last===1?'L':'M')+point(choice.x,choice.y)+'h0');
+    last=choice.x;
+  }
+  for(let x=Math.ceil(start);x<Math.min(W-1,start+extent);x++){
+    if(Math.abs(ground(x+1)-ground(x))>playerJumpRules.ledgeTolerance)
+      unsafe.push('M'+point(x,ground(x))+'L'+point(x+1,ground(x+1)));
+  }
+  $('jumpSafe').setAttribute('d',safe.join(''));
+  $('jumpUnsafe').setAttribute('d',unsafe.join(''));
+  updateJumpContacts(active);
+  drawJetPortrait(active);
+  markers.replaceChildren();
+  // Keep only a few large touch shortcuts. The whole green trace is selectable.
+  const anchors=[], spacing=Math.max(90,800*48/map.clientWidth);
+  const add=(entry)=>{
+    if(!entry||anchors.some(other=>Math.abs(mx(entry.x)-mx(other.x))<spacing))return;
+    anchors.push(entry);
+    const index=choices.indexOf(entry),button=document.createElement('button');
+    button.type='button';
+    button.className='jump-marker';
+    button.dataset.destination=String(index);
+    button.style.left=mx(entry.x)/8+'%';
+    button.style.top=my(entry.y)/4.2+'%';
+    button.setAttribute('aria-label',entry.hover?'Hover here':'Land '+Math.round(Math.abs(entry.x-unit.x))+
+      ' units '+(entry.x<unit.x?'left':'right'));
+    if(tutorial===entry)button.dataset.trainingDestination='';
+    if(entry.hover)button.classList.add('origin');
+    button.innerHTML='<span aria-hidden="true"></span>';
+    button.onclick=()=>selectJumpDestination(index,true);
+    markers.append(button);
+  };
+  add(tutorial);
+  add(choices.find(entry=>entry.hover));
+  add(choices[0]);
+  add(choices.at(-1));
+  for(const entry of choices)add(entry);
+  function pick(event){
+    const rect=map.getBoundingClientRect();
+    const x=start+((event.clientX-rect.left)*800/rect.width-24)*extent/752;
+    const nearest=choices.reduce((best,entry)=>Math.abs(entry.x-x)<Math.abs(best.x-x)?entry:best);
+    if(nearest!==choices[active.selected]||!active.chosen)selectJumpDestination(choices.indexOf(nearest),true);
+  }
+  map.onpointerdown=event=>{
+    if(event.button!==0||event.target.closest('button')||!event.isPrimary)return;
+    map.setPointerCapture(event.pointerId);
+    pick(event);
+  };
+  map.onpointermove=event=>{if(map.hasPointerCapture(event.pointerId)&&!event.target.closest('button'))pick(event);};
+}
+
+function updateJumpMap(active,choice){
+  const {mapX:mx,mapY:my,unit}=active;
+  for(const marker of $('jumpMarkers').children)
+    marker.setAttribute('aria-pressed',String(+marker.dataset.destination===active.selected));
+  const path=[];
+  for(let i=0;i<=48;i++){
+    const p=choice.path?tacticalJumpPose(choice.path,i/48):{x:unit.x,y:choice.y-choice.hover*i/48};
+    path.push(mx(p.x)+','+(my(p.y)-6));
+  }
+  $('jumpArc').setAttribute('d','M'+path.join('L'));
+  const reticle=$('jumpReticle');
+  reticle.style.left=mx(choice.x)/8+'%';
+  reticle.style.top=my(choice.y-(choice.hover||0))/4.2+'%';
+  const rise=Math.round(groundedMechSupport(unit)-choice.y+(choice.hover||0));
+  $('jetElevation').textContent=(rise>0?'+':'')+rise;
+  $('jetDistance').textContent=Math.round(Math.abs(choice.x-unit.x))+' UNITS';
+  $('jetStatus').textContent=choice.hover?'HOVER':'CLEAR';
+  $('jumpDestination').textContent=choice.hover?'HOVER · CURRENT POSITION':'LANDING ZONE · '+(choice.x<unit.x?'LEFT':'RIGHT');
+  $('jumpExecute').textContent=choice.hover?'A  CONFIRM':'A  JUMP';
 }
 
 function renderJumpTargeting(rebuild=false){
@@ -820,49 +940,73 @@ function renderJumpTargeting(rebuild=false){
   $('combatConsole').classList.toggle('jump-targeting',Boolean(active));
   $('jumpConsole').hidden=!active;
   markers.hidden=!active;
-  if(!active){markers.replaceChildren();return;}
+  if(!active){markers.replaceChildren();$('jumpMap').onpointerdown=$('jumpMap').onpointermove=null;return;}
   const step=typeof activeCampaignGuide==='function'?activeCampaignGuide():null;
   const landings=active.choices.filter(entry=>entry.path);
-  const tutorial=step?.id==='jump-target'?landings.find(entry=>entry.x-active.unit.x>=trainingJumpTerrain.targetDistance)??
-    landings.reduce((best,entry)=>!best||Math.abs(entry.x-active.unit.x)>Math.abs(best.x-active.unit.x)?entry:best,null):null;
   if(rebuild){
-    if(tutorial)active.selected=active.choices.indexOf(tutorial);
-    markers.replaceChildren(...active.choices.map((entry,index)=>{
-      const button=document.createElement('button');
-      button.type='button';
-      button.className='jump-marker';
-      button.dataset.destination=String(index);
-      button.style.left=entry.x/W*100+'%';
-      button.style.top=entry.y/H*100+'%';
-      button.setAttribute('aria-label',entry.hover?'Hover here':'Land '+Math.round(Math.abs(entry.x-active.unit.x))+
-        ' units '+(entry.x<active.unit.x?'left':'right'));
-      if(tutorial===entry)button.dataset.trainingDestination='';
-      button.innerHTML='<span aria-hidden="true"></span>';
-      button.onclick=()=>selectJumpDestination(index,true);
-      return button;
-    }));
+    if(step?.id==='jump-target'){
+      const {center,radius,targetDistance}=trainingJumpTerrain;
+      const beyond=landings.filter(entry=>entry.x>center+radius&&entry.x-active.unit.x>=playerJumpRules.spacing);
+      const goal=active.unit.x+targetDistance;
+      active.tutorial=beyond.reduce((best,entry)=>!best||Math.abs(entry.x-goal)<Math.abs(best.x-goal)?entry:best,null);
+      active.chosen=false;
+    }
+    buildJumpMap(active,active.tutorial);
   }
   const choice=active.choices[active.selected];
-  for(const marker of markers.children)marker.setAttribute('aria-pressed',String(+marker.dataset.destination===active.selected));
-  $('jumpDestination').textContent=choice.hover?'HOVER · CURRENT POSITION':'RELOCATE · '+Math.round(Math.abs(choice.x-active.unit.x))+
-    ' UNITS '+(choice.x<active.unit.x?'LEFT':'RIGHT');
-  $('jumpExecute').disabled=Boolean(step?.id==='jump-target'&&choice!==tutorial||step?.id==='jump-hover'&&!choice.hover);
+  updateJumpMap(active,choice);
+  $('jumpHover').disabled=!active.choices.some(entry=>entry.hover)||step?.id==='jump-target';
+  const targeting=step?.id==='jump-target';
+  const ready=targeting&&active.chosen&&choice.path&&active.tutorial&&
+    choice.x>trainingJumpTerrain.center+trainingJumpTerrain.radius&&
+    Math.abs(choice.x-active.tutorial.x)<=trainingJumpTerrain.zoneRadius;
+  $('jumpExecute').disabled=Boolean(targeting&&!ready||step?.id==='jump-hover'&&!choice.hover);
+  const guide=$('jetGuide');
+  guide.hidden=!targeting&&step?.id!=='jump-hover';
+  if(targeting){
+    guide.textContent=ready?'Destination locked. Confirm Jump to cross the ridge.':
+      'Gold marks your position. Green terrain is safe. Move right or tap the highlighted landing beyond the ridge.';
+    $('jumpExecute').textContent='A  JUMP';
+    $('jumpDestination').textContent=ready?'LANDING ZONE · SELECTED':'SELECT LANDING';
+  }else if(step?.id==='jump-hover')guide.textContent='Select Hover to gain height without moving forward. You can still fire this turn.';
   if(typeof refreshCampaignGuideHighlight==='function')refreshCampaignGuideHighlight();
 }
 
 function selectJumpDestination(index,focus=false){
   if(!jumpTargeting?.choices[index])return;
   jumpTargeting.selected=index;
+  jumpTargeting.chosen=true;
   if(typeof trainingGuidanceProgress==='function')trainingGuidanceProgress();
   renderJumpTargeting();
   if(typeof activeCampaignGuide==='function'&&activeCampaignGuide()?.id==='jump-target'&&!$('jumpExecute').disabled)
-    jumpCue('guideMobilityConfirm');
+    {
+      combatComputer.discardQueued('mobility:'+token+':'+combatRound+':guideMobilityRidge');
+      jumpCue('guideMobilityConfirm');
+    }
   if(focus&&!$('jumpExecute').disabled)$('jumpExecute').focus({preventScroll:true});
 }
 
-function stepJumpDestination(direction){
+function stepJumpDestination(direction,fine=false){
   const active=jumpTargeting;
-  if(active)selectJumpDestination((active.selected+direction+active.choices.length)%active.choices.length);
+  if(!active)return;
+  const {choices,selected}=active;
+  if(!fine&&active.tutorial&&direction===1&&choices[selected].x<active.tutorial.x-trainingJumpTerrain.zoneRadius){
+    selectJumpDestination(choices.indexOf(active.tutorial),true);
+    return;
+  }
+  let next=selected+direction;
+  if(!choices[next])return;
+  const start=choices[selected].x;
+  while(!fine&&choices[next+direction]&&!choices[next].hover&&
+      Math.abs(choices[next].x-start)<playerJumpRules.navigationStride&&
+      Math.abs(choices[next+direction].x-choices[next].x)<=1)next+=direction;
+  selectJumpDestination(next);
+}
+
+function executeJumpHover(){
+  if(!jumpTargeting||$('jumpHover').disabled)return;
+  selectJumpDestination(jumpTargeting.choices.findIndex(entry=>entry.hover));
+  executeJumpTargeting();
 }
 
 function cancelJumpTargeting(){
@@ -879,9 +1023,9 @@ function executeJumpTargeting(){
   const active=jumpTargeting;
   if(!active||!vanguardJumpAvailable(active.unit)||$('jumpExecute').disabled)return false;
   const requested=active.choices[active.selected];
-  const choices=tacticalJumpChoices(active.unit);
-  const valid=requested.hover?choices.find(entry=>entry.hover):tacticalJumpLanding(active.unit,requested.x);
+  const valid=requested.hover?tacticalJumpChoices(active.unit,true)[0]:tacticalJumpLanding(active.unit,requested.x);
   if(!valid){
+    const choices=tacticalJumpChoices(active.unit);
     if(!choices.length)cancelJumpTargeting();
     else {
       active.choices=choices;
@@ -1171,6 +1315,7 @@ function bindControls() {
   C.addEventListener('pointerdown',focusCombatSurface);
   $('jumpExecute').onclick=executeJumpTargeting;
   $('jumpCancel').onclick=cancelJumpTargeting;
+  $('jumpHover').onclick=executeJumpHover;
   document.addEventListener('keydown', event => {
     if(event.repeat&&(event.key==='Enter'||event.key===' ')&&inMatch&&!paused&&
         typeof activeCampaignGuide==='function'&&activeCampaignGuide()){
@@ -1178,12 +1323,15 @@ function bindControls() {
       return;
     }
     if(jumpTargeting){
-      if(!['ArrowLeft','ArrowRight','Escape','Enter',' '].includes(event.key))return;
+      if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','x','X','Escape','Enter',' '].includes(event.key))return;
       event.preventDefault();
       if(event.key==='Escape')cancelJumpTargeting();
+      else if(event.key==='ArrowUp'||event.key==='ArrowDown')stepJumpDestination(event.key==='ArrowUp'?1:-1,true);
+      else if(event.key.toLowerCase()==='x'){if(!event.repeat)executeJumpHover();}
       else if(event.key==='ArrowLeft'||event.key==='ArrowRight')stepJumpDestination(event.key==='ArrowLeft'?-1:1);
       else if(!event.repeat&&!gamepadActionHeld()){
         if(document.activeElement===$('jumpCancel'))cancelJumpTargeting();
+        else if(document.activeElement===$('jumpHover'))executeJumpHover();
         else executeJumpTargeting();
       }
       return;
@@ -1269,6 +1417,80 @@ let orbitalMapTerrain, orbitalMapRevision, orbitalMapContacts, orbitalVehicleRev
 let orbitalMapClock = null, orbitalMapPhase = 0, orbitalPathLength, orbitalMapStatic;
 const orbitalMotionPaths = typeof CSS !== 'undefined' && CSS.supports('offset-path','path("M0 0 L1 1")');
 
+function tacticalContacts(){
+  const fortress = typeof missionState !== 'undefined' && missionState;
+  const mechs = (fortress ? units.filter((_,index)=>index!==1) : units).filter(unit => unit.hp > 0&&!unit.objectiveWithdrawn&&!unit.objectiveEscaped);
+  const aircraft=typeof aircraftCollisionBody==='function'?aircraftCollisionBody()?.unit:null;
+  if(aircraft)mechs.push(aircraft);
+  const structures = fortress ? fortressStructures() : [];
+  const affiliation=unit=>orbitalNeutral(units[turn],unit)?'neutral':orbitalFriendly(units[turn],unit)?'friendly':'hostile';
+  const contactY=unit=>unit.aircraftId?unit.y:
+    (unit.vehicleId||unit.objectiveAsset==='convoy')?mechBaseY(unit):ground(unit.x);
+  return {mechs,structures,affiliation,contactY};
+}
+
+function tacticalContactIcons({mechs,structures,affiliation,contactY},mapX,mapY,scale=1,edges=false){
+    const directions=new Set();
+    function append(icon){
+      const center=Number(icon.getAttribute('x'))+Number(icon.getAttribute('width'))/2;
+      if(!edges||center>=0&&center<=800){icons.push(icon);return;}
+      if(!icon.classList.contains('hostile'))return;
+      const left=center<0;
+      if(directions.has(left))return;
+      directions.add(left);
+      const arrow=document.createElementNS(orbitalMapSVG,'path');
+      arrow.setAttribute('class','hostile edge');
+      arrow.setAttribute('d',left?'M20 180l-14 10 14 10Z':'M780 180l14 10-14 10Z');
+      icons.push(arrow);
+    }
+    const icons = [];
+    for (const unit of mechs) {
+      const size = scale*(unit.aircraftId?13:13*mechScale(unit));
+      const icon = document.createElementNS(orbitalMapSVG,'use');
+      const marker=unit.objectiveObject&&!unit.vehicleId&&unit.objectiveAsset!=='convoy'?'Structure':unit.aircraftId?(unit.aircraftId==='viper'?'Helicopter':'Fighter'):
+        unit.vehicleId||unit.objectiveAsset==='convoy'?'Vehicle':'Mech';
+      icon.setAttribute('href','#orbital'+marker+'Marker');
+      icon.setAttribute('class',affiliation(unit));
+      if(edges){
+        if(unit===units[turn])icon.setAttribute('class','origin');
+        else if(affiliation(unit)==='hostile'){
+          const paint=factionHudStyle(unit.factionId)?.color;
+          if(paint)icon.style.stroke=paint;
+        }
+      }
+      icon.setAttribute('width',size);
+      icon.setAttribute('height',size*19/16);
+      icon.setAttribute('x',mapX(unit.x)-size/2);
+      icon.setAttribute('y',mapY(contactY(unit))-size*19/(unit.aircraftId?32:16));
+      append(icon);
+    }
+    for (const part of structures) {
+      const frame = fortressFrame(part);
+      const operational = fortressHP(part.id) > 0;
+      if(operational&&part.attack){
+        const icon=document.createElementNS(orbitalMapSVG,'use');
+        icon.setAttribute('href','#orbitalTurretMarker');
+        icon.setAttribute('class','hostile');
+        icon.setAttribute('width',13*scale);
+        icon.setAttribute('height',13*scale*19/16);
+        icon.setAttribute('x',mapX(frame.x+frame.width/2)-6.5*scale);
+        icon.setAttribute('y',mapY(frame.y+frame.height)-13*scale*19/16);
+        append(icon);
+        continue;
+      }
+      const icon = document.createElementNS(orbitalMapSVG,'rect');
+      const left = mapX(frame.x), right = mapX(frame.x+frame.width);
+      const top = mapY(frame.y), bottom = mapY(frame.y+frame.height);
+      icon.setAttribute('class',operational ? 'hostile fortress' : 'wreck fortress');
+      icon.setAttribute('x',left);
+      icon.setAttribute('y',operational ? top : bottom-3);
+      icon.setAttribute('width',right-left);
+      icon.setAttribute('height',operational ? bottom-top : 3);
+      append(icon);
+    }
+    return icons;
+}
+
 function syncOrbitalTacticalMap() {
   const {x} = orbitalAim;
   if(typeof vehicleTerrainRevision==='number')orbitalVehicleRevision=vehicleTerrainRevision;
@@ -1283,58 +1505,14 @@ function syncOrbitalTacticalMap() {
     orbitalMapRevision = terrainRevision;
   }
 
-  const fortress = typeof missionState !== 'undefined' && missionState;
-  const mechs = (fortress ? units.filter((_,index)=>index!==1) : units).filter(unit => unit.hp > 0);
-  const aircraft=typeof aircraftCollisionBody==='function'?aircraftCollisionBody()?.unit:null;
-  if(aircraft)mechs.push(aircraft);
-  const structures = fortress ? fortressStructures() : [];
-  const affiliation=unit=>orbitalNeutral(units[turn],unit)?'neutral':orbitalFriendly(units[turn],unit)?'friendly':'hostile';
-  const contactY=unit=>unit.aircraftId?unit.y:
-    (unit.vehicleId||unit.objectiveAsset==='convoy')?mechBaseY(unit):ground(unit.x);
+  const contacts=tacticalContacts();
+  const {mechs,structures,affiliation,contactY}=contacts;
   const contactKey = JSON.stringify([
     mechs.map(unit => [unit.x,contactY(unit),unit.t,unit.aircraftId,unit.vehicleId,affiliation(unit)]),
     structures.map(part => [part.id,fortressHP(part.id) > 0])
   ]);
   if (orbitalMapContacts !== contactKey) {
-    const icons = [];
-    for (const unit of mechs) {
-      const size = unit.aircraftId?13:13*mechScale(unit);
-      const icon = document.createElementNS(orbitalMapSVG,'use');
-      const marker=unit.aircraftId?(unit.aircraftId==='viper'?'Helicopter':'Fighter'):
-        unit.vehicleId||unit.objectiveAsset==='convoy'?'Vehicle':'Mech';
-      icon.setAttribute('href','#orbital'+marker+'Marker');
-      icon.setAttribute('class',affiliation(unit));
-      icon.setAttribute('width',size);
-      icon.setAttribute('height',size*19/16);
-      icon.setAttribute('x',orbitalMapX(unit.x)-size/2);
-      icon.setAttribute('y',orbitalMapY(contactY(unit))-size*19/(unit.aircraftId?32:16));
-      icons.push(icon);
-    }
-    for (const part of structures) {
-      const frame = fortressFrame(part);
-      const operational = fortressHP(part.id) > 0;
-      if(operational&&part.attack){
-        const icon=document.createElementNS(orbitalMapSVG,'use');
-        icon.setAttribute('href','#orbitalTurretMarker');
-        icon.setAttribute('class','hostile');
-        icon.setAttribute('width',13);
-        icon.setAttribute('height',13*19/16);
-        icon.setAttribute('x',orbitalMapX(frame.x+frame.width/2)-6.5);
-        icon.setAttribute('y',orbitalMapY(frame.y+frame.height)-13*19/16);
-        icons.push(icon);
-        continue;
-      }
-      const icon = document.createElementNS(orbitalMapSVG,'rect');
-      const left = orbitalMapX(frame.x), right = orbitalMapX(frame.x+frame.width);
-      const top = orbitalMapY(frame.y), bottom = orbitalMapY(frame.y+frame.height);
-      icon.setAttribute('class',operational ? 'hostile fortress' : 'wreck fortress');
-      icon.setAttribute('x',left);
-      icon.setAttribute('y',operational ? top : bottom-3);
-      icon.setAttribute('width',right-left);
-      icon.setAttribute('height',operational ? bottom-top : 3);
-      icons.push(icon);
-    }
-    $('orbitalMapContacts').replaceChildren(...icons);
+    $('orbitalMapContacts').replaceChildren(...tacticalContactIcons(contacts,orbitalMapX,orbitalMapY));
     orbitalMapContacts = contactKey;
   }
 

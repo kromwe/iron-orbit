@@ -415,7 +415,9 @@ function announceVanguardJumpReady(unit) {
   const jump=unit.vanguardJump;
   if(!jump?.announceReady||!vanguardJumpAvailable(unit))return false;
   jump.announceReady=false;
-  if(typeof combatComputer!=='undefined')
+  if(typeof activeCampaignGuide==='function'&&activeCampaignGuide()?.id==='jump-hover'&&typeof jumpCue==='function')
+    jumpCue('guideMobilityReady',3);
+  else if(typeof combatComputer!=='undefined')
     combatComputer.tactical('vanguard-jump-ready-'+jump.readyRound,'Jump jets ready.',3);
   return true;
 }
@@ -486,7 +488,7 @@ function tacticalJumpLanding(unit,x,obstacles=tacticalJumpObstacles(unit)){
   return null;
 }
 
-function tacticalJumpChoices(unit){
+function tacticalJumpChoices(unit,hoverOnly=false){
   const profile=tacticalJumpProfile(unit), entries=[],obstacles=tacticalJumpObstacles(unit);
   const floor=groundedMechSupport(unit),height=mechSpriteHeight*mechScale(unit);
   const hover=Math.min(profile.hover,floor-height-playerJumpRules.overhead)*
@@ -497,19 +499,14 @@ function tacticalJumpChoices(unit){
     if(!obstacles.some(box=>unit.x+reach>box.left&&unit.x-reach<box.right&&
       floor>box.top&&top<box.bottom))entries.push({x:unit.x,y:floor,hover});
   }
-  const distance=W*profile.range;
-  const spacing=typeof C!=='undefined'&&C.clientWidth?Math.max(playerJumpRules.spacing,48*W/C.clientWidth):playerJumpRules.spacing;
-  for(const sign of [-1,1]){
-    for(const fraction of playerJumpRules.distanceFractions){
-      const target=Math.round(unit.x+sign*distance*fraction);
-      for(const adjust of [0,-8,8,-16,16,-24,24,-32,32,-42,42]){
-        const x=target+adjust;
-        if(Math.sign(x-unit.x)!==sign||Math.abs(x-unit.x)<spacing||
-           entries.some(entry=>Math.abs(entry.x-x)<spacing))continue;
-        const result=tacticalJumpLanding(unit,x,obstacles);
-        if(result){entries.push(result);break;}
-      }
-    }
+  if(hoverOnly)return entries;
+  // Scan world columns once per targeting session. Marker spacing is a
+  // presentation concern and must never exclude a physically valid landing.
+  const reach=W*profile.range;
+  for(let x=Math.max(0,Math.ceil(unit.x-reach));x<=Math.min(W-1,unit.x+reach);x++){
+    if(Math.abs(unit.x-x)<1)continue;
+    const landing=tacticalJumpLanding(unit,x,obstacles);
+    if(landing)entries.push(landing);
   }
   return entries.sort((a,b)=>a.x-b.x);
 }
