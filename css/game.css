@@ -1313,20 +1313,6 @@ body:has(#match:not([hidden])) main{padding:0}
 #deploymentIssueStatus {color:#a9d7eb}
 .deployment-actions {display:flex;flex-wrap:wrap;gap:8px}
 
-#jumpMarkers {position:absolute;inset:0;pointer-events:none;z-index:4}
-.jump-marker {position:absolute;width:44px;height:38px;transform:translate(-50%,-50%);border:0;padding:0;background:none;pointer-events:auto;color:#8cffae}
-.jump-marker span {display:block;margin:auto;width:34px;height:15px;border:2px solid currentColor;border-radius:50%;background:#12352562;box-shadow:0 0 11px currentColor;animation:jump-marker-glow 1.8s ease-in-out infinite alternate}
-.jump-marker[aria-pressed=true] {color:#ffdb70}
-.jump-marker[aria-pressed=true]::before,.jump-marker[aria-pressed=true]::after {content:"";position:absolute;inset:5px 0;border-block:2px solid currentColor;border-inline-start:3px solid currentColor;clip-path:polygon(0 0,25% 0,25% 22%,10% 22%,10% 78%,25% 78%,25% 100%,0 100%)}
-.jump-marker[aria-pressed=true]::after {transform:scaleX(-1)}
-#combatConsole.jump-targeting .ballistic-console {visibility:hidden}
-#jumpConsole {position:absolute;inset:0;margin:0;min-width:0;display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:12px;padding:clamp(10px,2.4vmin,26px);background:linear-gradient(112deg,#13282ff2,#05131df5);border:1px solid #558a95;color:#dff3f6}
-#jumpConsole small {color:#8cffae;font-weight:700}
-#jumpConsole h2 {margin:4px 0;color:#ffda70;font-size:clamp(17px,2.2vmin,24px)}
-#jumpConsole button {margin-inline:3px}
-@keyframes jump-marker-glow {from{opacity:.72}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){.jump-marker span {animation:none}}
-#jumpMarkers[hidden],#jumpConsole[hidden] {display:none}
 
 /* Faction paint is confined to the lower console's hardware. */
 @property --console-faction {
@@ -1404,3 +1390,57 @@ body:has(#match:not([hidden])) main{padding:0}
 @media (prefers-reduced-motion:reduce) {
   #combatConsole {transition:none}
 }
+
+/* Tactical mobility display */
+#combatConsole.jump-targeting .ballistic-console {visibility:hidden}
+#jumpConsole[hidden],#jumpMarkers[hidden]{display:none}
+#match #jumpConsole:not([hidden]){
+  position:fixed;inset:5% 3%;z-index:12;display:grid;grid-template-columns:minmax(0,2.7fr) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto;gap:1.3vmin;margin:0;padding:1.6vmin;
+  color:#ecfaff;background:linear-gradient(135deg,#0e2739,#03121ffb 58%);border:2px solid #71dbff;
+  box-shadow:0 0 0 100vmax #020b16b8,inset 0 0 28px #0f789233;
+  font:bold clamp(12px,1.95vmin,28px) monospace;letter-spacing:.06em
+}
+#jumpConsole header,#jumpConsole footer{grid-column:1/-1;display:flex;align-items:center;gap:2vw;padding:1vmin}
+#jumpConsole header{border-bottom:1px solid #47829b;color:#a8d3e5}
+#jumpConsole h2,#jumpConsole h3{margin:0;color:#fff6d8;font:bold 4vmin monospace;letter-spacing:.05em}
+#jumpConsole header strong,#jumpConsole #jetStatus,#jumpDestination{color:#81ffa9}
+#jumpConsole header strong{margin-left:auto}
+#jumpConsole aside,#jumpMap{border:1px solid #5ab4cc;min-height:0;position:relative;overflow:hidden;
+  background:linear-gradient(#2e708433 1px,transparent 1px),linear-gradient(90deg,#2e708433 1px,transparent 1px),#041627;
+  background-size:4vmin 4vmin}
+#jumpMap{touch-action:none;cursor:crosshair}
+#jumpMap>svg,#jumpMarkers{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#jumpGround{fill:#103b52cc;stroke:#73ddff;stroke-width:2}
+#jumpUnsafe,#jumpSafe,#jumpArc{stroke:#ff755b;stroke-width:4;fill:none;stroke-linecap:round}
+#jumpSafe{stroke:#64ff9c;stroke-width:5;filter:drop-shadow(0 0 4px #2aff86)}
+#jumpArc{stroke:#baffc1;stroke-width:3;stroke-dasharray:1 8;animation:jet-flow 1s linear infinite}
+#jumpContacts .friendly{fill:#0e593d;stroke:#83ffbc}
+#jumpContacts .neutral{fill:#34465a;stroke:white}
+#jumpContacts .hostile{fill:#552330;stroke:#ff837d}
+#jumpContacts .origin{fill:#a76710;stroke:#ffde78}
+#jumpContacts .wreck{fill:#476075;stroke:#819ca7}
+#jumpContacts .edge{fill:#ff7157}
+#jumpDestination{position:absolute;top:3%;left:2%;background:#041627e8;padding:.4em;pointer-events:none}
+#match .jump-marker,#jumpReticle{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border:0;padding:0;background:none;pointer-events:auto;color:#85ff99;box-shadow:none}
+#match .jump-marker.origin{color:#ffda70}
+.jump-marker span,#jumpReticle:after{content:"";display:block;margin:auto;width:70%;height:20%;border:2px solid currentColor;border-radius:50%;box-shadow:0 0 10px currentColor}
+.jump-marker:not(.origin):before{content:"▼";position:absolute;left:0;right:0;bottom:60%;font: bold 16px monospace}
+#jumpReticle{pointer-events:none;display:grid;place-items:center;color:#9aff82;border-inline:3px solid;animation:jet-glow .9s ease-in-out infinite alternate}
+#jumpConsole aside{display:grid;grid-template-rows:auto minmax(0,1fr) repeat(3,auto)}
+#jumpConsole h3{font-size:min(2.35vmin,1.75vw);text-align:center;padding:1.5vmin 0}
+#jumpConsole aside>div:not(#jetScope){padding:1.4vmin 1vw;display:flex;justify-content:space-between;border-top:1px solid #346981;background:#081d2d;font-size:min(1.95vmin,1.4vw)}
+#jetScope{position:relative;align-self:center;justify-self:center;width:100%;max-height:100%;aspect-ratio:5/4}
+#jetScope svg{position:absolute;width:100%;height:100%;stroke:#ffcb55;fill:none;stroke-width:9;stroke-dasharray:12 4;filter:drop-shadow(0 0 4px #ffb51d)}
+#match #jetPortrait{position:absolute;left:13%;top:8%;width:74%;height:74%;border:none;object-fit:contain;background:none;filter:brightness(1.5) drop-shadow(0 0 3px #47deff)}
+#jetScope:before,#jetScope:after{content:"";position:absolute;top:80%;left:33%;width:7%;height:19%;background:linear-gradient(white,#21dfff,transparent);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;animation:jet-glow .26s ease infinite alternate}
+#jetScope:after{left:54%}
+#jumpConsole footer{border-top:1px solid #47829b;gap:1vw}
+#jumpConsole footer span{margin-right:auto;font-size:min(2vmin,1.45vw)}
+#jumpConsole footer button{padding:1vmin 2vw;min-height:min(7vmin,72px);font:bold min(2.6vmin,2vw) monospace;color:white;background:#10283a;border:1px solid #5590ae}
+#jumpConsole footer #jumpExecute{background:#ffda68;color:#0c1721;min-width:18vw;border-color:#fff0bf}
+#jumpConsole footer button:disabled{opacity:.42}
+#jumpConsole footer button:focus-visible{outline:2px solid #aff;outline-offset:3px}
+@keyframes jet-flow{to{stroke-dashoffset:-36}}
+@keyframes jet-glow{from{opacity:.68;scale:1 .83}to{opacity:1;scale:1}}
+@media(prefers-reduced-motion:reduce){#jumpArc,#jumpReticle,#jetScope:before,#jetScope:after{animation:none}}

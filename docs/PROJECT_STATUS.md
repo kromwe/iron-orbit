@@ -1,7 +1,9 @@
 # Project status
 
+- **v2.23.2.1 · BUILD 0191 · cache v190** implements the tactical Jump Jets console with continuous landing selection and shared orbital contacts. Browser and physical handheld acceptance pending.
+
 - **Merged baseline** is v2.23.1.5 · BUILD 0188 · cache v187 (PR #204). PR #203 delivered the combat HUD and acting faction identity in BUILD 0187.
-- **Current development release** is v2.23.2 · BUILD 0190 · cache v189. Cinematic audio adds authored weapon, combat and interface cues with independently adjustable master and effects volume. Steam platform milestones remain proposed.
+- **Prior development release** is v2.23.2 · BUILD 0190 · cache v189. Cinematic audio adds authored weapon, combat and interface cues with independently adjustable master and effects volume. Steam platform milestones remain proposed.
 - The [standard environment catalogue](campaign-environments.md) remains at 197 scenes. The fortress registry has 24 scenery candidates. Legacy campaigns retain their existing allocations and unvisited-sector policy.
 - **Merged release** is v2.21.2.4 · BUILD 0168 · cache v167. Strategic labels stay anchored during selection and show threat beside destination status.
 - **Merged release** is v2.21.2.3 · BUILD 0167 · cache v166. It adds Campaign threat intelligence and corrects Dustneedle leg seams.

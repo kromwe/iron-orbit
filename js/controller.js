@@ -134,8 +134,7 @@ function controllerLeftAxes(buttons, x, y) {
 }
 
 function controllerMenuStick(context, reticle, leftY, inHangar) {
-  if(context==='jump')return Math.abs(reticle)>Math.abs(leftY)&&Math.abs(reticle)>.45?(reticle<0?14:15):undefined;
-  if (context !== 'menu' && context !== 'capacity-reward') return undefined;
+  if (context !== 'jump' && context !== 'menu' && context !== 'capacity-reward') return undefined;
   return Math.abs(reticle) > Math.abs(leftY) ?
     !inHangar && Math.abs(reticle) > .45 ? (reticle < 0 ? 14 : 15) : undefined :
     Math.abs(leftY) > .45 ? (leftY > 0 ? 12 : 13) : undefined;
@@ -359,7 +358,7 @@ function controllerControls(scope) {
 
 function navigateController(scope,direction) {
   if(scope===$('combatConsole')&&typeof jumpTargeting!=='undefined'&&jumpTargeting){
-    if(direction===14||direction===15)stepJumpDestination(direction===14?-1:1);
+    stepJumpDestination(direction===14||direction===13?-1:1,direction<14);
     return;
   }
   if(scope===$('strategy')&&scope.dataset.view==='recommission'){
@@ -431,6 +430,7 @@ function controllerButton(button,scope,context) {
   if(context==='jump'){
     if(button===0)executeJumpTargeting();
     if(button===1)cancelJumpTargeting();
+    if(button===2)executeJumpHover();
     if(button===9)openPause();
     return;
   }

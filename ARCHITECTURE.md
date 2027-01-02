@@ -447,3 +447,8 @@ Arcade records a settled battle before the result actions are shown and ignores 
 ## Cinematic sound effects
 
 The approved effect manifest feeds a single Web Audio mixer in `js/sound-effects.js`. Combat and interface code publish cue IDs with optional battlefield coordinates. Music and Combat Computer speech reuse the same context and keep their own gains. The mixer owns spatial attenuation, event priority, alternate takes, bounded loading and loop cleanup. See the [sound effects guide](docs/audio/sound-effects.md) for routing, authoring and cue assignments.
+
+
+## Jump Jets tactical map
+
+The Jump Jets and Orbital Strike projections share tacticalContacts and tacticalContactIcons in js/ui.js. Jump scans integer world coordinates on open, draws the validated paths and rechecks the selected landing before launch. Touch shortcuts are separate from physical clearance. No changes to persistence.

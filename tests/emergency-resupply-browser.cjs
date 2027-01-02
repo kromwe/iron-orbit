@@ -8214,7 +8214,7 @@ async function mobilityReviewFrame(page,name){
 }
 
 async function exerciseTacticalMobility(scenario){
-  const sizes=[[1280,800],[1280,720],[1112,834],[1920,1080]];
+  const sizes=[[1280,800],[1280,720],[1112,834],[1920,1080],[2560,1440]];
   for(const [index,[width,height]] of sizes.entries()){
     await scenario('tactical-mobility-'+width+'x'+height,async (browser,snapshot)=>{
     const page=await browser.newPage({viewport:{width,height},hasTouch:width===1112,serviceWorkers:'block'});
@@ -8224,7 +8224,7 @@ async function exerciseTacticalMobility(scenario){
       await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');
       await page.locator('#titleStart').click();
       if(index===0)await verifyMobilityVoiceAssets(page);
-      const seat=[0,4,1,0][index];
+      const seat=[0,4,1,0,4][index];
       await page.locator('#newSetup').click();
       await page.locator('[data-command-mode="arcade"]').click();
       await page.locator('#hangarThumbnails button').nth(seat).click();
@@ -8267,12 +8267,27 @@ async function exerciseTacticalMobility(scenario){
           delete navigator.getGamepads;
         });
       }else await page.keyboard.press('ArrowRight');
+      assert.ok(await page.evaluate(()=>jumpTargeting.choices[jumpTargeting.selected].x>units[0].x));
+      // Choose a long flight over the ridge with a pointer, away from shortcut buttons.
+      const map=page.locator('#jumpMap');
+      const box=await map.boundingBox();
+      const px=await page.evaluate(()=>jumpTargeting.mapX(units[0].x+195)/800);
+      const point={position:{x:px*box.width,y:box.height*.35}};
+      if(width===1112)await map.tap(point);else await map.click(point);
       const planned=await page.evaluate(()=>{
         const {unit,choices,selected}=jumpTargeting;
         return {selected:choices[selected].x,maximum:Math.max(...choices.map(choice=>Math.abs(choice.x-unit.x)))/W,
           range:tacticalJumpProfile(unit).range,count:choices.length};
       });
-      assert.ok(planned.count>=5&&planned.count<=9,JSON.stringify(planned));
+      assert.ok(Math.abs(planned.selected-initial.x-195)<4);
+      assert.ok(planned.count>50,JSON.stringify(planned));
+      assert.ok(await page.locator('#jumpContacts .hostile').count());
+      assert.equal(await page.locator('#jumpChassis').textContent(),
+        await page.evaluate(()=>unitDisplayName(playerUnitIds[units[0].t])));
+      await page.keyboard.press('ArrowUp');
+      assert.equal(await page.evaluate(()=>jumpTargeting.choices[jumpTargeting.selected].x),planned.selected+1);
+      await page.keyboard.press('ArrowDown');
+      await assertUnscrolled(page,'#jumpConsole,#jumpMap,#jumpConsole aside');
       assert.ok(planned.maximum<=planned.range&&planned.selected>initial.x);
       await mobilityReviewFrame(page,'build0183-jump-'+seat+'-'+width+'x'+height);
       await page.locator('#jumpExecute').click();

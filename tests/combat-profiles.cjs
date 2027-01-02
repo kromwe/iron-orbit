@@ -41,6 +41,20 @@ assert.match(handbook.get('Campaign and Arcade')(), /20 sectors and 115 missions
 assert.match(handbook.get('Manual Saves and Offline Play')(), /Save and Exit/);
 assert.match(handbook.get('Manual Saves and Offline Play')(), /Download for Offline Play/);
 assert.deepEqual(Object.keys(controlProfiles).sort(),['gamepad','web-desktop','web-touch']);
+// Continuous landing coverage is independent of HUD width and marker count.
+for(const t of [0,1,4]){
+  const unit={x:550,t,hp:200,max:200,angle:45};
+  units=[unit];
+  const reach=Math.floor(W*tacticalJumpProfile(unit).range);
+  const choices=tacticalJumpChoices(unit);
+  const columns=new Set(choices.map(c=>c.x));
+  assert.ok(choices.some(c=>c.hover));
+  for(const dx of [-137,-45,-1,1,45,137])assert.ok(columns.has(unit.x+dx));
+  assert.ok(choices.every(c=>Math.abs(c.x-unit.x)<=reach));
+  terrain[unit.x+137]=100;
+  assert.equal(tacticalJumpLanding(unit,unit.x+137),null);
+  terrain.fill(400);
+}
 const chassisGuide=manualChassis();
 for(let t=0;t<types.length;t++){
   const [name,base]=types[t];
