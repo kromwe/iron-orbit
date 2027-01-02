@@ -1022,8 +1022,9 @@ function strategyProgress(sector,view,systemId,planetId) {
 function setBriefingDeployment(ready) {
   const action=$('strategyAction');
   const seat=briefingChassisSelection?.t;
-  action.disabled=!ready||!Number.isInteger(seat)||!types[seat]||!campaignChassisAvailable(campaign,seat);
-  action.textContent=ready?'Ⓐ DEPLOY':'BRIEFING IN PROGRESS';
+  // Narration is optional. The chassis and mission eligibility checks still apply.
+  action.disabled=!Number.isInteger(seat)||!types[seat]||!campaignChassisAvailable(campaign,seat);
+  action.textContent='Ⓐ DEPLOY';
   action.toggleAttribute('data-briefing-in-progress',!ready);
 }
 

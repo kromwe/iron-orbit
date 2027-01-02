@@ -1,6 +1,7 @@
 # Remaining development — master roadmap
 
-- **v2.23.2.2 · BUILD 0192 · cache v191** implements the compact bottom-panel Jump Jets console with continuous landing selection and shared orbital contacts. Browser and physical handheld acceptance pending.
+- **v2.23.2.3 · BUILD 0193 · cache v192** permits immediate deployment during mission briefing narration, including training. Existing mission and chassis eligibility remains enforced. Browser and physical handheld acceptance pending.
+- **v2.23.2.2 · BUILD 0192 · cache v191** delivered the compact bottom-panel Jump Jets console with continuous landing selection and shared orbital contacts (PR #223).
 
 BUILD 0152 adds scalable Kristin voice banks and validates larger campaign catalogs. See the [voice production guide](kristin-voice.md).
 BUILD 0151 adds the first authored expansion library with 12 playable sector archetypes. Future work includes activating reserve faction designs after review and authoring open-terrain and fortress-specific surface variants.

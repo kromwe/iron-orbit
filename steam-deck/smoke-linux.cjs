@@ -401,10 +401,22 @@ async function audible(evalIn, analyser, label) {
       await screen('missions');
       await evalIn(`window.smokeVoiceAnalyser=audio.createAnalyser();
         window.smokeVoiceStart=AudioBufferSourceNode.prototype.start;
+        window.smokeVoiceStop=AudioBufferSourceNode.prototype.stop;
+        window.smokeBriefingClip=null;
         AudioBufferSourceNode.prototype.start=function(...args){
-          if (strategyView==='briefing' && combatMusicDucked && this.buffer && this!==themeSource)
+          if (combatMusicDucked && this.buffer && this!==themeSource) {
             this.connect(smokeVoiceAnalyser);
+            if(strategyView==='briefing' && !$('strategy').hidden) {
+              const clip={source:this,stopped:false,ended:false};
+              smokeBriefingClip=clip;
+              this.addEventListener('ended',()=>{clip.ended=true;});
+            }
+          }
           return smokeVoiceStart.apply(this,args);
+        };
+        AudioBufferSourceNode.prototype.stop=function(...args){
+          if(smokeBriefingClip?.source===this)smokeBriefingClip.stopped=true;
+          return smokeVoiceStop.apply(this,args);
         };`);
       await pad(0);
       stage('Playing the expanded Kristin briefing from the local atlas');
@@ -426,19 +438,26 @@ async function audible(evalIn, analyser, label) {
       await pad(15);
       const selected = await evalIn('briefingChassisSelection.t');
       assert.notEqual(selected,Number(first.selected),'Controller right selects another chassis in the briefing');
-      assert.equal(await evalIn("!inMatch && $('strategyAction').disabled"),true,'Briefing locks deployment');
+      // The presentation checks above can take longer than one transmission.
+      // Replay the briefing from the mission map to verify a live interruption.
+      await pad(1);
+      await until(()=>evalIn("strategyView==='missions'"),'return to the mission map');
+      await evalIn('smokeBriefingClip=null');
       await pad(0);
-      assert.equal(await evalIn("!inMatch && strategyView==='briefing'"),true,'A cannot skip the briefing');
-      await until(()=>evalIn("!$('strategyAction').disabled && $('strategyVoiceState').textContent==='Transmission complete'"),
-        'briefing and objective audio complete',null,450);
+      await until(()=>evalIn("strategyView==='briefing' && !$('strategy').hidden"),'reopen the same briefing');
+      await evalIn(`$('briefingChassis').querySelector('[data-briefing-chassis="${selected}"]').focus();`);
+      await until(()=>evalIn("smokeBriefingClip && !smokeBriefingClip.ended && $('strategyVoiceState')?.textContent==='Transmitting'"),
+        'active briefing recording before deploy');
+      assert.equal(await evalIn("!inMatch && !$('strategyAction').disabled"),true,'Deploy remains available during narration');
+      await pad(0);
+      assert.equal(await evalIn("smokeBriefingClip.stopped"),true,'A stops the active briefing recording');
+      await until(() => evalIn(`inMatch && mode==='campaign' && !$('fire').disabled && $('strategy').hidden &&
+        $('commandChassis').hidden && units[0].t===${selected}`), 'direct Campaign deployment with the selected chassis');
       await evalIn(`combatComputer.announce('packaged-mobility-test','Jump initiated.',3);`);
       await until(()=>evalIn("combatComputer.announcementState('packaged-mobility-test')==='playing'"),
         'local tactical mobility recording');
       await audible(evalIn,'smokeVoiceAnalyser','nonzero tactical mobility voice samples');
-      await evalIn('AudioBufferSourceNode.prototype.start=smokeVoiceStart');
-      await pad(0);
-      await until(() => evalIn(`inMatch && mode==='campaign' && !$('fire').disabled && $('strategy').hidden &&
-        $('commandChassis').hidden && units[0].t===${selected}`), 'direct Campaign deployment with the selected chassis');
+      await evalIn('AudioBufferSourceNode.prototype.start=smokeVoiceStart; AudioBufferSourceNode.prototype.stop=smokeVoiceStop');
       await audible(evalIn,'smokeMusicAnalyser','nonzero Campaign soundtrack samples');
       stage('Checking controller orbital targeting');
       await evalIn('units[0].orbitalCharge=100;sync();');

@@ -4,10 +4,10 @@ const fortressCommandUnlockPercent = 60;
 
 // Increment build for each published revision. Commit identifies the source before release stamping.
 const gameBuild = Object.freeze({
-  version: '2.23.2.2',
-  build: '0192',
-  commit: 'd2267830c96d87e3e5247ec585348a72786e968d',
-  cache: 'v191',
+  version: '2.23.2.3',
+  build: '0193',
+  commit: '6a784efe27ffb0dcde8b565aea5cd0511de56f71',
+  cache: 'v192',
 });
 // These dimensions change the world extent, never the movement or projectile units.
 const battlefieldLayouts = Object.freeze({
@@ -151,7 +151,7 @@ function campaignEnemyDamage(attacker, damage) {
   const relief = attacker?.ai ? campaignOpeningRelief() : 0;
   return relief ? Math.round(damage * (1 - .20 * relief)) : damage;
 }
-const environmentAssetVersion = '2.23.2.2';
+const environmentAssetVersion = '2.23.2.3';
 const environmentAsset = (directory, name) => './assets/environments/' + directory + '/' + name + '?v=' + environmentAssetVersion;
 const desertAsset = name => environmentAsset('desert', name);
 
@@ -337,7 +337,7 @@ const arsenalMechanics = {
 };
 
 function weaponArtURL(slug) {
-  return './assets/images/weapons/' + slug + '.png?v=2.23.2.2';
+  return './assets/images/weapons/' + slug + '.png?v=2.23.2.3';
 }
 
 
