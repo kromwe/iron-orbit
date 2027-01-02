@@ -70,3 +70,9 @@ The tactical commander makes the following choices.
 The mixed report accepts historical baseline files and separates the two commanders. It counts starting chassis for both. Tactical rows add reserve selections, relocations, hovers, resupply requests and deliveries, orbital cells and shots by weapon. A shot counts one firing action regardless of projectile count. The existing deliveries field counts scavenger visits.
 
 Match seeds, route, error and game revision before comparing. Compare mission exposures too. The same seed can lead to different losses, reserve choices and later encounters. These policies use heuristics and have no calibrated relationship to human skill. They cannot establish that an encounter is impossible. Keep campaign runs separate from required PR checks.
+
+### Paired reference run
+
+On the gameplay revision used by #219, the five seeds above produced 8 campaign wins, 19 defeats and 3 capped runs for baseline, against 14 wins, 15 defeats and 1 capped run for tactical. Both lost all ten hardest-first campaigns. These counts use the original 60-round limit throughout. Keep longer diagnostic replays separate.
+
+On gradual and alternate routes the tactical commander won 387 of 390 fortress battles and 159 of 236 protection battles. These include reserve deployments. Compare first-unit losses, damage taken and duration alongside final victories. A heavily damaged roster can still win a fortress and fail a later battle. The five seeds are a regression reference, not a human difficulty target.
