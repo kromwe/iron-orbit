@@ -1,0 +1,5 @@
+{
+  "MODERATE":{"accuracy":1.6,"missiles":2,"damage":1.35,"aimErrorScale":0.55},
+  "HIGH":{"accuracy":1.8,"missiles":3,"damage":1.45,"aimErrorScale":0.48},
+  "SEVERE":{"accuracy":1.4,"missiles":2,"damage":1.25,"aimErrorScale":0.70}
+}

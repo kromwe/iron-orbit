@@ -1,0 +1,7 @@
+{
+  "LOW":      {"armour":1.20,"priority":0.75,"accuracy":1.10,"missiles":0,"damage":1.00},
+  "MODERATE": {"armour":1.40,"priority":0.50,"accuracy":1.45,"missiles":2,"damage":1.25},
+  "HIGH":     {"armour":1.65,"priority":0.35,"accuracy":1.50,"missiles":2,"damage":1.30},
+  "SEVERE":   {"armour":1.75,"priority":0.30,"accuracy":1.25,"missiles":1,"damage":1.15},
+  "EXTREME":  {"armour":1.80,"priority":0.25,"accuracy":1.00,"missiles":0,"damage":1.00}
+}

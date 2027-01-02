@@ -1,0 +1,45 @@
+name: Nightly campaign balance
+on:
+  schedule:
+    - cron: '37 8 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: combat-balance-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            js
+            assets/campaign
+            tools
+            tests
+            docs
+      - uses: actions/setup-node@a0853c24544627f65ddf259abe73b1d18a591444 # v5
+        with:
+          node-version: 24
+      - name: Verify replay and run all eight seeded campaigns
+        run: |
+          mkdir results
+          node tests/simulate-combat.cjs
+          seq 0 7 | xargs -n1 -P 3 bash -ec 'node tools/combat-matrix.cjs "$1" > "results/$1.rows"' _
+      - name: Compare with the fixed build 0190 baseline
+        run: |
+          set -o pipefail
+          node tools/combat-report.cjs results | tee results/report.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: campaign-balance-${{ github.run_id }}
+          path: results/
+          retention-days: 14
