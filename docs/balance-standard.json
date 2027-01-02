@@ -1,0 +1,13 @@
+{
+  "revision": 1,
+  "unresolvedPercentExclusive": 1,
+  "firstRoundProtectionLosses": 0,
+  "winPercent": {
+    "LOW":      {"normal":[90,95], "protection":[85,90], "fortress":[80,85]},
+    "MODERATE": {"normal":[75,85], "protection":[70,80], "fortress":[65,75]},
+    "HIGH":     {"normal":[60,70], "protection":[55,65], "fortress":[50,60]},
+    "SEVERE":   {"normal":[45,55], "protection":[40,50], "fortress":[35,45]},
+    "EXTREME":  {"normal":[30,40], "protection":[25,35], "fortress":[20,30]}
+  },
+  "medianVictoryRound": {"normal":[5,12], "fortress":[8,20]}
+}

@@ -5,7 +5,7 @@ BUILD 0151 adds the first authored expansion library with 12 playable sector arc
 
 BUILD 0150 establishes the [data-driven Galactic Interface](docs/galactic-interface.md) for the existing playable sector. Future sectors can add chart data, compatible orbital profiles and mission sequences without authoring new screens.
 
-Latest merged release is **v2.23.1.6 / BUILD 0189** (PR #205). The cinematic sound effects update is in development for **v2.23.2 / BUILD 0190**. The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
+The campaign balance reference is **v2.23.2 / BUILD 0190**. See the [Iron Orbit Balance Standard](docs/balance-standard.md). The v2.20.8 and v2.20.9 labels describe planning milestones only; they are not separately stamped releases. Future version numbers are planning targets. This sequence supersedes the earlier printed and repository plans where they differ. The historical release record remains in [CHANGELOG.md](CHANGELOG.md).
 
 The [master development roadmap](docs/ROADMAP.md) is the authoritative source for scope and acceptance criteria.
 
@@ -72,7 +72,8 @@ The [master development roadmap](docs/ROADMAP.md) is the authoritative source fo
 | 5j | v2.23.1.4 | Combat HUD and faction identity | Merged through PR #203, BUILD 0187 |
 | 5k | v2.23.1.5 | Campaign outcomes and strategic navigation | Merged through PR #204, BUILD 0188 |
 | 5l | v2.23.1.6 | Energy shield positioning and Arcade navigation | Merged, BUILD 0189 |
-| 5 | v2.23.2 | Final Gameplay and Audio Polish | Cinematic audio in development, BUILD 0190 |
+| 5 | v2.23.2 | Final Gameplay and Audio Polish | Cinematic audio, BUILD 0190 |
+| 5 | Before achievements | [Campaign balance standard](docs/balance-standard.md) and campaign simulation | Encounter baseline measured, full campaigns planned |
 | 5 | v2.23.3 | Lifetime Statistics and Achievements | Proposed |
 | 5 | v2.23.4 | Arcade Scoring and Leaderboards | Proposed |
 | 5 | v2.23.5 | Platform Services and Save Migration | Proposed |
@@ -200,6 +201,7 @@ Dedicated fortress and boss balance, Arcade scoring and achievements remain futu
 The milestones below are planning targets. BUILD 0189 does not include Steam platform development.
 
 - **v2.23.2 — Final Gameplay and Audio Polish.** BUILD 0190 integrates the approved cinematic sound effects and centralized mix. Remaining roadmap work includes a review of campaign difficulty and progression, fortress and boss balance, long-session performance and memory, remaining artwork diversity, commercial licensing and asset provenance.
+- **Campaign balance before achievements.** Apply the [Iron Orbit Balance Standard](docs/balance-standard.md) to gameplay reviews. Validate building protection and fortress pressure with paired trials and human playtests. Keep normal assaults as the control and preserve unrestricted sector choice. Next, simulate complete seeded campaigns with roster attrition, ammunition, salvage, refits and recommissioning. Report completion, losses, unlock pacing and failure causes before Steam release.
 - **v2.23.3 — Lifetime Statistics and Achievements.** Build a data-driven framework for approximately 35 launch achievements with artwork, descriptions and persistent lifetime combat statistics. Cover Campaign, Arcade, fortress and recovery milestones. Track achievements offline and prepare for Steamworks compatibility.
 - **v2.23.4 — Arcade Scoring and Leaderboards.** Define data-driven scores and personal records, with a framework for global and friends leaderboards. Rank survival, high scores, fortress destruction and hostile chassis destruction. Exclude developer and test sessions and review competitive score integrity.
 - **v2.23.5 — Platform Services and Save Migration.** Abstract platform services while preserving browser functionality. Move packaged editions to file-based saves with safe migration, Steam Cloud-compatible structure, corruption protection and recovery. Separate device preferences from portable data.
