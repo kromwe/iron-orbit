@@ -394,12 +394,13 @@ resetCampaignObjective();
 assert.equal(campaignObjective,null);
 `,context);
 vm.runInContext(`
-function campaignRemainingThreat(){return {label:'HIGH'};}
+let testThreat='HIGH';
+function campaignRemainingThreat(){return {label:testThreat};}
 for(const kind of ['colony','infrastructure','hold']){
   deploy(kind);
   const asset=units.find(unit=>unit.objectiveAsset==='protected');
   const original=missionObjectDefinition(asset.objectiveObject).armour;
-  assert.equal(asset.max,Math.round(original*1.65));
+  assert.equal(asset.max,Math.round(original*1.65*(kind==='colony'?1:1.20)));
   assert.equal(asset.hp,asset.max);
   const priority=campaignObjectiveProfiles[kind].targetPriority*.35;
   assert.equal(campaignObjective.rules.targetPriority,priority);
@@ -408,6 +409,18 @@ for(const kind of ['colony','infrastructure','hold']){
   assert.equal(campaignObjective.rules.targetPriority,priority);
   assert.equal(asset.hp,asset.max-37);
   assert.equal(units.filter(unit=>unit.objectiveAsset==='protected').length,campaignObjective.rules.props.length);
+}
+for(const [tier,base,extra] of [['LOW',1.2,1.2],['MODERATE',1.4,1.3],['HIGH',1.65,1.2],['SEVERE',1.75,1],['EXTREME',1.8,1]]){
+  testThreat=tier;
+  for(const survivors of [1,2]){
+    deploy('infrastructure',{survivors});
+    const assets=units.filter(u=>u.objectiveAsset==='protected');
+    assert.equal(assets.length,2);
+    for(const asset of assets){
+      const armour=missionObjectDefinition(asset.objectiveObject).armour;
+      assert.equal(asset.hp,Math.round(armour*base*(survivors===2?extra:1)));
+    }
+  }
 }
 deploy('rescue');
 assert.equal(campaignObjective.rules.targetPriority,campaignObjectiveProfiles.rescue.targetPriority);

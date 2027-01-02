@@ -281,9 +281,9 @@ function showArmorBlock(part, x, y) {
 // Resolve once per deployment, including resume. The displayed mission threat
 // includes the installation layout and can differ from the generator tier.
 const campaignSiegeProfiles=Object.freeze({
-  MODERATE:{steps:3,margin:24,damage:2.2},
-  HIGH:{steps:3,margin:22,damage:2.2},
-  SEVERE:{steps:3,margin:28,damage:1}
+  MODERATE:{steps:3,margin:20,damage:2.4},
+  HIGH:{steps:4,margin:18,damage:2.6},
+  SEVERE:{steps:3,margin:24,damage:1.25}
 });
 let siegeProfile=null;
 
