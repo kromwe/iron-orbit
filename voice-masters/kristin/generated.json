@@ -892,5 +892,41 @@
     "spoken": "Iron Orbit has answered a distress call from a farming colony. Disable the hostile unit to reopen its supply route.",
     "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
     "pcmSha256": "b46be1f13d6aa5a7531e5bf88245c5e26e19bcda2218822e793f29dca1eb0572"
+  },
+  "jump jets are online select jump to open the mobility console": {
+    "file": "14bffb37b76352e86a97.flac",
+    "spoken": "Jump jets are online. Select Jump to open the mobility console.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "37bbd3839b45c3e1496d9cf3bbcb73f13270be692307c2cd321d5a089483726e"
+  },
+  "gold marks your position check the terrain and nearby units": {
+    "file": "c1ecaead20fc97d8796d.flac",
+    "spoken": "Gold marks your position. Check the terrain and nearby units.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "65e65dd40bc408b254be46ae0d193173df1441bd31cad24483da413f7463ef3e"
+  },
+  "green terrain shows safe landings select the highlighted zone beyond the ridge": {
+    "file": "ebdf836be02067e3cfb8.flac",
+    "spoken": "Green terrain shows safe landings. Select the highlighted zone beyond the ridge.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "397c673778f00d65b348de8a207cf2eb55136b7223990f528b8dce6892f659a0"
+  },
+  "landing complete you can still attack this turn engage the hostile unit": {
+    "file": "744738edcbdd726d35f8.flac",
+    "spoken": "Landing complete. You can still attack this turn. Engage the hostile unit.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "f09ad1a4710670994c4449f681f97230d07c4a58c6092e589e3fcf285ff1f477"
+  },
+  "fire while the jump jets recharge": {
+    "file": "09a9cec9fe752f5c2fd6.flac",
+    "spoken": "Fire while the jump jets recharge.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "55ee58681202bec9a5057eb28abc0be471caa6f92f9e600f91641c1d49957eab"
+  },
+  "jump jets are ready open jump and select hover to gain height without moving forward": {
+    "file": "ecbab0712e6992fdc0f4.flac",
+    "spoken": "Jump jets are ready. Open Jump and select Hover to gain height without moving forward.",
+    "voice": "7b415bff71cd8d78f396332809a94838c0faa32c93c0ae9c9781de5bb0411962",
+    "pcmSha256": "93080940943b8c897d1f2347405a920826a8ac470c8f66e2fe676a0c00704031"
   }
 }
