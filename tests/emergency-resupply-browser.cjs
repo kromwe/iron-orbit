@@ -367,7 +367,9 @@ async function exerciseCampaignStartup(scenario, engine) {
       assert.equal(await page.locator(galaxy).isVisible(),false);
     }finally{await ctx.close();}
   });
-  const resumeStages=engine===webkit?['combined-arms','orbital']:[];
+  // Release the strategic artwork and Arcade battlefield before starting the
+  // guided battle in WebKit. Carry the real campaign save between processes.
+  const resumeStages=engine===webkit?['engagement','stores','combined-arms','orbital']:[];
   let trainingCheckpoint,previousVoice;
   for(const phase of ['gamepad','keyboard','mouse',...resumeStages,'touch']){
     const resumeStage=resumeStages.includes(phase)?phase:null;
@@ -381,8 +383,12 @@ async function exerciseCampaignStartup(scenario, engine) {
         await activate(title);
         await activate('#resume');
         await page.locator('#strategy[data-view="briefing"] #strategyAux').waitFor({timeout:30000});
-        assert.deepEqual(await page.evaluate(()=>[strategyView,campaign.progression.training.stage,
-          readCheckpoint('campaign').state.campaign.progression.training.stage]),['tutorial',resumeStage,resumeStage]);
+        assert.deepEqual(await page.evaluate(()=>{
+          const saved=readCheckpoint('campaign').state.campaign;
+          // An initial campaign defaults to engagement before its first deployment.
+          const stage=run=>run.progression.training?.stage??(campaignTutorialPending(run)?'engagement':null);
+          return [strategyView,stage(campaign),stage(saved)];
+        }),['tutorial',resumeStage,resumeStage]);
         // The original walkthrough had already opened Galactic Operations.
         // Warm the same sector catalog before checking the full-campaign totals.
         await page.evaluate(()=>loadCampaignSectorLibrary());
@@ -453,6 +459,10 @@ async function exerciseCampaignStartup(scenario, engine) {
           await page.locator(campaignCard).click();
           await page.locator('#confirmAccept').click();
           await page.locator('#strategyAux').waitFor();
+          if(resumeStages.includes('engagement')){
+            trainingCheckpoint=await ctx.storageState();
+            return;
+          }
         }
         const deployTraining=async()=>{
           await page.locator('#strategyAction').click({timeout:45000});
@@ -542,8 +552,8 @@ async function exerciseCampaignStartup(scenario, engine) {
             controllerButton(0,scope,controllerContext(scope));
           });
         };
-        if(resumeStage)await deployNextWave(resumeStage);
-        if(!resumeStage){
+        if(resumeStage&&resumeStage!=='engagement')await deployNextWave(resumeStage);
+        if(!resumeStage||resumeStage==='engagement'){
           await deployTraining();
           const legacyResume=await page.evaluate(()=>{
             if(!saveCheckpoint())return false;
@@ -609,8 +619,16 @@ async function exerciseCampaignStartup(scenario, engine) {
           await instruction('salvage');
           await page.waitForFunction(()=>scavengerQueue.some(expedition=>expedition.route.length));
           assert.ok(await page.locator('#campaignObjectiveHUD').isVisible(),'The first wreck triggers immediate salvage instruction');
-          await page.waitForFunction(previous=>units[0].ammo[1]>previous,initialAmmo);
+          await page.waitForFunction(previous=>units[0].ammo[1]>previous,initialAmmo).catch(async cause=>{
+            const state=await page.evaluate(()=>({step:activeCampaignGuide()?.id,paused,over,
+              ammo:units[0].ammo,flight:scavengerQueue[0]?.age,loading:battleAssetsPending,
+              recovering:battleEnding?.recovering})).catch(error=>({unavailable:error.message}));
+            throw Error('Training salvage delivery stalled '+JSON.stringify(state),{cause});
+          });
           await nextWave('stores');
+          if(resumeStages.includes('stores'))return;
+        }
+        if(!resumeStage||resumeStage==='stores'){
           await ready();
           await guideA();
           await instruction('specialized');
