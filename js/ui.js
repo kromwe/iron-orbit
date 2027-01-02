@@ -849,8 +849,12 @@ function buildJumpMap(active,tutorial){
   const reach=W*tacticalJumpProfile(unit).range;
   const extent=Math.min(W,Math.min(reach,unit.x)+Math.min(reach,W-unit.x)+W*.08);
   const start=clamp(unit.x-reach-W*.04,0,W-extent);
-  const mx=x=>24+(x-start)*752/extent;
-  const my=y=>24+y*364/H;
+  // Reserve physical marker clearance even in the short cockpit map.
+  const padX=Math.max(24,800*20/Math.max(1,map.clientWidth));
+  const padY=Math.max(24,420*20/Math.max(1,map.clientHeight));
+  const mapWidth=Math.max(1,800-2*padX), mapHeight=Math.max(1,420-2*padY);
+  const mx=x=>padX+(x-start)*mapWidth/extent;
+  const my=y=>padY+y*mapHeight/H;
   active.mapX=mx;
   active.mapY=my;
   const point=(x,y)=>mx(x).toFixed(2)+','+my(y).toFixed(2);
@@ -900,7 +904,7 @@ function buildJumpMap(active,tutorial){
   for(const entry of choices)add(entry);
   function pick(event){
     const rect=map.getBoundingClientRect();
-    const x=start+((event.clientX-rect.left)*800/rect.width-24)*extent/752;
+    const x=start+((event.clientX-rect.left-map.clientLeft)*800/map.clientWidth-padX)*extent/mapWidth;
     const nearest=choices.reduce((best,entry)=>Math.abs(entry.x-x)<Math.abs(best.x-x)?entry:best);
     if(nearest!==choices[active.selected]||!active.chosen)selectJumpDestination(choices.indexOf(nearest),true);
   }
@@ -965,10 +969,10 @@ function renderJumpTargeting(rebuild=false){
   guide.hidden=!targeting&&step?.id!=='jump-hover';
   if(targeting){
     guide.textContent=ready?'Destination locked. Confirm Jump to cross the ridge.':
-      'Gold marks your position. Green terrain is safe. Move right or tap the highlighted landing beyond the ridge.';
+      'Select the green landing beyond the ridge, then confirm Jump.';
     $('jumpExecute').textContent='A  JUMP';
     $('jumpDestination').textContent=ready?'LANDING ZONE · SELECTED':'SELECT LANDING';
-  }else if(step?.id==='jump-hover')guide.textContent='Select Hover to gain height without moving forward. You can still fire this turn.';
+  }else if(step?.id==='jump-hover')guide.textContent='Select Hover to gain height. You can still fire this turn.';
   if(typeof refreshCampaignGuideHighlight==='function')refreshCampaignGuideHighlight();
 }
 

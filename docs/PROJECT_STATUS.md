@@ -1,6 +1,6 @@
 # Project status
 
-- **v2.23.2.1 · BUILD 0191 · cache v190** implements the tactical Jump Jets console with continuous landing selection and shared orbital contacts. Browser and physical handheld acceptance pending.
+- **v2.23.2.2 · BUILD 0192 · cache v191** implements the compact bottom-panel Jump Jets console with continuous landing selection and shared orbital contacts. Browser and physical handheld acceptance pending.
 
 - **Merged baseline** is v2.23.1.5 · BUILD 0188 · cache v187 (PR #204). PR #203 delivered the combat HUD and acting faction identity in BUILD 0187.
 - **Prior development release** is v2.23.2 · BUILD 0190 · cache v189. Cinematic audio adds authored weapon, combat and interface cues with independently adjustable master and effects volume. Steam platform milestones remain proposed.

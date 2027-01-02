@@ -3,7 +3,7 @@
 const controlProfiles = {
   'web-touch': {
     label: 'Touch', instructions: [
-      'In Jump Jets, tap or drag along green terrain to preview a destination, then confirm. Tap a destination, briefing chassis or weapon card to select it. Weapon descriptions are in the Hangar and Field Manual. Tap the strategic heading to go back. On Galactic Operations it opens the save and exit confirmation.',
+      'In the bottom Jump Jets panel, tap or drag along green terrain to preview a destination, then confirm. Tap a destination, briefing chassis or weapon card to select it. Weapon descriptions are in the Hangar and Field Manual. Tap the strategic heading to go back. On Galactic Operations it opens the save and exit confirmation.',
       'Touch or drag the Elevation dial and Weapon Power segments, then tap Fire. Each new human turn starts with Rail Mortar selected. Tap the pause icon on the battlefield. Use Resume Game, Save Game, Load Game, or Main Menu from the pause screen.'
     ]
   },
@@ -22,7 +22,7 @@ const controlProfiles = {
   },
   'web-desktop': {
     label: 'Mouse / keyboard', instructions: [
-      'In Jump Jets, click or drag on green terrain. Use Left and Right to move, Up and Down to fine-tune, Enter to confirm, X to hover or Escape to cancel. Click an available destination or weapon card to select it. Arrow keys navigate strategic maps, Enter selects and Escape goes back.',
+      'In the bottom Jump Jets panel, click or drag on green terrain. Use Left and Right to move, Up and Down to fine-tune, Enter to confirm, X to hover or Escape to cancel. Click an available destination or weapon card to select it. Arrow keys navigate strategic maps, Enter selects and Escape goes back.',
       'Each new human turn starts with Rail Mortar selected. Use the instruments, or let focus leave the controls and use Left/Right to change angle and Up/Down to change power. Click Fire or press Space when focus is outside a control.',
       'Click the battlefield pause icon or press Escape to pause. Escape also resumes from pause. Tab moves between controls.'
     ]
