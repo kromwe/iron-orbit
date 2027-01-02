@@ -496,8 +496,21 @@ async function exerciseCampaignStartup(scenario, engine) {
           await numberInput('angle',solution.angle);
           await numberInput('power',solution.power);
         };
+        let mortarClickVerified=false;
         const knockOutHostile=async()=>{
-          await page.locator('#weaponCards [data-weapon-slot="0"]').click();
+          // The hover instruction can advance before its motion completes.
+          // Keep real pointer coverage, but avoid scrolling an already active
+          // card back into view during every subsequent training wave.
+          await ready();
+          const mortar=page.locator('#weaponCards [data-weapon-slot="0"]');
+          await mortar.waitFor({state:'visible'});
+          if(!mortarClickVerified||await mortar.getAttribute('aria-pressed')!=='true'||
+            await page.locator('#weapon').inputValue()!=='0'){
+            await mortar.click();
+            mortarClickVerified=true;
+          }
+          assert.equal(await mortar.getAttribute('aria-pressed'),'true');
+          assert.equal(await page.locator('#weapon').inputValue(),'0');
           // Damage stages can change a hull. Set the fixture armour before
           // solving so prediction and the real shot use the same target geometry.
           const target=await page.evaluate(()=>{
