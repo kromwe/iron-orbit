@@ -1,0 +1,138 @@
+id,sector,index,group,kind,threat,seed,battleSeed,chassis,error,startingHp,biome,gravity,initialWind,actions,rounds,hp,initial,lossAt,survivors,outcome,stop,notice
+breadbasket/harvest,0,1,normal,assault,LOW,42,43,0,2,330,Highlands,0.23,-0.008,3,3,268,,,,victory,terminal,Mission victory
+breadbasket/ore,0,2,normal,assault,LOW,42,44,0,2,330,Lunar frontier,0.115,0,5,5,327,,,,victory,terminal,Mission victory
+breadbasket/power,0,3,normal,assault,LOW,42,45,0,2,330,Desert,0.1886,0.015,8,7,276,,,,victory,terminal,Mission victory
+breadbasket/port,0,4,normal,assault,MODERATE,42,46,0,2,330,Ruined city,0.2645,0.015,7,5,0,,,,defeat,terminal,Campaign defeated
+mining-conflict/entry,1,1,normal,assault,LOW,42,143,0,2,330,Lunar frontier,0.115,0,4,4,330,,,,victory,terminal,Mission victory
+mining-conflict/infrastructure,1,3,normal,assault,LOW,42,145,0,2,330,Desert,0.1886,0.003,8,7,0,,,,defeat,terminal,Primary objective failed
+trade-blockade/infrastructure,2,3,normal,assault,LOW,42,245,0,2,330,Frozen,0.1886,-0.001,6,5,217,,,,victory,terminal,Mission victory
+industrial-occupation/support,3,2,normal,assault,LOW,42,344,0,2,330,Lunar frontier,0.115,0,5,5,200,,,,victory,terminal,Mission victory
+industrial-occupation/transit,3,4,normal,assault,HIGH,42,346,0,2,330,Ruined city,0.2645,0.013000000000000001,12,10,123,,,,victory,terminal,Mission victory
+frontier-defense/infrastructure,4,3,normal,assault,LOW,42,445,0,2,330,Desert,0.1886,-0.006,6,6,184,,,,victory,terminal,Mission victory
+corporate-exploitation/entry,5,1,normal,assault,LOW,42,543,0,2,330,Alien,0.23,0.011,6,6,151,,,,victory,terminal,Mission victory
+corporate-exploitation/support,5,2,normal,assault,LOW,42,544,0,2,330,Highlands,0.23,-0.006,8,7,132,,,,victory,terminal,Mission victory
+civil-war/entry,6,1,normal,assault,LOW,42,643,0,2,330,Highlands,0.23,-0.013000000000000001,4,4,268,,,,victory,terminal,Mission victory
+pirate-stronghold/entry,7,1,normal,assault,LOW,42,743,0,2,330,Ruined city,0.2645,0.006,4,4,262,,,,victory,terminal,Mission victory
+energy-crisis/entry,8,1,normal,assault,LOW,42,843,0,2,330,Volcanic,0.2645,-0.004,6,6,226,,,,victory,terminal,Mission victory
+energy-crisis/transit,8,4,normal,assault,HIGH,42,846,0,2,330,Ruined city,0.2645,-0.011,6,3,0,,,,defeat,terminal,Primary objective failed
+lost-colony/infrastructure,9,3,normal,assault,LOW,42,945,0,2,330,Ruined city,0.2645,-0.005,5,4,0,,,,defeat,terminal,Primary objective failed
+strategic-territory/entry,10,1,normal,assault,LOW,42,1043,0,2,330,Frozen,0.1886,0.004,5,5,315,,,,victory,terminal,Mission victory
+military-expansion/entry,11,1,normal,assault,HIGH,42,1143,0,2,330,Highlands,0.23,-0.007,8,8,160,,,,victory,terminal,Mission victory
+military-expansion/transit,11,4,normal,assault,EXTREME,42,1146,0,2,330,Ruined city,0.2645,0.007,4,2,0,,,,defeat,terminal,Primary objective failed
+hollow-crown/viremont,13,2,normal,assault,MODERATE,42,1344,0,2,330,Highlands,0.23,-0.01,6,6,201,,,,victory,terminal,Mission victory
+hollow-crown/astrelle,13,3,normal,assault,HIGH,42,1345,0,2,330,Desert,0.1886,-0.015,9,7,144,,,,victory,terminal,Mission victory
+hollow-crown/cairnfall,13,4,normal,assault,SEVERE,42,1346,0,2,330,Alien,0.23,-0.01,11,5,0,,,,defeat,terminal,Primary objective failed
+hollow-crown/aurel-deep,13,6,normal,assault,HIGH,42,1348,0,2,330,Lunar frontier,0.115,0,8,6,0,,,,defeat,terminal,Primary objective failed
+hollow-crown/solcar,13,7,normal,assault,HIGH,42,1349,0,2,330,Volcanic,0.2645,0.017,5,3,0,,,,defeat,terminal,Primary objective failed
+elysian-expanse/selvara,14,3,normal,assault,LOW,42,1445,0,2,330,Ruined city,0.2645,-0.007,3,3,244,,,,victory,terminal,Mission victory
+elysian-expanse/ione-fields,14,4,normal,assault,MODERATE,42,1446,0,2,330,Highlands,0.23,0.004,14,9,107.2,,,,victory,terminal,Mission victory
+shattered-veil/ardenwake,15,1,normal,assault,MODERATE,42,1543,0,2,330,Frozen,0.1886,-0.003,8,7,270,,,,victory,terminal,Mission victory
+shattered-veil/nacre-haven,15,2,normal,assault,HIGH,42,1544,0,2,330,Ruined city,0.2645,-0.015,8,8,89,,,,victory,terminal,Mission victory
+shattered-veil/mourn-basin,15,3,normal,assault,HIGH,42,1545,0,2,330,Alien,0.23,-0.003,10,9,215,,,,victory,terminal,Mission victory
+shattered-veil/garnet-hearth,15,4,normal,assault,SEVERE,42,1546,0,2,330,Highlands,0.23,-0.016,10,7,0,,,,defeat,terminal,Primary objective failed
+shattered-veil/penumbral-reach,15,6,normal,assault,SEVERE,42,1548,0,2,330,Desert,0.1886,-0.015,12,5,0,,,,defeat,terminal,Primary objective failed
+shattered-veil/vesper-ash,15,7,normal,assault,SEVERE,42,1549,0,2,330,Ruined city,0.2645,0.001,7,4,0,,,,defeat,terminal,Primary objective failed
+blackstar-dominion/rookglass,16,2,normal,assault,HIGH,42,1644,0,2,330,Alien,0.23,-0.009000000000000001,12,9,155,,,,victory,terminal,Mission victory
+blackstar-dominion/grey-march,16,3,normal,assault,HIGH,42,1645,0,2,330,Highlands,0.23,0.014,14,8,24,,,,victory,terminal,Mission victory
+blackstar-dominion/nadir-key,16,4,normal,assault,EXTREME,42,1646,0,2,330,Desert,0.1886,-0.017,23,10,0,,,,defeat,terminal,Primary objective failed
+blackstar-dominion/bracken-frost,16,6,normal,assault,EXTREME,42,1648,0,2,330,Frozen,0.1886,0.009000000000000001,21,11,0,,,,defeat,terminal,Primary objective failed
+blackstar-dominion/sable-vent,16,7,normal,assault,EXTREME,42,1649,0,2,330,Volcanic,0.2645,0.014,7,4,0,,,,defeat,terminal,Primary objective failed
+blackstar-dominion/nyx-crossing,16,8,normal,assault,EXTREME,42,1650,0,2,330,Ruined city,0.2645,0.017,4,2,0,,,,defeat,terminal,Primary objective failed
+blackstar-dominion/cobalt-rift,16,9,normal,assault,EXTREME,42,1651,0,2,330,Alien,0.23,-0.005,4,3,0,,,,defeat,terminal,Primary objective failed
+blackstar-dominion/veilgrain,16,10,normal,assault,EXTREME,42,1652,0,2,330,Highlands,0.23,0.016,13,4,0,,,,defeat,terminal,Primary objective failed
+blackstar-dominion/nullpoint,16,11,normal,assault,EXTREME,42,1653,0,2,330,Desert,0.1886,-0.013000000000000001,5,2,0,,,,defeat,terminal,Primary objective failed
+pale-meridian/crysal-anchorage,17,3,normal,assault,LOW,42,1745,0,2,330,Ruined city,0.2645,-0.016,4,4,210,,,,victory,terminal,Mission victory
+pale-meridian/alba-scar,17,4,normal,assault,MODERATE,42,1746,0,2,330,Frozen,0.1886,0.018000000000000002,6,5,0,,,,defeat,terminal,Primary objective failed
+ashen-covenant/cindervale,18,2,normal,assault,LOW,42,1844,0,2,330,Desert,0.1886,-0.001,9,7,100,,,,victory,terminal,Mission victory
+ashen-covenant/redhaven,18,4,normal,assault,HIGH,42,1846,0,2,330,Ruined city,0.2645,-0.015,7,4,0,,,,defeat,terminal,Primary objective failed
+ashen-covenant/sulfur-steppes,18,5,normal,assault,HIGH,42,1847,0,2,330,Volcanic,0.2645,-0.004,6,4,0,,,,defeat,terminal,Primary objective failed
+ashen-covenant/coalfrost,18,6,normal,assault,HIGH,42,1848,0,2,330,Frozen,0.1886,-0.013000000000000001,10,6,0,,,,defeat,terminal,Primary objective failed
+ashen-covenant/vulcan-stair,18,7,normal,assault,HIGH,42,1849,0,2,330,Volcanic,0.2645,-0.009000000000000001,4,3,0,,,,defeat,terminal,Primary objective failed
+iron-citadel/bastion-vale,19,1,normal,assault,HIGH,42,1943,0,2,330,Highlands,0.23,-0.002,7,5,297,,,,victory,terminal,Mission victory
+iron-citadel/anvil-wake,19,4,normal,assault,SEVERE,42,1946,0,2,330,Lunar frontier,0.115,0,5,4,0,,,,defeat,terminal,Primary objective failed
+iron-citadel/north-crucible,19,6,normal,assault,HIGH,42,1948,0,2,330,Frozen,0.1886,0.011,10,4,0,,,,defeat,terminal,Primary objective failed
+iron-citadel/red-forge,19,7,normal,assault,SEVERE,42,1949,0,2,330,Volcanic,0.2645,-0.018000000000000002,6,3,0,,,,defeat,terminal,Primary objective failed
+iron-citadel/centurion-quay,19,8,normal,assault,EXTREME,42,1950,0,2,330,Ruined city,0.2645,-0.015,4,2,0,,,,defeat,terminal,Primary objective failed
+iron-citadel/verdant-wards,19,9,normal,assault,EXTREME,42,1951,0,2,330,Highlands,0.23,-0.012,4,4,0,,,,defeat,terminal,Primary objective failed
+iron-citadel/morrow-fuelworks,19,10,normal,assault,EXTREME,42,1952,0,2,330,Desert,0.1886,0.017,5,2,0,,,,defeat,terminal,Primary objective failed
+iron-citadel/guardglass,19,11,normal,assault,EXTREME,42,1953,0,2,330,Volcanic,0.2645,-0.013000000000000001,4,2,0,,,,defeat,terminal,Primary objective failed
+industrial-occupation/entry,3,1,protection,infrastructure,LOW,42,343,0,2,330,Volcanic,0.2645,-0.018000000000000002,6,6,263,2,,2,victory,terminal,Mission victory
+industrial-occupation/entry,3,1,protection,infrastructure,LOW,42,100346,0,2,330,Volcanic,0.2645,0.016,9,9,258,2,,2,victory,terminal,Mission victory
+industrial-occupation/entry,3,1,protection,infrastructure,LOW,42,200349,0,2,330,Volcanic,0.2645,-0.002,7,7,268,2,,2,victory,terminal,Mission victory
+industrial-occupation/entry,3,1,protection,infrastructure,LOW,42,300352,0,2,330,Volcanic,0.2645,-0.018000000000000002,5,5,293,2,,2,victory,terminal,Mission victory
+industrial-occupation/entry,3,1,protection,infrastructure,LOW,42,400355,0,2,330,Volcanic,0.2645,-0.016,7,7,315,2,7,1,defeat,terminal,Primary objective failed
+industrial-occupation/infrastructure,3,3,protection,infrastructure,HIGH,42,345,0,2,330,Desert,0.1886,0.008,17,16,133,2,,2,victory,terminal,Mission victory
+industrial-occupation/infrastructure,3,3,protection,infrastructure,HIGH,42,100348,0,2,330,Desert,0.1886,-0.002,7,5,165,2,7,1,defeat,terminal,Primary objective failed
+industrial-occupation/infrastructure,3,3,protection,infrastructure,HIGH,42,200351,0,2,330,Desert,0.1886,-0.007,8,6,221,2,,2,victory,terminal,Mission victory
+industrial-occupation/infrastructure,3,3,protection,infrastructure,HIGH,42,300354,0,2,330,Desert,0.1886,0.006,6,4,328,2,,2,victory,terminal,Mission victory
+industrial-occupation/infrastructure,3,3,protection,infrastructure,HIGH,42,400357,0,2,330,Desert,0.1886,0.004,8,7,255,2,,2,victory,terminal,Mission victory
+frontier-defense/support,4,2,protection,hold,LOW,42,444,0,2,330,Frozen,0.1886,0.018000000000000002,3,4,330,1,,1,victory,terminal,Mission victory
+frontier-defense/support,4,2,protection,hold,LOW,42,100447,0,2,330,Frozen,0.1886,-0.011,3,4,247,1,,1,victory,terminal,Mission victory
+frontier-defense/support,4,2,protection,hold,LOW,42,200450,0,2,330,Frozen,0.1886,0.018000000000000002,3,4,266,1,,1,victory,terminal,Mission victory
+frontier-defense/support,4,2,protection,hold,LOW,42,300453,0,2,330,Frozen,0.1886,-0.009000000000000001,3,4,154,1,,1,victory,terminal,Mission victory
+frontier-defense/support,4,2,protection,hold,LOW,42,400456,0,2,330,Frozen,0.1886,0.002,3,4,330,1,,1,victory,terminal,Mission victory
+energy-crisis/support,8,2,protection,infrastructure,MODERATE,42,844,0,2,330,Desert,0.1886,-0.005,5,5,220,2,,2,victory,terminal,Mission victory
+energy-crisis/support,8,2,protection,infrastructure,MODERATE,42,100847,0,2,330,Desert,0.1886,-0.014,3,3,330,2,,2,victory,terminal,Mission victory
+energy-crisis/support,8,2,protection,infrastructure,MODERATE,42,200850,0,2,330,Desert,0.1886,0.013000000000000001,3,3,313,2,,2,victory,terminal,Mission victory
+energy-crisis/support,8,2,protection,infrastructure,MODERATE,42,300853,0,2,330,Desert,0.1886,-0.017,4,4,275,2,,2,victory,terminal,Mission victory
+energy-crisis/support,8,2,protection,infrastructure,MODERATE,42,400856,0,2,330,Desert,0.1886,-0.002,3,3,275,2,,2,victory,terminal,Mission victory
+energy-crisis/infrastructure,8,3,protection,hold,HIGH,42,845,0,2,330,Frozen,0.1886,-0.012,1,1,330,1,1,0,defeat,terminal,Primary objective failed
+energy-crisis/infrastructure,8,3,protection,hold,HIGH,42,100848,0,2,330,Frozen,0.1886,-0.007,6,5,119,1,,1,victory,terminal,Mission victory
+energy-crisis/infrastructure,8,3,protection,hold,HIGH,42,200851,0,2,330,Frozen,0.1886,0.001,1,1,330,1,1,0,defeat,terminal,Primary objective failed
+energy-crisis/infrastructure,8,3,protection,hold,HIGH,42,300854,0,2,330,Frozen,0.1886,-0.018000000000000002,5,3,324,1,5,0,defeat,terminal,Primary objective failed
+energy-crisis/infrastructure,8,3,protection,hold,HIGH,42,400857,0,2,330,Frozen,0.1886,0.018000000000000002,3,2,251,1,3,0,defeat,terminal,Primary objective failed
+lost-colony/support,9,2,protection,colony,LOW,42,944,0,2,330,Highlands,0.23,-0.013000000000000001,4,4,230,3,,3,victory,terminal,Mission victory
+lost-colony/support,9,2,protection,colony,LOW,42,100947,0,2,330,Highlands,0.23,-0.011,4,4,259,3,,3,victory,terminal,Mission victory
+lost-colony/support,9,2,protection,colony,LOW,42,200950,0,2,330,Highlands,0.23,-0.017,6,6,255,3,,3,victory,terminal,Mission victory
+lost-colony/support,9,2,protection,colony,LOW,42,300953,0,2,330,Highlands,0.23,-0.001,5,5,316,3,,3,victory,terminal,Mission victory
+lost-colony/support,9,2,protection,colony,LOW,42,400956,0,2,330,Highlands,0.23,-0.002,5,5,315,3,,3,victory,terminal,Mission victory
+military-expansion/support,11,2,protection,hold,HIGH,42,1144,0,2,330,Lunar frontier,0.115,0,6,5,223,1,,1,victory,terminal,Mission victory
+military-expansion/support,11,2,protection,hold,HIGH,42,101147,0,2,330,Lunar frontier,0.115,0,6,5,289,1,,1,victory,terminal,Mission victory
+military-expansion/support,11,2,protection,hold,HIGH,42,201150,0,2,330,Lunar frontier,0.115,0,6,5,322,1,,1,victory,terminal,Mission victory
+military-expansion/support,11,2,protection,hold,HIGH,42,301153,0,2,330,Lunar frontier,0.115,0,6,5,258,1,,1,victory,terminal,Mission victory
+military-expansion/support,11,2,protection,hold,HIGH,42,401156,0,2,330,Lunar frontier,0.115,0,4,3,330,1,4,0,defeat,terminal,Primary objective failed
+silent-frontier/vellan,12,2,protection,colony,LOW,42,1244,0,2,330,Highlands,0.23,0.014,3,3,162,3,,3,victory,terminal,Mission victory
+silent-frontier/vellan,12,2,protection,colony,LOW,42,101247,0,2,330,Highlands,0.23,-0.017,3,3,295,3,,3,victory,terminal,Mission victory
+silent-frontier/vellan,12,2,protection,colony,LOW,42,201250,0,2,330,Highlands,0.23,0.009000000000000001,3,3,330,3,,3,victory,terminal,Mission victory
+silent-frontier/vellan,12,2,protection,colony,LOW,42,301253,0,2,330,Highlands,0.23,-0.009000000000000001,3,3,162,3,,3,victory,terminal,Mission victory
+silent-frontier/vellan,12,2,protection,colony,LOW,42,401256,0,2,330,Highlands,0.23,0.018000000000000002,6,6,262,3,,3,victory,terminal,Mission victory
+hollow-crown/nivarra,13,5,protection,hold,EXTREME,42,1347,0,2,330,Frozen,0.1886,0.014,3,2,298,1,3,0,defeat,terminal,Primary objective failed
+hollow-crown/nivarra,13,5,protection,hold,EXTREME,42,101350,0,2,330,Frozen,0.1886,-0.007,9,5,262,1,,1,victory,terminal,Mission victory
+hollow-crown/nivarra,13,5,protection,hold,EXTREME,42,201353,0,2,330,Frozen,0.1886,-0.003,9,5,234,1,,1,victory,terminal,Mission victory
+hollow-crown/nivarra,13,5,protection,hold,EXTREME,42,301356,0,2,330,Frozen,0.1886,-0.006,7,4,202,1,7,0,defeat,terminal,Primary objective failed
+hollow-crown/nivarra,13,5,protection,hold,EXTREME,42,401359,0,2,330,Frozen,0.1886,-0.006,5,3,234,1,5,0,defeat,terminal,Primary objective failed
+elysian-expanse/oriel-downs,14,2,protection,colony,LOW,42,1444,0,2,330,Highlands,0.23,-0.018000000000000002,8,7,295,3,,3,victory,terminal,Mission victory
+elysian-expanse/oriel-downs,14,2,protection,colony,LOW,42,101447,0,2,330,Highlands,0.23,0.018000000000000002,7,6,325,3,,3,victory,terminal,Mission victory
+elysian-expanse/oriel-downs,14,2,protection,colony,LOW,42,201450,0,2,330,Highlands,0.23,-0.017,10,9,312,3,,3,victory,terminal,Mission victory
+elysian-expanse/oriel-downs,14,2,protection,colony,LOW,42,301453,0,2,330,Highlands,0.23,0.012,9,7,229,3,,3,victory,terminal,Mission victory
+elysian-expanse/oriel-downs,14,2,protection,colony,LOW,42,401456,0,2,330,Highlands,0.23,0.003,6,5,290,3,,3,victory,terminal,Mission victory
+ashen-covenant/basalt-narrows,18,3,protection,infrastructure,MODERATE,42,1845,0,2,330,Volcanic,0.2645,0,7,5,118,2,,2,victory,terminal,Mission victory
+ashen-covenant/basalt-narrows,18,3,protection,infrastructure,MODERATE,42,101848,0,2,330,Volcanic,0.2645,-0.012,17,16,137,2,,2,victory,terminal,Mission victory
+ashen-covenant/basalt-narrows,18,3,protection,infrastructure,MODERATE,42,201851,0,2,330,Volcanic,0.2645,-0.013000000000000001,8,7,210,2,,2,victory,terminal,Mission victory
+ashen-covenant/basalt-narrows,18,3,protection,infrastructure,MODERATE,42,301854,0,2,330,Volcanic,0.2645,0.001,9,8,155,2,,2,victory,terminal,Mission victory
+ashen-covenant/basalt-narrows,18,3,protection,infrastructure,MODERATE,42,401857,0,2,330,Volcanic,0.2645,-0.011,9,7,195,2,,2,victory,terminal,Mission victory
+iron-citadel/chainwell,19,3,protection,infrastructure,HIGH,42,1945,0,2,330,Desert,0.1886,-0.007,11,8,196,2,,2,victory,terminal,Mission victory
+iron-citadel/chainwell,19,3,protection,infrastructure,HIGH,42,101948,0,2,330,Desert,0.1886,-0.013000000000000001,10,8,202,2,,2,victory,terminal,Mission victory
+iron-citadel/chainwell,19,3,protection,infrastructure,HIGH,42,201951,0,2,330,Desert,0.1886,0.015,14,12,212,2,,2,victory,terminal,Mission victory
+iron-citadel/chainwell,19,3,protection,infrastructure,HIGH,42,301954,0,2,330,Desert,0.1886,0.003,13,11,230,2,,2,victory,terminal,Mission victory
+iron-citadel/chainwell,19,3,protection,infrastructure,HIGH,42,401957,0,2,330,Desert,0.1886,-0.004,10,8,308,2,,2,victory,terminal,Mission victory
+breadbasket/command,0,5,fortress,fortress,MODERATE,42,47,0,2,330,Desert,0.1886,-0.015,7,7,260,,,,victory,terminal,Command center destroyed
+mining-conflict/command,1,5,fortress,fortress,HIGH,42,147,0,2,330,Desert,0.1886,-0.012,9,9,249,,,,victory,terminal,Command center destroyed
+trade-blockade/command,2,4,fortress,fortress,HIGH,42,246,0,2,330,Desert,0.1886,0.008,7,7,324,,,,victory,terminal,Command center destroyed
+industrial-occupation/command,3,5,fortress,fortress,EXTREME,42,347,0,2,330,Ruined city,0.2645,0.018000000000000002,27,27,211,,,,victory,terminal,Command center destroyed
+frontier-defense/command,4,4,fortress,fortress,MODERATE,42,446,0,2,330,Highlands,0.23,-0.005,13,13,306,,,,victory,terminal,Command center destroyed
+corporate-exploitation/command,5,4,fortress,fortress,EXTREME,42,546,0,2,330,Alien,0.23,0.009000000000000001,14,14,292,,,,victory,terminal,Command center destroyed
+civil-war/command,6,4,fortress,fortress,SEVERE,42,646,0,2,330,Ruined city,0.2645,0.007,25,25,98,,,,victory,terminal,Command center destroyed
+pirate-stronghold/command,7,4,fortress,fortress,EXTREME,42,746,0,2,330,Ruined city,0.2645,-0.002,22,22,171,,,,victory,terminal,Command center destroyed
+energy-crisis/command,8,5,fortress,fortress,HIGH,42,847,0,2,330,Volcanic,0.2645,0.009000000000000001,13,13,281,,,,victory,terminal,Command center destroyed
+lost-colony/command,9,4,fortress,fortress,HIGH,42,946,0,2,330,Frozen,0.1886,0.004,9,9,277,,,,victory,terminal,Command center destroyed
+strategic-territory/command,10,4,fortress,fortress,EXTREME,42,1046,0,2,330,Lunar frontier,0.115,0,18,18,172,,,,victory,terminal,Command center destroyed
+military-expansion/command,11,5,fortress,fortress,EXTREME,42,1147,0,2,330,Alien,0.23,0.015,29,29,11,,,,victory,terminal,Command center destroyed
+silent-frontier/ternvault,12,3,fortress,fortress,HIGH,42,1245,0,2,330,Frozen,0.1886,0.003,16,16,280,,,,victory,terminal,Command center destroyed
+hollow-crown/throneglass,13,8,fortress,fortress,EXTREME,42,1350,0,2,330,Lunar frontier,0.115,0,12,12,0,,,,defeat,terminal,Combat unit destroyed
+elysian-expanse/charter-rock,14,6,fortress,fortress,EXTREME,42,1448,0,2,330,Highlands,0.23,0.013000000000000001,20,20,236,,,,victory,terminal,Command center destroyed
+shattered-veil/armistice-vault,15,8,fortress,fortress,EXTREME,42,1550,0,2,330,Highlands,0.23,-0.018000000000000002,13,13,0,,,,defeat,terminal,Combat unit destroyed
+blackstar-dominion/blackspire,16,12,fortress,fortress,EXTREME,42,1654,0,2,330,Desert,0.1886,-0.002,26,26,0,,,,defeat,terminal,Combat unit destroyed
+pale-meridian/winterlock,17,5,fortress,fortress,SEVERE,42,1747,0,2,330,Frozen,0.1886,0.009000000000000001,19,19,278,,,,victory,terminal,Command center destroyed
+ashen-covenant/ashgate,18,8,fortress,fortress,EXTREME,42,1850,0,2,330,Volcanic,0.2645,0.001,8,8,0,,,,defeat,terminal,Combat unit destroyed
+iron-citadel/citadel-prime,19,12,fortress,fortress,EXTREME,42,1954,0,2,330,Desert,0.1886,0.01,11,11,0,,,,defeat,terminal,Combat unit destroyed
