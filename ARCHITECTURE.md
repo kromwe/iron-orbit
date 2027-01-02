@@ -452,3 +452,5 @@ The approved effect manifest feeds a single Web Audio mixer in `js/sound-effects
 ## Jump Jets tactical map
 
 The Jump Jets and Orbital Strike projections share tacticalContacts and tacticalContactIcons in js/ui.js. Jump scans integer world coordinates on open, draws the validated paths and rechecks the selected landing before launch. Touch shortcuts are separate from physical clearance. No changes to persistence.
+
+The mobility console overlays the inert ballistic panel within its existing footprint. The battlefield landing preview uses the same selected world coordinates as the tactical map. The guided ridge exercise uses the same panel and requires deliberate selection.

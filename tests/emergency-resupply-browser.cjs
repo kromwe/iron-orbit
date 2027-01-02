@@ -8271,12 +8271,36 @@ async function exerciseTacticalMobility(scenario){
       await snapshot(page,'arcade-deployment');
       const initial=await page.evaluate(()=>({x:units[0].x,turn,round:combatRound,angle:units[0].angle,power:units[0].power,ammo:[...units[0].ammo]}));
       const jump=page.locator('#vanguardJump');
+      const panel=page.locator('#combatConsole');
+      const arena=page.locator('#match .arena');
+      const ballistic=page.locator('#ballisticConsole');
+      const originalPanel=await panel.boundingBox(), originalArena=await arena.boundingBox();
+      const ballisticRect=()=>ballistic.evaluate(el=>{
+        const {x,y,width,height}=el.getBoundingClientRect();
+        return {x,y,width,height};
+      });
+      const originalBallistic=await ballisticRect();
+      const checkDocked=async()=>{
+        const current=await panel.boundingBox(), consoleBox=await page.locator('#jumpConsole').boundingBox();
+        assert.deepEqual(current,originalPanel,'Jump must preserve the combat panel footprint');
+        assert.deepEqual(await arena.boundingBox(),originalArena,'Jump must preserve battlefield size');
+        // Absolute inset zero fills the wrapper's padding box; its 1px outer
+        // border is outside both the ballistic and tactical controls.
+        assert.deepEqual(await ballisticRect(),originalBallistic,'Inert ballistic grid preserves its geometry');
+        assert.ok(['x','y','width','height'].every(key=>Math.abs(consoleBox[key]-originalBallistic[key])<=1),
+          'Jump must replace the ballistic controls exactly '+JSON.stringify({consoleBox,originalBallistic,current}));
+        assert.ok(await page.evaluate(()=>{
+          const box=document.querySelector('#match .arena').getBoundingClientRect();
+          return document.querySelector('#match .arena').contains(document.elementFromPoint(box.x+box.width/2,box.y+box.height/2));
+        }),'Battlefield is unobstructed');
+      };
       if(width===1112)await jump.tap();else await jump.click();
       assert.equal(await page.locator('#jumpMarkers [aria-pressed="true"]').getAttribute('aria-label'),'Hover here');
       assert.equal(await page.evaluate(()=>fire(0)),undefined);
       assert.equal(await page.evaluate(()=>shots.length),0);
       if(index===0)await mobilityReviewFrame(page,'build0183-hover-target');
       await assertUnscrolled(page,'#combatConsole,#jumpConsole');
+      await checkDocked();
       await page.keyboard.press('Escape');
       assert.equal(await page.locator('#jumpConsole').isHidden(),true);
       assert.equal(await page.evaluate(()=>Boolean(units[0].vanguardJump)),false);
@@ -8316,6 +8340,7 @@ async function exerciseTacticalMobility(scenario){
       assert.equal(await page.evaluate(()=>jumpTargeting.choices[jumpTargeting.selected].x),planned.selected+1);
       await page.keyboard.press('ArrowDown');
       await assertUnscrolled(page,'#jumpConsole,#jumpMap,#jumpConsole aside');
+      await checkDocked();
       assert.ok(planned.maximum<=planned.range&&planned.selected>initial.x);
       await mobilityReviewFrame(page,'build0183-jump-'+seat+'-'+width+'x'+height);
       await page.locator('#jumpExecute').click();

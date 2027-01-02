@@ -1,3 +1,8 @@
+## v2.23.2.2 — Compact Jump Jets console (BUILD 0192)
+
+- Keep Jump Jets inside the existing combat panel. Retain the active chassis portrait, tactical contacts, green landing zones, Hover and same-turn firing. Preview the selected trajectory on the visible battlefield.
+- Adapt guided practice and validate the fixed panel footprint across five viewport sizes.
+
 ## v2.23.2.1 — Jump Jets tactical console (BUILD 0191)
 
 - Show the deployed chassis, tactical contacts, elevation change and trajectory. Select any safe landing column with pointer or directional controls. Preserve range, recharge, Hover and same-turn firing.

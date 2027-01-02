@@ -67,3 +67,5 @@ An operation may specify `deploymentProfile` using `standard`, `rescue`, `colony
 ## Jump Jets tactical map
 
 Keep stable footing and clear flight paths within the configured chassis range. Validate against tacticalJumpChoices on the generated terrain. Green traces cover legal landing columns, while individual shortcut rings depend on viewport size. Guided training still requires the marked route.
+
+The mobility console overlays the inert ballistic panel within its existing footprint. The battlefield landing preview uses the same selected world coordinates as the tactical map. The guided ridge exercise uses the same panel and requires deliberate selection.
