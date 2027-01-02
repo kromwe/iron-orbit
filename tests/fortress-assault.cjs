@@ -1556,16 +1556,17 @@ function campaignRemainingThreat(){return {label:campaign.sector.label};}
   setup();
   const damage=()=>fortressAttackStats('command-gun')[1];
   const base=fortressCommandBalance(plan).damage*fortressCommandWeapons.gun.attack.damage;
-  assert.equal(damage(),Math.round(base*2.2));
-  assert.equal(siegeProfile.margin,24);
+  assert.equal(damage(),Math.round(base*2.4));
+  assert.equal(siegeProfile.margin,20);
   const snapshot=JSON.parse(JSON.stringify(missionState));
   resetMission('fortress',snapshot);
-  assert.equal(damage(),Math.round(base*2.2));
+  assert.equal(damage(),Math.round(base*2.4));
   for(const label of ['LOW','EXTREME','HIGH','SEVERE']){
     campaign.sector.label=label;
     setup();
-    assert.equal(damage(),Math.round(base*(label==='HIGH'?2.2:1)));
-    assert.equal(siegeProfile?.margin,({HIGH:22,SEVERE:28})[label]);
+    assert.equal(damage(),Math.round(base*({HIGH:2.6,SEVERE:1.25}[label]??1)));
+    assert.equal(siegeProfile?.steps,({HIGH:4,SEVERE:3})[label]);
+    assert.equal(siegeProfile?.margin,({HIGH:18,SEVERE:24})[label]);
   }
   mode='arcade';
   setup();

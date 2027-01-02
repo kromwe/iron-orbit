@@ -292,6 +292,9 @@ function placeCampaignStructures(roster,surface){
   return graded;
 }
 
+// When every site must survive, a single loss ends the mission.
+// Extra armour is only assigned at deployment. Checkpoints retain their own HP.
+const requiredSiteArmour=Object.freeze({LOW:1.20,MODERATE:1.30,HIGH:1.20});
 const campaignProtectionProfiles=Object.freeze({
   LOW:{armour:1.20,priority:.75}, MODERATE:{armour:1.40,priority:.50},
   HIGH:{armour:1.65,priority:.35}, SEVERE:{armour:1.75,priority:.30},
@@ -306,9 +309,10 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
   if(!mission||mission.fortress)return;
   const rules=mission.regional?campaignRegionalObjectiveRules(mission):campaignObjectiveRules(mission.operation);
   if(!rules)return;
-  const protection=rules.props && ['colony','hold','infrastructure'].includes(rules.kind) &&
+  const tier=rules.props && ['colony','hold','infrastructure'].includes(rules.kind) &&
     typeof campaignRemainingThreat==='function' && typeof campaign!=='undefined' && campaign?.sector &&
-    campaignProtectionProfiles[campaignRemainingThreat(campaign.sector,[mission])?.label];
+    campaignRemainingThreat(campaign.sector,[mission])?.label;
+  const protection=campaignProtectionProfiles[tier];
   if(protection)rules.targetPriority*=protection.priority;
   campaignObjective={rules,state:snapshot??{missionId:mission.id,convoyRound:0,released:0}};
   if(snapshot){
@@ -341,11 +345,12 @@ function resetCampaignObjective(mission=null,snapshot=null,random=Math.random){
     if(count===3)player.x=Math.max(player.x,Math.round(W*.295));
   }else if(rules.props){
     const positions=objects??artilleryDeploymentProfiles.infrastructure.assets;
+    const factor=rules.survivors===rules.props.length?(requiredSiteArmour[tier]??1):1;
     rules.props.forEach((object,index)=>{
       const asset=missionAssetUnit('protected',
         Math.round(W*(positions[index]??artilleryDeploymentProfiles.infrastructure.assets[index])),
         {object,factionId:mission.participants?.find(force=>force.relation==='friendly')?.id});
-      if(protection)asset.hp=asset.max=Math.round(asset.max*protection.armour);
+      if(protection)asset.hp=asset.max=Math.round(asset.max*protection.armour*factor);
       units.push(asset);
     });
   }else if(rules.transports){
